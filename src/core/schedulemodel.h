@@ -107,6 +107,7 @@ public:
     QString conferenceTitle() const { return m_schedule.title; }
 
     // Erste sichtbare Zeile, die zum Zeitpunkt utc noch nicht vorbei ist; -1 = keine Zeilen.
+    static constexpr qint64 NowLookbackSeconds = 2 * 3600;
     Q_INVOKABLE int rowForTime(qint64 utc) const;
     // Alle Werte einer Session per guid, unabhängig vom Filter (Detailseite, Matrix, Livestream).
     // Schlüssel wie die Rollennamen; leer, wenn es die Session nicht gibt.

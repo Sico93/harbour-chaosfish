@@ -2,6 +2,10 @@
 
 Jeder Abschnitt heißt genau wie der Release-Tag; der Release-Workflow übernimmt ihn als Release-Notes.
 
+## 0.5.2
+
+- „Jetzt“ sprang an den Tagesanfang, weil ganztägige Workshops (z. B. 10–22 Uhr) als laufend zählten. Jetzt zählen nur Sessions, die vor höchstens zwei Stunden begannen.
+
 ## 0.5.1
 
 - Fortsetzen klappte nicht: Der Sprung kam, solange die Datei noch lud, und wurde ignoriert; danach überschrieb das Speichern die alte Stelle. Jetzt springt der Player erst bei laufender Wiedergabe, prüft nach und speichert erst, wenn er angekommen ist.

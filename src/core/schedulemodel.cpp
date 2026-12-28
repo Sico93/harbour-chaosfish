@@ -358,10 +358,20 @@ int ScheduleModel::rowForTime(qint64 utc) const
 {
     if (m_visible.isEmpty())
         return -1;
+    // Erste Session, die noch läuft und vor höchstens zwei Stunden begann, sonst die nächste.
+    // Ganztägige Workshops (40c3: Lötworkshop 10–22 Uhr) würden den Sprung sonst an den
+    // Morgen heften.
+    const qint64 earliestStart = utc - NowLookbackSeconds;
     for (int row = 0; row < m_visible.size(); ++row) {
         const Session &s = m_schedule.sessions.at(m_visible.at(row));
         const qint64 end = s.endUtc >= 0 ? s.endUtc : s.startUtc;
-        if (end > utc)
+        if (end > utc && s.startUtc >= earliestStart)
+            return row;
+    }
+    // Nichts Passendes mehr: die erste noch laufende (lange) Session, sonst die letzte Zeile
+    for (int row = 0; row < m_visible.size(); ++row) {
+        const Session &s = m_schedule.sessions.at(m_visible.at(row));
+        if ((s.endUtc >= 0 ? s.endUtc : s.startUtc) > utc)
             return row;
     }
     return m_visible.size() - 1;

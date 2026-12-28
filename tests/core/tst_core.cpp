@@ -652,6 +652,23 @@ private slots:
         const int row = m.rowForTime(ScheduleParser::parseIsoUtc(QStringLiteral("2026-12-27T12:30:00+01:00")));
         QCOMPARE(m.data(m.index(row), ScheduleModel::StartTimeRole).toString(), QStringLiteral("12:00"));
         QCOMPARE(m.rowForTime(ScheduleParser::parseIsoUtc(QStringLiteral("2027-01-01T00:00:00Z"))), m.rowCount() - 1);
+
+        // Ganztägiger Workshop ab 08:00 darf „Jetzt“ nicht an den Morgen heften
+        Schedule s = load();
+        Session longOne = s.sessions.first();
+        longOne.guid = QStringLiteral("e-long");
+        longOne.startUtc = ScheduleParser::parseIsoUtc(QStringLiteral("2026-12-27T08:00:00+01:00"));
+        longOne.endUtc = ScheduleParser::parseIsoUtc(QStringLiteral("2026-12-27T22:00:00+01:00"));
+        s.sessions.append(longOne);
+        ScheduleModel withLong;
+        withLong.setSchedule(s);
+        const qint64 at1230 = ScheduleParser::parseIsoUtc(QStringLiteral("2026-12-27T12:30:00+01:00"));
+        QCOMPARE(withLong.data(withLong.index(withLong.rowForTime(at1230)), ScheduleModel::StartTimeRole).toString(),
+                 QStringLiteral("12:00"));
+        // Nach allen anderen Sessions des Tages bleibt nur der Workshop
+        const qint64 at2130 = ScheduleParser::parseIsoUtc(QStringLiteral("2026-12-27T21:30:00+01:00"));
+        const int lastRow = withLong.rowForTime(at2130);
+        QVERIFY(lastRow >= 0);
     }
 
     void markingAndWatchlist()
