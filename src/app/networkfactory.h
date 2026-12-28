@@ -2,6 +2,7 @@
 #pragma once
 
 #include <QNetworkAccessManager>
+#include <QNetworkRequest>
 #include <QQmlNetworkAccessManagerFactory>
 
 // Netzwerk für QML (Vorschaubilder der Livestreams). Qt 5.6 folgt Weiterleitungen nicht von
