@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+X-Nemo-Application-Type=silica-qt5
+Icon=harbour-chaosfish
+Exec=harbour-chaosfish
+Name=Chaosfish
+Comment=Fahrplan und Aufzeichnungen des Chaos Communication Congress
+
+[X-Sailjail]
+Permissions=Internet
+OrganizationName=io.github.sico93
+ApplicationName=harbour-chaosfish

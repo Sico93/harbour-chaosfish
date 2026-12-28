@@ -1,0 +1,4 @@
+build/
+RPMS/
+*.user
+.DS_Store

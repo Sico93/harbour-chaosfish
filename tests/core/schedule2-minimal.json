@@ -1,0 +1,41 @@
+{
+  "$schema": "https://c3voc.de/schedule/schema2.json",
+  "schedule": {
+    "version": "test-1",
+    "conference": {
+      "acronym": "40c3",
+      "title": "40C3: Model Citizens",
+      "timeZone": {"name": "Europe/Berlin"},
+      "rooms": [
+        {"guid": "r-hall", "name": "access", "slug": "29-access", "features": {"recording": "RECORD_BY_DEFAULT"}, "stream": {"id": "s1"},
+         "links": [{"title": "c3nav", "url": "https://40c3.c3nav.de/l/access/"}]},
+        {"guid": "r-notrec", "name": "Workshop 1", "features": {"recording": "NOT_RECORDED_BY_DEFAULT"}},
+        {"guid": "r-forbidden", "name": "Hackcenter", "features": {"recording": "RECORDING_FORBIDDEN"}},
+        {"guid": "r-nofeat", "name": "Assembly X"},
+        {"name": "ohne guid wird ignoriert"}
+      ]
+    },
+    "events": [
+      {"guid": "e-hall", "title": "Hauptsaal-Talk", "type": "TALK", "start": "2026-12-27T11:00:00+01:00", "end": "2026-12-27T11:30:00+01:00",
+       "room": {"name": "access", "guid": "r-hall"}, "track": {"slug": "chaos-community-creations"}, "languages": ["de"],
+       "participants": [{"role": "SPEAKER", "name": "tomate"}, {"role": "SPEAKER", "name": "LJ"}], "unbekanntesFeld": 1},
+      {"guid": "e-dnr", "title": "Nicht aufzeichnen", "type": "TALK", "start": "2026-12-27T10:00:00Z", "end": "2026-12-27T11:00:00Z",
+       "room": {"name": "access", "guid": "r-hall"}, "flags": ["DO_NOT_RECORD", "NEUES_FLAG"]},
+      {"guid": "e-ws", "title": "Workshop", "type": "WORKSHOP", "start": "2026-12-27T12:00:00+01:00", "end": "2026-12-27T13:00:00+01:00",
+       "room": {"guid": "r-notrec"}},
+      {"guid": "e-forb", "title": "Verboten", "type": "OTHER", "start": "2026-12-27T12:00:00+01:00", "end": "2026-12-27T13:00:00+01:00",
+       "room": {"guid": "r-forbidden"}},
+      {"guid": "e-nofeat", "title": "Ohne Angabe", "type": "OTHER", "start": "2026-12-28T00:30:00+01:00", "end": "2026-12-28T01:00:00+01:00",
+       "room": {"guid": "r-nofeat"}},
+      {"guid": "e-sos", "title": "SoS ohne Raum", "type": "OTHER", "start": "2026-12-27T14:00:00+01:00", "end": "2026-12-27T15:00:00+01:00",
+       "room": null, "flags": ["SELF_ORGANIZED"]},
+      {"guid": "e-unknownroom", "title": "Raum nicht in Liste", "type": "OTHER", "start": "2026-12-27T15:00:00+01:00", "end": "2026-12-27T16:00:00+01:00",
+       "room": {"guid": "r-gibtsnicht"}},
+      {"guid": "e-deleted", "title": "Gelöscht", "type": "TALK", "state": "DELETED", "start": "2026-12-27T16:00:00+01:00", "end": "2026-12-27T17:00:00+01:00",
+       "room": {"guid": "r-hall"}},
+      {"guid": "e-canceled", "title": "Fällt aus", "type": "TALK", "state": "CANCELED", "start": "2026-12-27T17:00:00+01:00", "end": "2026-12-27T18:00:00+01:00",
+       "room": {"guid": "r-hall"}},
+      {"title": "ohne guid wird ignoriert"}
+    ]
+  }
+}

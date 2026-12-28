@@ -1,0 +1,30 @@
+---
+status: angenommen (Wiedergabe aus der Watchlist); Umsetzung vorgeschlagen
+---
+
+# ADR-009: Vom Livestream zur Aufzeichnung
+
+**Status:** Angenommen ist die Wiedergabe aus der Watchlist, die Umsetzung ist ein Vorschlag.
+
+## Kontext
+
+Aufzeichnungen erscheinen mit Verzögerung. Eine Meldung dafür ist nicht gewünscht, der Stand soll aber in der Liste sichtbar sein.
+
+## Entscheidung
+
+Für beendete markierte Sessions fragt die App `https://api.media.ccc.de/public/events/<guid>` ab. Liegt ein Video vor, wandert die Session ohne Meldung nach „Bereit zum Ansehen“.
+
+## Vorschlag zur Umsetzung
+
+- Abgefragt wird beim Öffnen der Watchlist und danach höchstens alle 30 Minuten. Sessions mit Status `NO` werden nur einmal täglich geprüft.
+- Bevorzugt wird H.264/MP4 in HD, auch bei mobilen Daten (entschieden am 28.12.2026), weil nur HD eine eigene Datei pro Sprache hat. Die Tonspur regelt [ADR-012](0012-tonspur-originalsprache.md).
+- Erst wenn die Suche über die guid scheitert, wird über Slug oder Titel gesucht, und den Treffer bestätigt der Nutzer.
+- Relive, also das Ansehen vor der Veröffentlichung, kommt später. Der Endpunkt ist noch nicht geprüft.
+
+## Befund 27.12.2026
+
+Die guid-Verknüpfung ist bestätigt. 179 der 180 Aufzeichnungen des 39C3 auf media.ccc.de tragen eine guid aus dem 39C3-Fahrplan. Bei einer Stichprobe von 20 Sessions aus aufgezeichneten Sälen fanden 19 ihre Aufzeichnung; der 20. ist (noch) nicht veröffentlicht und liefert `404`. Vom 40C3 waren am ersten Tag abends schon 40 Aufzeichnungen veröffentlicht.
+
+## Folgen
+
+Den Stand zeigt ein Zähler am Bereich „Bereit zum Ansehen“ statt einer Meldung. Player und Fortschritt arbeiten nur mit der `guid` und wissen nichts vom Fahrplan.

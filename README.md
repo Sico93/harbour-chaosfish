@@ -1,0 +1,32 @@
+# Chaosfish (harbour-chaosfish)
+
+Fahrplan des Chaos Communication Congress für Sailfish OS, mit Filter nach Aufzeichnungsstatus. Geplant sind Watchlist, Erinnerungen mit Livestream-Link und Wiedergabe der Aufzeichnungen von media.ccc.de mit Fortschritt (siehe `c3media-app-entwurf.md` und `docs/adr/`).
+
+**Stand 0.1 (in Arbeit):** Fahrplan laden (`schedule.v2.json`), offline aus dem gespeicherten Stand anzeigen, Modus Alle/Remote/On Event, Session-Details mit Raum. Markieren und Watchlist folgen.
+
+## Installieren (Direktinstallation)
+
+1. Unter *Actions* den letzten grünen Lauf öffnen und das Artefakt `harbour-chaosfish-aarch64` herunterladen (Jolla Phone; ältere Geräte: `armv7hl`).
+2. Auf dem Telefon den Entwicklermodus aktivieren (Einstellungen → Entwicklerwerkzeuge), SSH und Passwort setzen.
+3. RPM übertragen und installieren:
+
+```sh
+unzip harbour-chaosfish-aarch64.zip
+scp harbour-chaosfish-[0-9]*.aarch64.rpm defaultuser@<telefon-ip>:/home/defaultuser/
+ssh defaultuser@<telefon-ip>
+devel-su pkcon install-local harbour-chaosfish-[0-9]*.aarch64.rpm
+```
+
+Deinstallieren: `devel-su pkcon remove harbour-chaosfish`.
+
+## Entwickeln
+
+Siehe `CLAUDE.md` für Plattformgrenzen und Befehle. Die Kernlogik (`src/core/`) lässt sich mit Qt 5 auf jedem Rechner bauen und testen; die App nur im Sailfish SDK bzw. in CI.
+
+## KI-Hinweis
+
+Dieses Projekt wird überwiegend mit Claude Code (Anthropic) geschrieben und von einem Menschen geprüft.
+
+## Lizenz
+
+GPL-3.0-or-later, siehe `LICENSE`. Inhalte (Fahrplan, Aufzeichnungen) gehören den jeweiligen Rechteinhabern; die App lädt sie direkt von events.ccc.de und media.ccc.de.

@@ -1,0 +1,46 @@
+name: Build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    name: Kernlogik testen
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Qt 5 installieren
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends qtbase5-dev cmake g++ tzdata
+      - name: Bauen und testen
+        run: |
+          cmake -S . -B build -DCHAOSFISH_BUILD_APP=OFF -DBUILD_TESTING=ON -DCMAKE_CXX_FLAGS="-Wall -Wextra"
+          cmake --build build -j
+          ctest --test-dir build --output-on-failure
+      - name: Parser gegen echten 40C3-Fahrplan
+        run: |
+          gunzip -c "$(ls tests/data/40c3/schedule.v2.json-*.gz | tail -1)" > "$RUNNER_TEMP/schedule.v2.json"
+          CHAOSFISH_REAL_SCHEDULE="$RUNNER_TEMP/schedule.v2.json" build/tst_core
+
+  rpm:
+    name: RPM ${{ matrix.arch }}
+    needs: test
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        # Jolla Phone (2026) ist aarch64; armv7hl und i486 für ältere Geräte.
+        arch: [aarch64, armv7hl, i486]
+    steps:
+      - uses: actions/checkout@v4
+      # Community-Image coderus/sailfishos-platform-sdk (Tag 5.1.0.11 vom 25.07.2026).
+      - uses: coderus/github-sfos-build@sfos5
+        with:
+          release: 5.1.0.11
+          arch: ${{ matrix.arch }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: harbour-chaosfish-${{ matrix.arch }}
+          # ohne -debuginfo/-debugsource
+          path: RPMS/harbour-chaosfish-[0-9]*.rpm

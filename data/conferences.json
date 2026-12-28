@@ -1,0 +1,12 @@
+[
+  {
+    "id": "40c3",
+    "title": "40C3",
+    "timezone": "Europe/Berlin",
+    "schedule_v2": "https://fahrplan.events.ccc.de/congress/2026/schedules/schedule.v2.json",
+    "schedule_v1": "https://fahrplan.events.ccc.de/congress/2026/schedules/schedule.json",
+    "voctoweb_acronym": "40c3",
+    "streaming_slug": "40c3",
+    "c3nav_base": "https://40c3.c3nav.de"
+  }
+]

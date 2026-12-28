@@ -1,0 +1,23 @@
+HTTP/2 200 
+server: nginx
+date: Sun, 27 Dec 2026 22:59:15 GMT
+content-type: application/json
+access-control-allow-origin: *
+content-encoding: gzip
+content-language: en
+content-security-policy: frame-src 'none'; default-src 'self'; media-src 'self' blob:; form-action 'self' https://sso.cccv.de/ congressauth://oauth https://congress.conference.systems/oauth/callback; connect-src 'self'  https://*.c3voc.de/  https://media.ccc.de/; object-src 'none'; img-src 'self'  data:  https://usercontent.events.ccc.de/  https://tiles.40c3.c3nav.de/  http://*.c3voc.de/  https://*.c3voc.de/  https://media.ccc.de/; font-src 'self'  data:; base-uri 'self'; frame-ancestors 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'
+cross-origin-opener-policy: same-origin
+etag: W/"808525808e9ec44c2eae93be462ca6d4"
+last-modified: Sun, 27 Dec 2026 22:58:18 GMT
+referrer-policy: strict-origin
+vary: Accept-Encoding
+vary: origin, Accept-Language, Cookie
+x-content-type-options: nosniff
+x-frame-options: SAMEORIGIN
+alt-svc: h3=":443"; ma=3600, h2=":443"; ma=3600
+strict-transport-security: max-age=63072000
+x-frame-options: sameorigin
+x-content-type-options: nosniff
+x-xss-protection: 1; mode=block
+referrer-policy: same-origin
+
