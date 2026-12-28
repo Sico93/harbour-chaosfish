@@ -33,6 +33,7 @@ Page {
     property string languageNote   // z. B. Wunschsprache fehlt, Original läuft
     // Aufzeichnung: Sprache dieser Wiedergabe; "" = Einstellung, sonst "original", "deu", "eng"
     property string recordingLanguage: ""
+    property bool languageFellBack: false   // Wunschsprache fehlte, es läuft das Original
 
     function languageName(code) {
         if (code === "deu") return qsTr("Deutsch")
@@ -102,6 +103,7 @@ Page {
             else
                 page.resolveError = error
             page.languageNote = note || ""
+            page.languageFellBack = (note || "") !== ""
         }
     }
 
@@ -319,8 +321,9 @@ Page {
                                    : page.source !== "" || page.resolveError !== ""
                 width: Theme.buttonWidthMedium
                 text: page.live ? (page.translated ? qsTr("Zum Original") : qsTr("Zur Übersetzung"))
-                                : qsTr("Sprache: %1").arg(page.languageName(page.recordingLanguage !== "" ? page.recordingLanguage
-                                                                                                 : recordingRepository.preferredLanguage))
+                                : qsTr("Sprache: %1").arg(page.languageFellBack ? page.languageName("original")
+                                                          : page.languageName(page.recordingLanguage !== "" ? page.recordingLanguage
+                                                                                                            : recordingRepository.preferredLanguage))
                 onClicked: {
                     page.switchLanguage()
                     hideTimer.restart()

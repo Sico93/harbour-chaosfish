@@ -154,7 +154,8 @@ ReminderPlanner::Result ReminderPlanner::due(const Schedule &schedule, const QHa
 
     for (const Session &s : schedule.sessions) {
         auto it = marked.constFind(s.guid);
-        if (it == marked.constEnd() || s.startUtc < 0 || s.state == QLatin1String("CANCELED")
+        // „(moved event)“: alte Hülle, die Session lebt unter neuer guid weiter (ADR-008)
+        if (it == marked.constEnd() || s.startUtc < 0 || isMoved(s.title) || s.state == QLatin1String("CANCELED")
             || s.state == QLatin1String("DELETED"))
             continue;
         SeenState st = it.value();

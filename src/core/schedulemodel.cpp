@@ -759,7 +759,8 @@ QVariantList ScheduleModel::coverItems(double nowUtc, int max) const
         if (m_onlyMarked ? !m_marked.contains(s.guid) : !passesFilters(i))
             continue;
         if (s.state == QLatin1String("CANCELED") || s.state == QLatin1String("DELETED")
-            || s.state == QLatin1String("REMOVED"))
+            || s.state == QLatin1String("REMOVED") || !s.movedToSlug.isEmpty()
+            || s.title.contains(QLatin1String("(moved event)"), Qt::CaseInsensitive))
             continue;
         const qint64 end = s.endUtc >= 0 ? s.endUtc : s.startUtc;
         if (end <= now)

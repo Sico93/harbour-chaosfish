@@ -351,6 +351,12 @@ private slots:
             if (x.guid == QLatin1String("e-hall"))
                 x.startUtc += 3600;
         QCOMPARE(ReminderPlanner::due(moved, marked, All, 10, hall->startUtc + 3600 - 60, zone).notices.size(), 1);
+        // „(moved event)“: keine Erinnerung mehr an die alte Hülle
+        Schedule movedShell = s;
+        for (Session &x : movedShell.sessions)
+            if (x.guid == hall->guid)
+                x.title = QStringLiteral("(moved event)");
+        QCOMPARE(ReminderPlanner::due(movedShell, marked, All, 10, hall->startUtc - 5 * 60, zone).notices.size(), 0);
     }
 
     void reminderModesAndEdgeCases()

@@ -46,13 +46,13 @@ Page {
                 onCheckedChanged: if (checked !== reminderService.changesEnabled) reminderService.changesEnabled = checked
             }
 
-            SectionHeader { text: qsTr("Aufzeichnungen") }
+            SectionHeader { text: qsTr("Sprache und Aufzeichnungen") }
 
             ComboBox {
                 id: languageBox
                 width: parent.width
                 label: qsTr("Sprache")
-                description: qsTr("Fehlt die Sprache als eigene Datei, läuft das Original.")
+                description: qsTr("Für Aufzeichnungen und Livestreams. Spricht die Session eine andere Sprache, läuft die Übersetzung, falls es eine gibt; sonst das Original. Im Player lässt sich die Sprache für eine Wiedergabe wechseln.")
                 property var codes: ["", "deu", "eng"]
                 currentIndex: Math.max(0, codes.indexOf(recordingRepository.preferredLanguage))
                 // Nur beim Antippen speichern: currentIndex kann sich beim Aufbau kurz ändern.
