@@ -215,8 +215,30 @@ bool ScheduleParser::parseV2(const QByteArray &json, Schedule *out, QString *err
         t.startUtc = parseIsoUtc(str(e, "start"));
         t.endUtc = parseIsoUtc(str(e, "end"));
         t.languages = stringList(e.value(QLatin1String("languages")));
+        const QJsonValue description = e.value(QLatin1String("description"));
         if (t.title.contains(QLatin1String("(moved event)"), Qt::CaseInsensitive))
-            t.movedToSlug = movedTarget(e.value(QLatin1String("description")));
+            t.movedToSlug = movedTarget(description);
+        if (description.isString()) {
+            t.descriptions.insert(QString(), description.toString());
+        } else if (description.isObject()) {
+            const QJsonObject o = description.toObject();
+            for (auto it = o.constBegin(); it != o.constEnd(); ++it) {
+                if (it.value().isString())
+                    t.descriptions.insert(it.key(), it.value().toString());
+            }
+        }
+        const QJsonValue abstract = e.value(QLatin1String("abstract"));
+        if (abstract.isString()) {
+            t.abstract = abstract.toString().trimmed();
+        } else if (abstract.isObject()) {
+            // wie die Beschreibung, falls die Quelle das einmal je Sprache liefert
+            Session tmp;
+            tmp.languages = t.languages;
+            const QJsonObject o = abstract.toObject();
+            for (auto it = o.constBegin(); it != o.constEnd(); ++it)
+                tmp.descriptions.insert(it.key(), it.value().toString());
+            t.abstract = tmp.descriptionFor(QString());
+        }
 
         const QJsonValue track = e.value(QLatin1String("track"));
         if (track.isObject()) {

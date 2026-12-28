@@ -10,6 +10,7 @@
 #include "languages.h"
 #include "recordinglistmodel.h"
 #include "backup.h"
+#include "richtext.h"
 
 #include <QElapsedTimer>
 #include <QFile>
@@ -115,6 +116,64 @@ private slots:
         QCOMPARE(views.size(), 2);
         QCOMPARE(views.value("e-hall"), 120);
         QCOMPARE(views.value("e-dnr"), 4500);
+    }
+
+    void markdownToStyledText()
+    {
+        QCOMPARE(RichText::fromMarkdown(QStringLiteral("Erster Absatz\nzweite Zeile\n\nZweiter")),
+                 QStringLiteral("Erster Absatz<br>zweite Zeile<br><br>Zweiter"));
+        QCOMPARE(RichText::fromMarkdown(QStringLiteral("## Agenda\n- eins\n* zwei")),
+                 QStringLiteral("<b>Agenda</b><br><br>• eins<br>• zwei"));
+        QCOMPARE(RichText::fromMarkdown(QStringLiteral("**fett** und *kursiv*, a*b nicht, snake_case_bleibt")),
+                 QStringLiteral("<b>fett</b> und <i>kursiv</i>, a*b nicht, snake_case_bleibt"));
+        QCOMPARE(RichText::fromMarkdown(QStringLiteral("[Folien](https://example.org/a?x=1&y=2) und https://ccc.de.")),
+                 QStringLiteral("<a href=\"https://example.org/a?x=1&amp;y=2\">Folien</a> und "
+                                "<a href=\"https://ccc.de\">https://ccc.de</a>."));
+        QCOMPARE(RichText::fromMarkdown(QStringLiteral("<script>x</script> `code`")),
+                 QStringLiteral("&lt;script&gt;x&lt;/script&gt; code"));
+        QCOMPARE(RichText::fromMarkdown(QStringLiteral("a\n\n---\n\nb")), QStringLiteral("a<br><br>b"));
+        QCOMPARE(RichText::fromMarkdown(QString()), QString());
+    }
+
+    void descriptionInDetails()
+    {
+        ScheduleModel m;
+        m.setSchedule(load());
+        const Session *hall = m.sessionByGuid(QStringLiteral("e-hall"));
+        QVERIFY(hall);
+        QCOMPARE(hall->abstract, QStringLiteral("Kurz gesagt."));
+        QCOMPARE(hall->descriptions.size(), 2);
+        const QVariantMap ws = m.sessionDetails(QStringLiteral("e-ws"));
+        QCOMPARE(ws.value("abstractText").toString(), QStringLiteral("Bring Lötkolben mit."));
+        QCOMPARE(ws.value("descriptionText").toString(), QStringLiteral("Wir <i>löten</i>."));
+        // Deutsche Beschreibung beginnt mit der Kurzfassung: nicht doppelt zeigen (Oberfläche Deutsch)
+        QLocale::setDefault(QLocale(QLocale::German));
+        const QVariantMap de = m.sessionDetails(QStringLiteral("e-hall"));
+        QCOMPARE(de.value("descriptionText").toString(), QStringLiteral("Kurz gesagt. Und mehr."));
+        QVERIFY(de.value("abstractText").toString().isEmpty());
+        QLocale::setDefault(QLocale(QLocale::English));
+        const QVariantMap en = m.sessionDetails(QStringLiteral("e-hall"));
+        QCOMPARE(en.value("descriptionText").toString(), QStringLiteral("Long <b>text</b>."));
+        QCOMPARE(en.value("abstractText").toString(), QStringLiteral("Kurz gesagt."));
+        QLocale::setDefault(QLocale::system());
+    }
+
+    void descriptionLanguageChoice()
+    {
+        Session s;
+        s.languages << QStringLiteral("en");
+        s.descriptions.insert(QStringLiteral("en"), QStringLiteral(" english "));
+        QCOMPARE(s.descriptionFor(QStringLiteral("de")), QStringLiteral("english"));
+        s.descriptions.insert(QStringLiteral("de"), QStringLiteral("deutsch"));
+        QCOMPARE(s.descriptionFor(QStringLiteral("de")), QStringLiteral("deutsch"));
+        QCOMPARE(s.descriptionFor(QStringLiteral("fr")), QStringLiteral("english"));
+        Session plain;
+        plain.descriptions.insert(QString(), QStringLiteral("nur Text"));
+        QCOMPARE(plain.descriptionFor(QStringLiteral("de")), QStringLiteral("nur Text"));
+        Session other;
+        other.descriptions.insert(QStringLiteral("es"), QStringLiteral("español"));
+        QCOMPARE(other.descriptionFor(QStringLiteral("de")), QStringLiteral("español"));
+        QCOMPARE(Session().descriptionFor(QStringLiteral("de")), QString());
     }
 
     // Sicherung (ADR-010): Hin und zurück, Ablehnen fremder Dateien

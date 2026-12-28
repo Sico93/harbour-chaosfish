@@ -44,3 +44,19 @@ const Session *Schedule::sessionBySlug(const QString &slug) const
     }
     return nullptr;
 }
+
+QString Session::descriptionFor(const QString &uiLanguage) const
+{
+    QStringList order;
+    order << uiLanguage << languages << QStringLiteral("en") << QString();
+    for (const QString &lang : order) {
+        const QString text = descriptions.value(lang).trimmed();
+        if (!text.isEmpty())
+            return text;
+    }
+    for (auto it = descriptions.constBegin(); it != descriptions.constEnd(); ++it) {
+        if (!it.value().trimmed().isEmpty())
+            return it.value().trimmed();
+    }
+    return QString();
+}

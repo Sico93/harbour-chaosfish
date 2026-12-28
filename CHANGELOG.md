@@ -2,6 +2,10 @@
 
 Jeder Abschnitt heißt genau wie der Release-Tag; der Release-Workflow übernimmt ihn als Release-Notes.
 
+## 0.11.0
+
+- Session-Details zeigen jetzt Kurzfassung und Beschreibung aus dem Fahrplan, in der Sprache des Telefons, sonst in der Sprache der Session oder auf Englisch. Formatierungen (Absätze, Listen, fett, kursiv) und Links werden dargestellt, Links öffnen im Browser
+
 ## 0.10.0
 
 - Bedienung: Einstellungen und „Über Chaosfish“ liegen jetzt im Menü am unteren Ende des Fahrplans (nach oben schieben); oben bleiben Aktualisieren, Jetzt, Livestreams, Aufzeichnungen und Watchlist

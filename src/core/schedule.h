@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include <QHash>
 #include <QString>
 #include <QStringList>
 #include <QVector>
@@ -50,6 +51,13 @@ struct Session
     QStringList languages;
     // Bei „(moved event)“: Slug der neu angelegten Session aus dem Link in der Beschreibung (ADR-008)
     QString movedToSlug;
+    // Kurzfassung und Beschreibung (Markdown) aus dem Fahrplan; Beschreibung je Sprache
+    // ("de", "en"; Schlüssel leer, wenn die Quelle nur einen Text liefert)
+    QString abstract;
+    QHash<QString, QString> descriptions;
+    // Beschreibung in der Sprache der Oberfläche, sonst in einer Sprache der Session, sonst Englisch,
+    // sonst irgendeine; leer, wenn es keine gibt
+    QString descriptionFor(const QString &uiLanguage) const;
     qint64 startUtc = -1;
     qint64 endUtc = -1;
     bool doNotRecord = false;

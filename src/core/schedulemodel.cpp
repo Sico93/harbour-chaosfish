@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "schedulemodel.h"
+#include "richtext.h"
 
 #include <QCoreApplication>
 
@@ -519,6 +520,14 @@ QVariantMap ScheduleModel::sessionDetails(const QString &guid) const
         const QHash<int, QByteArray> names = roleNames();
         for (auto it = names.constBegin(); it != names.constEnd(); ++it)
             m.insert(QString::fromLatin1(it.value()), valueFor(si, it.key()));
+        // Nur für die Detailseite, nicht als Rolle: als StyledText aufbereitet
+        const Session &s = m_schedule.sessions.at(si);
+        const QString description = s.descriptionFor(QLocale().name().left(2));
+        const bool abstractRepeated = !s.abstract.isEmpty()
+            && description.simplified().startsWith(s.abstract.simplified());
+        m.insert(QStringLiteral("abstractText"),
+                 abstractRepeated ? QString() : RichText::fromMarkdown(s.abstract));
+        m.insert(QStringLiteral("descriptionText"), RichText::fromMarkdown(description));
         break;
     }
     return m;

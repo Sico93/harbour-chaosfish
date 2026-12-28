@@ -89,6 +89,8 @@
    {
     "guid": "e-hall",
     "title": "Hauptsaal-Talk",
+    "abstract": "Kurz gesagt.",
+    "description": {"en": "Long **text**.", "de": "Kurz gesagt. Und mehr."},
     "type": "TALK",
     "start": "2026-12-27T11:00:00+01:00",
     "end": "2026-12-27T11:30:00+01:00",
@@ -132,6 +134,8 @@
    {
     "guid": "e-ws",
     "title": "Workshop",
+    "abstract": "Bring Lötkolben mit.",
+    "description": "Wir *löten*.",
     "type": "WORKSHOP",
     "start": "2026-12-27T12:00:00+01:00",
     "end": "2026-12-27T13:00:00+01:00",

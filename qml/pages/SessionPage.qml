@@ -179,6 +179,42 @@ Page {
                     onClicked: Playback.playRecording(page.guid, page.s.title, page.mediaUrl)
                 }
             }
+
+            // Kurzfassung und Beschreibung aus dem Fahrplan, Markdown als StyledText (src/core/richtext)
+            SectionHeader {
+                text: qsTr("Beschreibung")
+                visible: (page.s.abstractText || "") !== "" || (page.s.descriptionText || "") !== ""
+            }
+
+            Label {
+                x: Theme.horizontalPageMargin
+                width: parent.width - 2 * Theme.horizontalPageMargin
+                visible: text !== ""
+                text: page.s.abstractText || ""
+                textFormat: Text.StyledText
+                wrapMode: Text.Wrap
+                color: Theme.highlightColor
+                linkColor: Theme.primaryColor
+                font.pixelSize: Theme.fontSizeSmall
+                onLinkActivated: Qt.openUrlExternally(link)
+            }
+
+            Item { width: 1; height: Theme.paddingMedium; visible: (page.s.abstractText || "") !== "" }
+
+            Label {
+                x: Theme.horizontalPageMargin
+                width: parent.width - 2 * Theme.horizontalPageMargin
+                visible: text !== ""
+                text: page.s.descriptionText || ""
+                textFormat: Text.StyledText
+                wrapMode: Text.Wrap
+                color: Theme.secondaryHighlightColor
+                linkColor: Theme.highlightColor
+                font.pixelSize: Theme.fontSizeSmall
+                onLinkActivated: Qt.openUrlExternally(link)
+            }
+
+            Item { width: 1; height: Theme.paddingLarge }
         }
 
         VerticalScrollDecorator { }
