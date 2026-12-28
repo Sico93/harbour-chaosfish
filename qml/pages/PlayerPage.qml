@@ -92,6 +92,29 @@ Page {
         autoPlay: true
     }
 
+    // Medienanzeige auf dem Sperrbildschirm (MPRIS); Fehler dort lassen den Player in Ruhe.
+    Loader {
+        id: mprisLoader
+        source: "MprisControls.qml"
+        onLoaded: item.player = player
+        onStatusChanged: if (status === Loader.Error) console.warn("MPRIS nicht verfügbar")
+    }
+    Binding { target: mprisLoader.item; property: "live"; value: page.live; when: mprisLoader.status === Loader.Ready }
+    Binding {
+        target: mprisLoader.item; property: "title"; when: mprisLoader.status === Loader.Ready
+        value: page.live ? (page.room.currentGuid ? page.room.currentTitle : (page.room.name || page.roomSlug))
+                         : page.recordingTitle
+    }
+    Binding {
+        target: mprisLoader.item; property: "artist"; when: mprisLoader.status === Loader.Ready
+        value: page.live ? (page.room.currentSpeaker || "") : ""
+    }
+    Binding {
+        target: mprisLoader.item; property: "album"; when: mprisLoader.status === Loader.Ready
+        value: page.live ? qsTr("Live · %1").arg(page.room.name || page.roomSlug) : qsTr("Aufzeichnung")
+    }
+    Binding { target: mprisLoader.item; property: "art"; value: page.poster; when: mprisLoader.status === Loader.Ready }
+
     VideoOutput {
         anchors.fill: parent
         source: player

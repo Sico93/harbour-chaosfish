@@ -14,7 +14,11 @@ Page {
     property var s: ({})
 
     function reload() {
-        s = scheduleModel.sessionDetails(guid)
+        var d = scheduleModel.sessionDetails(guid)
+        // Nicht mehr im Fahrplan: Nur die Watchlist kennt den letzten Stand.
+        if (d.guid === undefined)
+            d = watchlistModel.sessionDetails(guid)
+        s = d
     }
 
     Component.onCompleted: reload()
@@ -106,8 +110,8 @@ Page {
             Label {
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin
-                visible: page.s.state === "CANCELED"
-                text: qsTr("Fällt aus")
+                visible: page.s.state === "CANCELED" || page.s.state === "REMOVED"
+                text: page.s.state === "REMOVED" ? qsTr("Nicht mehr im Fahrplan") : qsTr("Fällt aus")
                 color: Theme.errorColor
             }
 
@@ -122,7 +126,7 @@ Page {
 
             DetailItem { label: qsTr("Zeit"); value: (page.s.day || "") + ", " + (page.s.startTime || "") + "–" + (page.s.endTime || "") }
             DetailItem { label: qsTr("Raum"); value: page.s.room || qsTr("kein Raum angegeben") }
-            DetailItem { label: qsTr("Aufzeichnung"); value: RecordingText.label(page.s.recordingStatus, page.mediaUrl) }
+            DetailItem { label: qsTr("Aufzeichnung"); value: RecordingText.label(page.s.recordingStatus, page.mediaUrl, page.s.state) }
             DetailItem { label: qsTr("Personen"); value: page.s.persons || ""; visible: (page.s.persons || "") !== "" }
             DetailItem { label: qsTr("Sprache"); value: page.s.languages || ""; visible: (page.s.languages || "") !== "" }
             DetailItem { label: qsTr("Art"); value: page.s.type || ""; visible: (page.s.type || "") !== "" }

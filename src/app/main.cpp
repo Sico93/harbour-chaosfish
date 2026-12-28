@@ -4,6 +4,7 @@
 #include "livestreammodel.h"
 #include "livestreamrepository.h"
 #include "networkfactory.h"
+#include "reminderservice.h"
 #include "recordingrepository.h"
 #include "schedulemodel.h"
 #include "schedulerepository.h"
@@ -96,6 +97,19 @@ int main(int argc, char *argv[])
     QObject::connect(&scheduleRepository, &ScheduleRepository::scheduleReady, &watchlistModel, &ScheduleModel::setSchedule);
     QObject::connect(&scheduleRepository, &ScheduleRepository::scheduleReady, &livestreamModel, &LivestreamModel::setSchedule);
     LivestreamRepository livestreamRepository(&nam, cacheDir, conference);
+
+    ReminderService reminders(&bookmarks, &scheduleModel);
+    reminders.setRemindersEnabled(settings.value(QStringLiteral("reminders_enabled"), true).toBool());
+    reminders.setChangesEnabled(settings.value(QStringLiteral("change_notices_enabled"), true).toBool());
+    reminders.setLeadMinutes(settings.value(QStringLiteral("reminder_lead_minutes"), 10).toInt());
+    QObject::connect(&reminders, &ReminderService::settingsChanged, [&settings, &reminders]() {
+        settings.setValue(QStringLiteral("reminders_enabled"), reminders.remindersEnabled());
+        settings.setValue(QStringLiteral("change_notices_enabled"), reminders.changesEnabled());
+        settings.setValue(QStringLiteral("reminder_lead_minutes"), reminders.leadMinutes());
+    });
+    QObject::connect(&scheduleRepository, &ScheduleRepository::scheduleReady, &reminders, &ReminderService::setSchedule);
+    QObject::connect(&reminders, &ReminderService::ghostsChanged, &watchlistModel, &ScheduleModel::setGhosts);
+    QObject::connect(&reminders, &ReminderService::refreshWanted, &scheduleRepository, &ScheduleRepository::refresh);
     QObject::connect(&livestreamRepository, &LivestreamRepository::conferenceReady, &livestreamModel, &LivestreamModel::setConference);
     QObject::connect(&recordingRepository, &RecordingRepository::recordingsReady, &scheduleModel, &ScheduleModel::setRecordings);
     QObject::connect(&recordingRepository, &RecordingRepository::recordingsReady, &watchlistModel, &ScheduleModel::setRecordings);
@@ -115,6 +129,7 @@ int main(int argc, char *argv[])
     ctx->setContextProperty(QStringLiteral("bookmarkStore"), &bookmarks);
     ctx->setContextProperty(QStringLiteral("livestreamModel"), &livestreamModel);
     ctx->setContextProperty(QStringLiteral("livestreamRepository"), &livestreamRepository);
+    ctx->setContextProperty(QStringLiteral("reminderService"), &reminders);
     ctx->setContextProperty(QStringLiteral("appVersion"), QStringLiteral(APP_VERSION));
     ctx->setContextProperty(QStringLiteral("clock"), &clock);
     ctx->setContextProperty(QStringLiteral("qtVersion"), QString::fromLatin1(qVersion()));

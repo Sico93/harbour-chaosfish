@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 cmake_minimum_required(VERSION 3.10)
-project(harbour-chaosfish VERSION 0.3.0 LANGUAGES CXX)
+project(harbour-chaosfish VERSION 0.4.0 LANGUAGES CXX)
 
 # Gerät: Qt 5.6 (Sailfish OS 5.1). Keine APIs neuer als Qt 5.6 verwenden.
 set(CMAKE_CXX_STANDARD 14)
@@ -22,6 +22,7 @@ add_library(chaosfish-core STATIC
     src/core/voctowebparser.cpp
     src/core/livestreams.cpp
     src/core/livestreammodel.cpp
+    src/core/notices.cpp
 )
 target_include_directories(chaosfish-core PUBLIC src/core)
 target_link_libraries(chaosfish-core PUBLIC Qt5::Core)
@@ -31,7 +32,7 @@ add_library(chaosfish-data STATIC
     src/data/bookmarkstore.cpp
 )
 target_include_directories(chaosfish-data PUBLIC src/data)
-target_link_libraries(chaosfish-data PUBLIC Qt5::Core Qt5::Sql)
+target_link_libraries(chaosfish-data PUBLIC chaosfish-core Qt5::Core Qt5::Sql)
 
 if(CHAOSFISH_BUILD_APP)
     find_package(Qt5 COMPONENTS Gui Network Qml Quick REQUIRED)
@@ -53,6 +54,7 @@ if(CHAOSFISH_BUILD_APP)
         src/app/clock.h
         src/app/livestreamrepository.cpp
         src/app/recordingrepository.cpp
+        src/app/reminderservice.cpp
         src/app/schedulerepository.cpp
     )
     target_compile_definitions(harbour-chaosfish PRIVATE

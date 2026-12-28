@@ -137,6 +137,14 @@ void ScheduleModel::setSchedule(const Schedule &schedule)
     m_schedule.sessions.erase(std::remove_if(m_schedule.sessions.begin(), m_schedule.sessions.end(),
                                              [](const Session &s) { return s.state == QLatin1String("DELETED"); }),
                               m_schedule.sessions.end());
+    if (m_onlyMarked) {
+        QSet<QString> present;
+        for (const Session &s : m_schedule.sessions)
+            present.insert(s.guid);
+        for (const Session &g : m_ghosts)
+            if (!present.contains(g.guid))
+                m_schedule.sessions.append(g);
+    }
     m_zone = QTimeZone(m_schedule.timeZone.toUtf8());
     if (!m_zone.isValid())
         m_zone = QTimeZone::systemTimeZone();
@@ -547,4 +555,16 @@ QVariantMap ScheduleModel::matrix(int dayIndex) const
         hours << QDateTime::fromMSecsSinceEpoch(t * 1000, m_zone).toString(QStringLiteral("HH:mm"));
     out.insert(QStringLiteral("hours"), hours);
     return out;
+}
+
+void ScheduleModel::setGhosts(const QVector<Session> &ghosts)
+{
+    m_ghosts = ghosts;
+    if (!m_onlyMarked)
+        return;
+    Schedule base = m_schedule;
+    base.sessions.erase(std::remove_if(base.sessions.begin(), base.sessions.end(),
+                                       [](const Session &s) { return s.state == QLatin1String("REMOVED"); }),
+                        base.sessions.end());
+    setSchedule(base);
 }

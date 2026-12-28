@@ -34,7 +34,7 @@ _Avoid_: Recording-Flag
 
 **Modus**:
 Die Nutzungssituation Alle, Remote oder On Event; filtert den Fahrplan und bestimmt die Beginn-Meldungen.
-_Avoid_: Filter, Ansicht
+_Avoid_: Filter, Ansicht, Präsenzmodus (gemeint ist On Event)
 
 ## Watchlist und Wiedergabe
 

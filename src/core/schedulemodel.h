@@ -70,6 +70,9 @@ public:
     // guid -> Seite auf media.ccc.de; eine vorhandene Aufzeichnung ist Regel 1 in ADR-003.
     void setRecordings(const QHash<QString, QString> &links);
     void setMarkedGuids(const QSet<QString> &guids);
+    // Watchlist: markierte Sessions, die nicht mehr im Fahrplan stehen, mit dem zuletzt bekannten
+    // Stand weiter zeigen (state "REMOVED", ADR-008).
+    void setGhosts(const QVector<Session> &ghosts);
     void setMarked(const QString &guid, bool marked);
 
     QString mode() const;
@@ -130,6 +133,7 @@ private:
 
     bool m_onlyMarked;
     Schedule m_schedule;
+    QVector<Session> m_ghosts;
     QTimeZone m_zone;
     QHash<QString, QString> m_recordings;
     QSet<QString> m_marked;

@@ -2,6 +2,8 @@
 #include "bookmarkstore.h"
 
 #include <QSignalSpy>
+#include <QSqlDatabase>
+#include <QSqlQuery>
 #include <QTemporaryDir>
 #include <QtTest>
 
@@ -67,6 +69,42 @@ private slots:
         QCOMPARE(read.roomGuid, QStringLiteral("r1"));
         QCOMPARE(read.startUtc, qint64(1798365600));
         QVERIFY(read.state.isEmpty());
+        QCOMPARE(read.remindedForUtc, qint64(-1));
+    }
+
+    void reminderStateAndMigration()
+    {
+        QTemporaryDir dir;
+        const QString path = dir.filePath(QStringLiteral("m.sqlite"));
+        {
+            // Datenbank im Stand von Version 1 anlegen
+            QSqlDatabase db = QSqlDatabase::addDatabase(QStringLiteral("QSQLITE"), QStringLiteral("v1"));
+            db.setDatabaseName(path);
+            QVERIFY(db.open());
+            QSqlQuery q(db);
+            QVERIFY(q.exec(QStringLiteral("CREATE TABLE bookmark (guid TEXT PRIMARY KEY, marked_at INTEGER NOT NULL,"
+                                          " seen_title TEXT, seen_room_guid TEXT, seen_start_utc INTEGER, seen_state TEXT,"
+                                          " reminded_for_utc INTEGER, start_notified_for_utc INTEGER)")));
+            QVERIFY(q.exec(QStringLiteral("INSERT INTO bookmark (guid, marked_at) VALUES ('alt', 1)")));
+            QVERIFY(q.exec(QStringLiteral("PRAGMA user_version = 1")));
+            db.close();
+        }
+        QSqlDatabase::removeDatabase(QStringLiteral("v1"));
+
+        BookmarkStore store;
+        QVERIFY2(store.open(path), qPrintable(store.lastError()));
+        QVERIFY(store.isMarked(QStringLiteral("alt")));
+        BookmarkStore::Seen s;
+        s.title = QStringLiteral("T");
+        s.startUtc = 100;
+        s.missingCount = 1;
+        s.remindedForUtc = 100;
+        QVERIFY(store.updateSeen(QStringLiteral("alt"), s));
+        const QHash<QString, SeenState> all = store.states();
+        QCOMPARE(all.size(), 1);
+        QCOMPARE(all.value("alt").missingCount, 1);
+        QCOMPARE(all.value("alt").remindedForUtc, qint64(100));
+        QCOMPARE(all.value("alt").startNotifiedForUtc, qint64(-1));
     }
 
     void emptyGuidIgnored()

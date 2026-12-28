@@ -41,6 +41,14 @@ Bei Sessions ohne Aufzeichnung und bei unklarem Status nennt die Meldung in jede
 - Hat eine Session `DO_NOT_RECORD`, bietet die App keinen Stream an, auch wenn der Raum einen hat.
 - Vorwarnung und Startmeldung merken sich getrennt, für welche Startzeit sie schon gemeldet haben. Das verhindert doppelte Meldungen und erlaubt neue nach einer Verschiebung.
 
+## Umsetzung (0.4.0)
+
+- `ReminderPlanner::due` (src/core/notices) entscheidet: Vorwarnung bei `jetzt ∈ [Beginn − Vorlauf, Beginn)`, Startmeldung bei `jetzt ∈ [Beginn, Beginn + 10 min)`; danach kommt keine Startmeldung mehr. `reminded_for_utc` und `start_notified_for_utc` verhindern doppelte Meldungen und lassen nach einer Verschiebung neue zu.
+- „Livestream vorhanden“ heißt: Der Raum hat im Fahrplan eine Stream-ID und die Session kein `DO_NOT_RECORD`. Der Stream wird erst beim Antippen gesucht.
+- Text wie oben; „Jetzt: *Titel*“ mit Raum bei Vorlauf 0 ohne Stream bzw. im Modus On Event.
+- Startmeldung und Vorwarnung derselben Session teilen sich eine Meldung im Benachrichtigungsbereich.
+- Die Meldung kommt nur, solange die App läuft. Wie genau `BackgroundJob` im Ruhezustand weckt (2,5 Minuten, wenn in der nächsten Stunde etwas ansteht), ist auf dem Gerät noch zu messen.
+
 ## Befund 27.12.2026
 
 Die Raum-`guid` stimmt in Fahrplan und `streams/v2.json` überein, zum Beispiel access `1f2ddfbc…`. `talks.current` enthält eine `guid`, nur bei Pausen nicht (`special: "pause"`). Übersetzte Streams (`isTranslated: true`) waren im Schnappschuss nicht zu sehen.

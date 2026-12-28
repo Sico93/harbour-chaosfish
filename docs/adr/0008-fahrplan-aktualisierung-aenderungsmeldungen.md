@@ -51,6 +51,18 @@ Vergleich zweier Schnappschüsse, Einzelheiten in [Versuche Dezember 2026](../ve
 - Ändert sich der Titel einer markierten Session in `(moved event)`, meldet die App „Neu angelegt: *alter Titel*“ und zeigt den Link aus der Beschreibung. Der Vergleich nutzt deshalb den zuletzt gemeldeten Titel aus `bookmark`, nicht den aktuellen.
 - Dubletten (gleicher Titel, gleiche Zeit, gleicher Raum) werden im Fahrplan nicht zusammengefasst. Die Markierung bleibt an der guid hängen.
 
+## Entscheidung 28.12.2026: Raumänderungen nur im Modus On Event
+
+Nano: Raumänderungen werden nur im Modus On Event gemeldet, auch „Raum erstmals angegeben“. In Remote und Alle kommt dazu keine Meldung; ändert sich zugleich die Zeit, nennt die Meldung nur die Zeit. Der Vergleichsstand wird in jedem Modus fortgeschrieben, damit ein späterer Wechsel zu On Event keine veralteten Meldungen auslöst. Der Raum in der Vorwarnung (ADR-006) ist davon nicht betroffen.
+
+## Umsetzung (0.4.0)
+
+- `ChangeDetector::compare` (src/core/notices) vergleicht je markierter guid den gespeicherten Stand (`bookmark.seen_*`) mit dem neuen Fahrplan und liefert höchstens eine Meldung sowie den neuen Stand. Ohne Stand (markiert, bevor der Fahrplan da war) wird er still angelegt.
+- „Nicht mehr im Fahrplan“ erst, wenn die guid in zwei Abrufen nacheinander fehlt (`bookmark.missing_count`, Schema 2) oder `DELETED` ist. Die Session bleibt in der Watchlist mit dem zuletzt bekannten Titel.
+- Gegenprobe mit den Schnappschüssen 27.12. 22:59 → 28.12. 08:11 UTC, alle Sessions als markiert: 7 Meldungen in „Alle“ (die 7 Zeitänderungen), 12 in On Event (dazu 7 Raumänderungen, 2 Sessions mit beidem).
+- Abruf alle 15 Minuten während der Veranstaltung, solange die App läuft; im Ruhezustand weckt `BackgroundJob` (Nemo.KeepAlive).
+- Noch nicht: „Nur im WLAN aktualisieren“, der Link aus der Beschreibung bei `(moved event)`.
+
 ## Offene Punkte
 
 - `Last-Modified` lag beim ersten Abruf nur 44 Sekunden vor dem Abruf, und die Version trägt einen Zeitstempel. Vermutlich wird die Datei laufend neu erzeugt, sodass sich das ETag auch ohne inhaltliche Änderung ändert. Dann spart `304` nur selten etwas.

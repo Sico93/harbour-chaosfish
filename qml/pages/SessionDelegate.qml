@@ -92,7 +92,7 @@ ListItem {
             width: parent.width
             text: model.title
             font.pixelSize: Theme.fontSizeSmall
-            font.strikeout: model.state === "CANCELED"
+            font.strikeout: model.state === "CANCELED" || model.state === "REMOVED"
             color: item.highlighted ? Theme.highlightColor : Theme.primaryColor
             wrapMode: Text.Wrap
             maximumLineCount: 2
@@ -100,7 +100,7 @@ ListItem {
         }
         Label {
             width: parent.width
-            text: [item.running ? (item.live ? qsTr("● Läuft · Livestream") : qsTr("● Läuft")) : "",
+            text: model.state === "REMOVED" ? qsTr("Nicht mehr im Fahrplan") : [item.running ? (item.live ? qsTr("● Läuft · Livestream") : qsTr("● Läuft")) : "",
                    model.room, model.track,
                    RecordingText.shortLabel(model.recordingStatus, model.mediaUrl)]
                   .filter(function (s) { return s !== "" }).join(" · ")

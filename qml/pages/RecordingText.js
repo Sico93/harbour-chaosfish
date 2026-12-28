@@ -2,7 +2,9 @@
 .pragma library
 
 // Texte zum Aufzeichnungsstatus (ADR-003). "YES" heißt ohne vorliegende Aufzeichnung nur "voraussichtlich".
-function label(status, mediaUrl) {
+function label(status, mediaUrl, state) {
+    if (state === "REMOVED")
+        return qsTr("nicht mehr im Fahrplan")
     if (mediaUrl)
         return qsTr("Aufzeichnung auf media.ccc.de")
     if (status === "YES")

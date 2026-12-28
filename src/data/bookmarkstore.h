@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include "notices.h"
+
+#include <QHash>
 #include <QObject>
 #include <QSet>
 #include <QString>
@@ -30,14 +33,12 @@ public:
 
     // Zuletzt bekannter Stand einer markierten Session: Grundlage für Änderungsmeldungen (ADR-008)
     // und dafür, dass markierte Sessions nicht unbemerkt verschwinden.
-    struct Seen {
-        QString title;
-        QString roomGuid;
-        qint64 startUtc = -1;
-        QString state;
-    };
+    // Dazu, was schon gemeldet wurde (ADR-006). Struktur aus src/core/notices.h.
+    using Seen = SeenState;
     bool updateSeen(const QString &guid, const Seen &seen);
     bool seen(const QString &guid, Seen *out) const;
+    // Alle Markierungen mit ihrem Stand, für Erinnerungen und Änderungsmeldungen.
+    QHash<QString, SeenState> states() const;
 
 signals:
     void markedChanged(const QString &guid, bool marked);

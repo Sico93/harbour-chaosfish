@@ -5,6 +5,7 @@
 #include "voctowebparser.h"
 #include "livestreammodel.h"
 #include "livestreams.h"
+#include "notices.h"
 
 #include <QElapsedTimer>
 #include <QFile>
@@ -296,6 +297,240 @@ private slots:
         m.setTrackHidden(QStringLiteral("Hardware"), true);
         QCOMPARE(m.matrix(2).value("sessions").toList().size(), 0);
         QVERIFY(m.matrix(2).value("rooms").toList().isEmpty());
+    }
+
+    static const Session *byGuid(const Schedule &s, const char *guid)
+    {
+        for (const Session &x : s.sessions)
+            if (x.guid == QLatin1String(guid))
+                return &x;
+        return nullptr;
+    }
+
+    void reminderWarningAndStart()
+    {
+        const Schedule s = load();
+        const QTimeZone zone("Europe/Berlin");
+        const Session *hall = byGuid(s, "e-hall");
+        QVERIFY(hall);
+        QHash<QString, SeenState> marked;
+        marked.insert("e-hall", SeenState());
+
+        // 5 min vorher, Remote: Vorwarnung ohne Raum, Antippen öffnet den Stream
+        auto r = ReminderPlanner::due(s, marked, Remote, 10, hall->startUtc - 5 * 60, zone);
+        QCOMPARE(r.notices.size(), 1);
+        QCOMPARE(r.notices.at(0).kind, Notice::Warning);
+        QCOMPARE(r.notices.at(0).summary, QStringLiteral("In 5 min: ") + hall->title);
+        QVERIFY(r.notices.at(0).body.isEmpty());
+        QVERIFY(r.notices.at(0).openLive);
+        QCOMPARE(r.nextDueUtc, hall->startUtc);
+        marked = r.updated;
+        QCOMPARE(ReminderPlanner::due(s, marked, Remote, 10, hall->startUtc - 4 * 60, zone).notices.size(), 0);
+
+        // Zum Beginn: Startmeldung, bei „Alle“ mit Raum
+        r = ReminderPlanner::due(s, marked, All, 10, hall->startUtc + 60, zone);
+        QCOMPARE(r.notices.size(), 1);
+        QCOMPARE(r.notices.at(0).kind, Notice::Start);
+        QCOMPARE(r.notices.at(0).summary, QStringLiteral("Jetzt live: ") + hall->title);
+        QCOMPARE(r.notices.at(0).body, QStringLiteral("access"));
+        marked = r.updated;
+        QCOMPARE(ReminderPlanner::due(s, marked, All, 10, hall->startUtc + 120, zone).notices.size(), 0);
+
+        // Verschoben: neue Startzeit, neue Meldungen
+        Schedule moved = s;
+        for (Session &x : moved.sessions)
+            if (x.guid == QLatin1String("e-hall"))
+                x.startUtc += 3600;
+        QCOMPARE(ReminderPlanner::due(moved, marked, All, 10, hall->startUtc + 3600 - 60, zone).notices.size(), 1);
+    }
+
+    void reminderModesAndEdgeCases()
+    {
+        const Schedule s = load();
+        const QTimeZone zone("Europe/Berlin");
+        const Session *hall = byGuid(s, "e-hall");
+        QHash<QString, SeenState> marked;
+        marked.insert("e-hall", SeenState());
+
+        // On Event: Vorwarnung mit Raum, keine Startmeldung
+        auto r = ReminderPlanner::due(s, marked, OnEvent, 10, hall->startUtc - 60, zone);
+        QCOMPARE(r.notices.size(), 1);
+        QCOMPARE(r.notices.at(0).body, QStringLiteral("access"));
+        QVERIFY(!r.notices.at(0).openLive);
+        QCOMPARE(ReminderPlanner::due(s, r.updated, OnEvent, 10, hall->startUtc + 60, zone).notices.size(), 0);
+
+        // Vorlauf 0: genau eine Meldung zum Beginn
+        r = ReminderPlanner::due(s, marked, OnEvent, 0, hall->startUtc + 30, zone);
+        QCOMPARE(r.notices.size(), 1);
+        QCOMPARE(r.notices.at(0).summary, QStringLiteral("Jetzt: ") + hall->title);
+        QCOMPARE(r.notices.at(0).body, QStringLiteral("access"));
+
+        // Zu spät aufgewacht: keine Startmeldung mehr
+        QCOMPARE(ReminderPlanner::due(s, marked, Remote, 10, hall->startUtc + 20 * 60, zone).notices.size(), 0);
+
+        // DO_NOT_RECORD: kein Stream, also keine Startmeldung, Raum in der Vorwarnung
+        const Session *dnr = byGuid(s, "e-dnr");
+        QHash<QString, SeenState> m2;
+        m2.insert("e-dnr", SeenState());
+        r = ReminderPlanner::due(s, m2, Remote, 10, dnr->startUtc - 60, zone);
+        QCOMPARE(r.notices.size(), 1);
+        QCOMPARE(r.notices.at(0).body, QStringLiteral("access"));
+        QVERIFY(!r.notices.at(0).openLive);
+        QCOMPARE(ReminderPlanner::due(s, r.updated, Remote, 10, dnr->startUtc + 60, zone).notices.size(), 0);
+
+        // Ausgefallen: keine Erinnerung
+        QHash<QString, SeenState> m3;
+        m3.insert("e-canceled", SeenState());
+        QCOMPARE(ReminderPlanner::due(s, m3, All, 10, byGuid(s, "e-canceled")->startUtc - 60, zone).notices.size(), 0);
+    }
+
+    void changeDetector()
+    {
+        const Schedule s = load();
+        const QTimeZone zone("Europe/Berlin");
+        const Session *hall = byGuid(s, "e-hall");
+        const qint64 before = hall->startUtc - 3600;
+
+        // Ohne Vergleichsstand: still anlegen
+        auto r = ChangeDetector::compare("e-hall", hall, SeenState(), s, All, before, zone);
+        QVERIFY(!r.hasNotice);
+        QCOMPARE(r.next.startUtc, hall->startUtc);
+        QCOMPARE(r.next.roomGuid, QStringLiteral("r-hall"));
+        const SeenState base = r.next;
+        QVERIFY(!ChangeDetector::compare("e-hall", hall, base, s, All, before, zone).hasNotice);
+
+        // Zeit: ab 5 min
+        SeenState old = base;
+        old.startUtc = hall->startUtc - 30 * 60;
+        r = ChangeDetector::compare("e-hall", hall, old, s, All, before, zone);
+        QVERIFY(r.hasNotice);
+        QCOMPARE(r.notice.summary, hall->title);
+        QCOMPARE(r.notice.body, QStringLiteral("Neue Zeit: 10:30 → 11:00"));
+        old.startUtc = hall->startUtc - 4 * 60;
+        QVERIFY(!ChangeDetector::compare("e-hall", hall, old, s, All, before, zone).hasNotice);
+
+        // Raum: nur im Modus On Event, Stand trotzdem fortgeschrieben
+        old = base;
+        old.roomGuid = "r-notrec";
+        r = ChangeDetector::compare("e-hall", hall, old, s, All, before, zone);
+        QVERIFY(!r.hasNotice);
+        QCOMPARE(r.next.roomGuid, QStringLiteral("r-hall"));
+        QVERIFY(!ChangeDetector::compare("e-hall", hall, old, s, Remote, before, zone).hasNotice);
+        r = ChangeDetector::compare("e-hall", hall, old, s, OnEvent, before, zone);
+        QVERIFY(r.hasNotice);
+        QCOMPARE(r.notice.body, QStringLiteral("Neuer Raum: Workshop 1 → access"));
+        old.roomGuid.clear(); // vorher room: null
+        QCOMPARE(ChangeDetector::compare("e-hall", hall, old, s, OnEvent, before, zone).notice.body,
+                 QStringLiteral("Raum: access"));
+
+        // Zeit und Raum zusammen: eine Meldung
+        old.startUtc = hall->startUtc - 30 * 60;
+        r = ChangeDetector::compare("e-hall", hall, old, s, OnEvent, before, zone);
+        QCOMPARE(r.notice.body, QStringLiteral("Neue Zeit: 10:30 → 11:00\nRaum: access"));
+
+        // Vorbei: keine Meldung
+        old = base;
+        old.startUtc = hall->startUtc - 30 * 60;
+        QVERIFY(!ChangeDetector::compare("e-hall", hall, old, s, All, hall->endUtc + 1, zone).hasNotice);
+
+        // Ausfall
+        const Session *canceled = byGuid(s, "e-canceled");
+        SeenState c = ChangeDetector::compare("e-canceled", canceled, SeenState(), s, All, before, zone).next;
+        c.state.clear();
+        r = ChangeDetector::compare("e-canceled", canceled, c, s, All, before, zone);
+        QVERIFY(r.hasNotice);
+        QCOMPARE(r.notice.summary, QStringLiteral("Fällt aus: ") + canceled->title);
+        QVERIFY(!ChangeDetector::compare("e-canceled", canceled, r.next, s, All, before, zone).hasNotice);
+
+        // (moved event)
+        Session movedSession = *hall;
+        movedSession.title = QStringLiteral("(moved event) ") + hall->title;
+        r = ChangeDetector::compare("e-hall", &movedSession, base, s, All, before, zone);
+        QVERIFY(r.hasNotice);
+        QCOMPARE(r.notice.summary, QStringLiteral("Verschoben: ") + hall->title);
+
+        // Verschwunden: erst beim zweiten fehlenden Abruf, dann nie wieder
+        r = ChangeDetector::compare("e-hall", nullptr, base, s, All, before, zone);
+        QVERIFY(!r.hasNotice);
+        QCOMPARE(r.next.missingCount, 1);
+        r = ChangeDetector::compare("e-hall", nullptr, r.next, s, All, before, zone);
+        QVERIFY(r.hasNotice);
+        QCOMPARE(r.notice.summary, QStringLiteral("Nicht mehr im Fahrplan"));
+        QCOMPARE(r.notice.body, hall->title);
+        QCOMPARE(r.next.state, QStringLiteral("REMOVED"));
+        QVERIFY(!ChangeDetector::compare("e-hall", nullptr, r.next, s, All, before, zone).hasNotice);
+        // Taucht wieder auf: Zustand zurück, keine Meldung
+        r = ChangeDetector::compare("e-hall", hall, r.next, s, All, before, zone);
+        QVERIFY(!r.hasNotice);
+        QCOMPARE(r.next.missingCount, 0);
+        QVERIFY(r.next.state.isEmpty());
+    }
+
+    // Optional: CHAOSFISH_REAL_SCHEDULE_OLD und CHAOSFISH_REAL_SCHEDULE: alle Sessions als markiert
+    void realChangesIfAvailable()
+    {
+        const QByteArray oldPath = qgetenv("CHAOSFISH_REAL_SCHEDULE_OLD");
+        const QByteArray newPath = qgetenv("CHAOSFISH_REAL_SCHEDULE");
+        if (oldPath.isEmpty() || newPath.isEmpty())
+            QSKIP("CHAOSFISH_REAL_SCHEDULE_OLD/CHAOSFISH_REAL_SCHEDULE nicht gesetzt");
+        auto read = [](const QByteArray &p) {
+            QFile f(QString::fromLocal8Bit(p));
+            f.open(QIODevice::ReadOnly);
+            Schedule s;
+            QString err;
+            ScheduleParser::parseV2(f.readAll(), &s, &err);
+            return s;
+        };
+        const Schedule a = read(oldPath);
+        const Schedule b = read(newPath);
+        const QTimeZone zone("Europe/Berlin");
+        QHash<QString, const Session *> now;
+        for (const Session &x : b.sessions)
+            now.insert(x.guid, &x);
+        int all = 0, onEvent = 0, removedFirst = 0;
+        for (const Session &x : a.sessions) {
+            SeenState seen = ChangeDetector::compare(x.guid, &x, SeenState(), a, All, 0, zone).next;
+            const Session *cur = now.value(x.guid);
+            auto r1 = ChangeDetector::compare(x.guid, cur, seen, b, All, 0, zone);
+            auto r2 = ChangeDetector::compare(x.guid, cur, seen, b, OnEvent, 0, zone);
+            all += r1.hasNotice ? 1 : 0;
+            onEvent += r2.hasNotice ? 1 : 0;
+            removedFirst += (!cur && r1.next.missingCount == 1) ? 1 : 0;
+        }
+        qInfo("Änderungsmeldungen: Alle %d, On Event %d, fehlend (1. Abruf) %d", all, onEvent, removedFirst);
+        QVERIFY(onEvent >= all);
+    }
+
+    void watchlistGhosts()
+    {
+        ScheduleModel w(true);
+        w.setSchedule(load());
+        Session ghost;
+        ghost.guid = QStringLiteral("weg");
+        ghost.title = QStringLiteral("Verschwunden");
+        ghost.startUtc = 1798365600;
+        ghost.endUtc = ghost.startUtc;
+        ghost.state = QStringLiteral("REMOVED");
+        Session present = ghost;
+        present.guid = QStringLiteral("e-hall"); // steht noch im Fahrplan: kein Geist
+        w.setGhosts(QVector<Session>() << ghost << present);
+        w.setMarked(QStringLiteral("weg"), true);
+        w.setMarked(QStringLiteral("e-hall"), true);
+        QCOMPARE(w.rowCount(), 2);
+        const int row = w.rowForGuid(QStringLiteral("weg"));
+        QVERIFY(row >= 0);
+        QCOMPARE(w.data(w.index(row), ScheduleModel::StateRole).toString(), QStringLiteral("REMOVED"));
+        QVERIFY(w.data(w.index(w.rowForGuid("e-hall")), ScheduleModel::StateRole).toString().isEmpty());
+        // Neuer Fahrplan: Geister bleiben, ohne sich zu verdoppeln
+        w.setSchedule(load());
+        QCOMPARE(w.rowCount(), 2);
+        w.setGhosts(QVector<Session>());
+        QCOMPARE(w.rowCount(), 1);
+        // Der Fahrplan selbst zeigt keine Geister
+        ScheduleModel s;
+        s.setGhosts(QVector<Session>() << ghost);
+        s.setSchedule(load());
+        QCOMPARE(s.rowForGuid(QStringLiteral("weg")), -1);
     }
 
     void trackFilter()

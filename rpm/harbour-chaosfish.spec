@@ -1,6 +1,6 @@
 Name:       harbour-chaosfish
 Summary:    Fahrplan und Aufzeichnungen des Chaos Communication Congress
-Version:    0.3.0
+Version:    0.4.0
 Release:    1
 License:    GPLv3
 URL:        https://github.com/Sico93/harbour-chaosfish
@@ -8,6 +8,8 @@ Source0:    %{name}-%{version}.tar.bz2
 Requires:   sailfishsilica-qt5 >= 0.10.9
 Requires:   qt5-qtdeclarative-import-multimedia
 Requires:   qml(Nemo.KeepAlive)
+Requires:   qml(Nemo.Notifications)
+Requires:   qml(Amber.Mpris)
 BuildRequires:  pkgconfig(sailfishapp) >= 1.0.3
 BuildRequires:  pkgconfig(Qt5Core)
 BuildRequires:  pkgconfig(Qt5Gui)

@@ -1,0 +1,65 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import QtQuick 2.0
+import QtMultimedia 5.0
+import Amber.Mpris 1.0
+
+// Medienanzeige auf dem Sperrbildschirm und in der Statusleiste (MPRIS).
+// Wird von PlayerPage per Loader geladen: Fehlt Amber.Mpris, spielt der Player trotzdem.
+// Sailjail: Die Berechtigung Audio erlaubt den Namen org.mpris.MediaPlayer2.*.
+MprisPlayer {
+    id: mpris
+
+    property var player       // MediaPlayer
+    property string title
+    property string artist
+    property string album
+    property string art
+    property bool live: true
+
+    serviceName: "harbour-chaosfish"
+    identity: "Chaosfish"
+    desktopEntry: "harbour-chaosfish"
+
+    canControl: true
+    canPlay: player !== null && player !== undefined && player.playbackState !== MediaPlayer.PlayingState
+    canPause: player !== null && player !== undefined && player.playbackState === MediaPlayer.PlayingState
+    canSeek: !live && player !== null && player !== undefined && player.seekable
+    canGoNext: false
+    canGoPrevious: false
+
+    playbackStatus: {
+        if (!player)
+            return Mpris.Stopped
+        if (player.playbackState === MediaPlayer.PlayingState)
+            return Mpris.Playing
+        if (player.playbackState === MediaPlayer.PausedState)
+            return Mpris.Paused
+        return Mpris.Stopped
+    }
+
+    metaData.title: title
+    metaData.contributingArtist: artist
+    metaData.albumTitle: album
+    metaData.artUrl: art
+    metaData.duration: live || !player ? 0 : player.duration
+
+    function resume() {
+        if (live) {
+            // Live: wieder an der aktuellen Stelle einsteigen
+            player.stop()
+        }
+        player.play()
+    }
+
+    onPlayRequested: resume()
+    onPauseRequested: player.pause()
+    onStopRequested: player.stop()
+    onPlayPauseRequested: {
+        if (player.playbackState === MediaPlayer.PlayingState)
+            player.pause()
+        else
+            resume()
+    }
+    onSeekRequested: if (!live) player.seek(player.position + offset)  // Amber rechnet schon in ms
+    onSetPositionRequested: if (!live) player.seek(position)
+}

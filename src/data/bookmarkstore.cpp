@@ -90,6 +90,12 @@ bool BookmarkStore::migrate()
             || !exec(QStringLiteral("PRAGMA user_version = 1")))
             return false;
     }
+    if (version < 2) {
+        // So viele Abrufe nacheinander fehlte die guid (ADR-008: Meldung erst beim zweiten).
+        if (!exec(QStringLiteral("ALTER TABLE bookmark ADD COLUMN missing_count INTEGER NOT NULL DEFAULT 0"))
+            || !exec(QStringLiteral("PRAGMA user_version = 2")))
+            return false;
+    }
     return true;
 }
 
@@ -131,13 +137,17 @@ bool BookmarkStore::updateSeen(const QString &guid, const Seen &seen)
 {
     if (!m_marked.contains(guid))
         return false;
+    auto orNull = [](qint64 v) { return v >= 0 ? QVariant(v) : QVariant(QVariant::LongLong); };
     QSqlQuery q(QSqlDatabase::database(m_connection));
-    q.prepare(QStringLiteral("UPDATE bookmark SET seen_title = ?, seen_room_guid = ?, seen_start_utc = ?, seen_state = ?"
-                             " WHERE guid = ?"));
+    q.prepare(QStringLiteral("UPDATE bookmark SET seen_title = ?, seen_room_guid = ?, seen_start_utc = ?, seen_state = ?,"
+                             " missing_count = ?, reminded_for_utc = ?, start_notified_for_utc = ? WHERE guid = ?"));
     q.addBindValue(seen.title);
     q.addBindValue(seen.roomGuid);
-    q.addBindValue(seen.startUtc >= 0 ? QVariant(seen.startUtc) : QVariant(QVariant::LongLong));
+    q.addBindValue(orNull(seen.startUtc));
     q.addBindValue(seen.state);
+    q.addBindValue(seen.missingCount);
+    q.addBindValue(orNull(seen.remindedForUtc));
+    q.addBindValue(orNull(seen.startNotifiedForUtc));
     q.addBindValue(guid);
     if (!q.exec()) {
         m_lastError = q.lastError().text();
@@ -146,16 +156,42 @@ bool BookmarkStore::updateSeen(const QString &guid, const Seen &seen)
     return true;
 }
 
+namespace {
+SeenState readSeen(const QSqlQuery &q, int first)
+{
+    auto num = [&q](int i) { return q.value(i).isNull() ? qint64(-1) : q.value(i).toLongLong(); };
+    SeenState s;
+    s.title = q.value(first).toString();
+    s.roomGuid = q.value(first + 1).toString();
+    s.startUtc = num(first + 2);
+    s.state = q.value(first + 3).toString();
+    s.missingCount = q.value(first + 4).toInt();
+    s.remindedForUtc = num(first + 5);
+    s.startNotifiedForUtc = num(first + 6);
+    return s;
+}
+const char kSeenColumns[] = "seen_title, seen_room_guid, seen_start_utc, seen_state, missing_count,"
+                            " reminded_for_utc, start_notified_for_utc";
+} // namespace
+
 bool BookmarkStore::seen(const QString &guid, Seen *out) const
 {
     QSqlQuery q(QSqlDatabase::database(m_connection));
-    q.prepare(QStringLiteral("SELECT seen_title, seen_room_guid, seen_start_utc, seen_state FROM bookmark WHERE guid = ?"));
+    q.prepare(QStringLiteral("SELECT %1 FROM bookmark WHERE guid = ?").arg(QLatin1String(kSeenColumns)));
     q.addBindValue(guid);
     if (!q.exec() || !q.next())
         return false;
-    out->title = q.value(0).toString();
-    out->roomGuid = q.value(1).toString();
-    out->startUtc = q.value(2).isNull() ? -1 : q.value(2).toLongLong();
-    out->state = q.value(3).toString();
+    *out = readSeen(q, 0);
     return true;
+}
+
+QHash<QString, SeenState> BookmarkStore::states() const
+{
+    QHash<QString, SeenState> out;
+    QSqlQuery q(QSqlDatabase::database(m_connection));
+    if (!q.exec(QStringLiteral("SELECT guid, %1 FROM bookmark").arg(QLatin1String(kSeenColumns))))
+        return out;
+    while (q.next())
+        out.insert(q.value(0).toString(), readSeen(q, 1));
+    return out;
 }
