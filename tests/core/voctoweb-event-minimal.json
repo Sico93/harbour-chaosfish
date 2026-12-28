@@ -1,0 +1,117 @@
+{
+ "guid": "1511188c-92ca-5002-b411-591b5f848e14",
+ "original_language": "deu",
+ "duration": 2333,
+ "frontend_link": "https://media.ccc.de/v/39c3-wie-wir-alte-flipperautomaten-am-leben-erhalten",
+ "title": "Wie wir alte Flipperautomaten am Leben erhalten",
+ "recordings": [
+  {
+   "folder": "h264-sd",
+   "mime_type": "video/mp4",
+   "language": "deu-eng-spa",
+   "recording_url": "https://cdn.media.ccc.de/congress/2025/h264-sd/39c3-2232-deu-eng-spa-Wie_wir_alte_Flipperautomaten_am_Leben_erhalten_sd.mp4",
+   "width": 720,
+   "height": 576,
+   "high_quality": false
+  },
+  {
+   "folder": "av1-hd",
+   "mime_type": "video/webm;codecs=av01",
+   "language": "deu-eng-spa",
+   "recording_url": "https://cdn.media.ccc.de/congress/2025/av1-hd/39c3-2232-deu-eng-spa-Wie_wir_alte_Flipperautomaten_am_Leben_erhalten_av1-hd.webm",
+   "width": 1920,
+   "height": 1080,
+   "high_quality": true
+  },
+  {
+   "folder": "h264-hd",
+   "mime_type": "video/mp4",
+   "language": "deu",
+   "recording_url": "https://cdn.media.ccc.de/congress/2025/h264-hd/39c3-2232-deu-Wie_wir_alte_Flipperautomaten_am_Leben_erhalten.mp4",
+   "width": 1920,
+   "height": 1080,
+   "high_quality": true
+  },
+  {
+   "folder": "h264-hd",
+   "mime_type": "video/mp4",
+   "language": "eng",
+   "recording_url": "https://cdn.media.ccc.de/congress/2025/h264-hd/39c3-2232-eng-Wie_wir_alte_Flipperautomaten_am_Leben_erhalten.mp4",
+   "width": 1920,
+   "height": 1080,
+   "high_quality": true
+  },
+  {
+   "folder": "h264-hd",
+   "mime_type": "video/mp4",
+   "language": "spa",
+   "recording_url": "https://cdn.media.ccc.de/congress/2025/h264-hd/39c3-2232-spa-Wie_wir_alte_Flipperautomaten_am_Leben_erhalten.mp4",
+   "width": 1920,
+   "height": 1080,
+   "high_quality": true
+  },
+  {
+   "folder": "h264-hd",
+   "mime_type": "video/mp4",
+   "language": "deu-eng-spa",
+   "recording_url": "https://cdn.media.ccc.de/congress/2025/h264-hd/39c3-2232-deu-eng-spa-Wie_wir_alte_Flipperautomaten_am_Leben_erhalten_hd.mp4",
+   "width": 1920,
+   "height": 1080,
+   "high_quality": true
+  },
+  {
+   "folder": "mp3",
+   "mime_type": "audio/mpeg",
+   "language": "deu",
+   "recording_url": "https://cdn.media.ccc.de/congress/2025/mp3/39c3-2232-deu-Wie_wir_alte_Flipperautomaten_am_Leben_erhalten_mp3.mp3",
+   "width": 0,
+   "height": 0,
+   "high_quality": false
+  },
+  {
+   "folder": "mp3-translated",
+   "mime_type": "audio/mpeg",
+   "language": "eng",
+   "recording_url": "https://cdn.media.ccc.de/congress/2025/mp3-translated/39c3-2232-eng-Wie_wir_alte_Flipperautomaten_am_Leben_erhalten_mp3-2.mp3",
+   "width": 0,
+   "height": 0,
+   "high_quality": false
+  },
+  {
+   "folder": "opus",
+   "mime_type": "audio/opus",
+   "language": "deu",
+   "recording_url": "https://cdn.media.ccc.de/congress/2025/opus/39c3-2232-deu-Wie_wir_alte_Flipperautomaten_am_Leben_erhalten_opus.opus",
+   "width": 0,
+   "height": 0,
+   "high_quality": false
+  },
+  {
+   "folder": "opus-translation",
+   "mime_type": "audio/opus",
+   "language": "eng",
+   "recording_url": "https://cdn.media.ccc.de/congress/2025/opus-translation/39c3-2232-eng-Wie_wir_alte_Flipperautomaten_am_Leben_erhalten_opus-2.opus",
+   "width": 0,
+   "height": 0,
+   "high_quality": false
+  },
+  {
+   "folder": "webm-hd",
+   "mime_type": "video/webm",
+   "language": "deu-eng-spa",
+   "recording_url": "https://cdn.media.ccc.de/congress/2025/webm-hd/39c3-2232-deu-eng-spa-Wie_wir_alte_Flipperautomaten_am_Leben_erhalten_webm-hd.webm",
+   "width": 1920,
+   "height": 1080,
+   "high_quality": true
+  },
+  {
+   "folder": "webm-sd",
+   "mime_type": "video/webm",
+   "language": "deu-eng-spa",
+   "recording_url": "https://cdn.media.ccc.de/congress/2025/webm-sd/39c3-2232-deu-eng-spa-Wie_wir_alte_Flipperautomaten_am_Leben_erhalten_webm-sd.webm",
+   "width": 720,
+   "height": 576,
+   "high_quality": false
+  }
+ ]
+}

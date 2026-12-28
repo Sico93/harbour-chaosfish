@@ -2,6 +2,15 @@
 
 Jeder Abschnitt heißt genau wie der Release-Tag; der Release-Workflow übernimmt ihn als Release-Notes.
 
+## 0.3.0
+
+- Laufende Sessions sind im Fahrplan und in der Watchlist hinterlegt und tragen „● Läuft“; hat ihr Raum einen Livestream, steht „● Läuft · Livestream“ da
+- Livestream direkt aus der Session: lange drücken „Livestream ansehen“ oder Knopf in den Details, Wiedergabe in der App
+- Matrix-Ansicht (Pulley-Menü): Räume als Spalten, Zeit nach unten, je Congress-Tag; Raumnamen und Uhrzeiten laufen beim Verschieben mit, eine Linie zeigt die aktuelle Uhrzeit. Antippen öffnet die Details, lange drücken markiert. Modus und Track-Filter gelten auch hier.
+- Aufzeichnungen in der App abspielen: HD-MP4 in Originalsprache von media.ccc.de, mit Spulleiste; „Auf media.ccc.de öffnen“ bleibt als Ausweg
+- Details-Seite aktualisiert sich selbst, wenn neue Daten ankommen (Markierung, Aufzeichnung)
+- Noch nicht: Fortsetzen an der letzten Stelle (ADR-005), Wahl der Sprache
+
 ## 0.2.1
 
 - Fahrplan: Tracks ein- und ausblenden (Knopf „Tracks“ unter der Tagesauswahl); die Auswahl bleibt nach einem Neustart erhalten. Die Watchlist zeigt markierte Sessions weiterhin aus allen Tracks.

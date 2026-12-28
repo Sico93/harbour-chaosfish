@@ -24,12 +24,19 @@ public:
     Q_INVOKABLE void loadCache();
     Q_INVOKABLE void refresh();
 
+    // Videodatei einer Session für den Player suchen (/public/events/<guid>, ADR-012).
+    // Antwort kommt über resolved(); language leer = Originalsprache.
+    Q_INVOKABLE void resolve(const QString &guid, const QString &language = QString());
+
 signals:
     void recordingsReady(const QHash<QString, QString> &links);
+    // url leer = keine abspielbare Datei; error beschreibt den Grund.
+    void resolved(const QString &guid, const QString &url, int duration, const QString &error);
 
 private:
     bool apply(const QByteArray &data);
 
     CachedDownload *m_download;
+    QNetworkAccessManager *m_nam;
     QHash<QString, QString> m_links;
 };

@@ -106,6 +106,10 @@ Page {
                 onClicked: page.goToNow()
             }
             MenuItem {
+                text: qsTr("Matrix-Ansicht")
+                onClicked: pageStack.push(Qt.resolvedUrl("MatrixPage.qml"))
+            }
+            MenuItem {
                 text: qsTr("Livestreams")
                 onClicked: pageStack.push(Qt.resolvedUrl("LivestreamsPage.qml"))
             }

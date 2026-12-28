@@ -5,11 +5,15 @@
 #include "voctowebparser.h"
 
 #include <QDebug>
+#include <QNetworkAccessManager>
+#include <QNetworkReply>
+#include <QNetworkRequest>
 
 RecordingRepository::RecordingRepository(QNetworkAccessManager *nam, const QString &cacheDir,
                                          const QJsonObject &conference, QObject *parent)
     : QObject(parent)
     , m_download(new CachedDownload(nam, cacheDir, QStringLiteral("voctoweb-conference.json"), this))
+    , m_nam(nam)
 {
     const QString acronym = conference.value(QStringLiteral("voctoweb_acronym")).toString();
     if (!acronym.isEmpty())
@@ -50,4 +54,36 @@ void RecordingRepository::refresh()
 {
     if (m_download->url().isValid())
         m_download->fetch();
+}
+
+void RecordingRepository::resolve(const QString &guid, const QString &language)
+{
+    if (guid.isEmpty()) {
+        emit resolved(guid, QString(), 0, tr("Keine Session"));
+        return;
+    }
+    QNetworkRequest req(QUrl(QStringLiteral("https://api.media.ccc.de/public/events/") + guid));
+    req.setAttribute(QNetworkRequest::FollowRedirectsAttribute, true);
+    req.setRawHeader("User-Agent", "harbour-chaosfish/" APP_VERSION);
+    QNetworkReply *reply = m_nam->get(req);
+    connect(reply, &QNetworkReply::finished, this, [this, reply, guid, language]() {
+        reply->deleteLater();
+        const int code = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+        if (code == 404) {
+            emit resolved(guid, QString(), 0, tr("Noch keine Aufzeichnung veröffentlicht"));
+            return;
+        }
+        if (reply->error() != QNetworkReply::NoError) {
+            emit resolved(guid, QString(), 0, reply->errorString());
+            return;
+        }
+        EventRecordings e;
+        QString error;
+        if (!VoctowebParser::parseEvent(reply->readAll(), &e, &error)) {
+            emit resolved(guid, QString(), 0, error);
+            return;
+        }
+        const QString url = e.videoUrl(language);
+        emit resolved(guid, url, e.duration, url.isEmpty() ? tr("Kein abspielbares Video") : QString());
+    });
 }

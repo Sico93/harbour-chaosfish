@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "bookmarkstore.h"
+#include "clock.h"
 #include "livestreammodel.h"
 #include "livestreamrepository.h"
 #include "networkfactory.h"
@@ -101,8 +102,10 @@ int main(int argc, char *argv[])
     // Mit dem Fahrplan wird auch der Stand der Aufzeichnungen aktualisiert (ADR-009).
     QObject::connect(&scheduleRepository, &ScheduleRepository::refreshStarted, &recordingRepository, &RecordingRepository::refresh);
 
-    QScopedPointer<QQuickView> view(SailfishApp::createView());
+    // Vor der View anlegen: Sie wird zuerst zerstört und braucht beide bis zuletzt.
+    Clock clock;
     ChaosfishNetworkFactory networkFactory;
+    QScopedPointer<QQuickView> view(SailfishApp::createView());
     view->engine()->setNetworkAccessManagerFactory(&networkFactory);
     QQmlContext *ctx = view->rootContext();
     ctx->setContextProperty(QStringLiteral("scheduleModel"), &scheduleModel);
@@ -113,6 +116,7 @@ int main(int argc, char *argv[])
     ctx->setContextProperty(QStringLiteral("livestreamModel"), &livestreamModel);
     ctx->setContextProperty(QStringLiteral("livestreamRepository"), &livestreamRepository);
     ctx->setContextProperty(QStringLiteral("appVersion"), QStringLiteral(APP_VERSION));
+    ctx->setContextProperty(QStringLiteral("clock"), &clock);
     ctx->setContextProperty(QStringLiteral("qtVersion"), QString::fromLatin1(qVersion()));
     ctx->setContextProperty(QStringLiteral("dataDir"), dataDir);
     view->setSource(SailfishApp::pathToMainQml());
@@ -120,6 +124,8 @@ int main(int argc, char *argv[])
 
     recordingRepository.loadCache();
     livestreamRepository.loadCache();
+    // Einmal beim Start, damit „läuft gerade“ im Fahrplan direkt zum Livestream führt.
+    livestreamRepository.refresh();
     scheduleRepository.loadCache();
     scheduleRepository.refresh();
     return app->exec();

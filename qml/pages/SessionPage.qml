@@ -2,37 +2,39 @@
 import QtQuick 2.0
 import Sailfish.Silica 1.0
 import "RecordingText.js" as RecordingText
+import "Playback.js" as Playback
 
+// Details einer Session. Bekommt nur die guid und liest den Rest aus dem Fahrplan,
+// damit Liste, Matrix und Livestream-Seite sie gleich öffnen und neue Daten ankommen.
 Page {
     id: page
     allowedOrientations: Orientation.All
 
     property string guid
-    property string sessionTitle
-    property string subtitle
-    property string room
-    property string day
-    property string startTime
-    property string endTime
-    property string persons
-    property string track
-    property string trackColor
-    property string languages
-    property string type
-    property string sessionState
-    property string recordingStatus
-    property string mediaUrl
-    property string url
+    property var s: ({})
 
-    property bool marked: bookmarkStore.isMarked(guid)
+    function reload() {
+        s = scheduleModel.sessionDetails(guid)
+    }
 
+    Component.onCompleted: reload()
+
+    // Markieren meldet das Model nur für sichtbare Zeilen; hier also direkt am Speicher horchen.
     Connections {
         target: bookmarkStore
-        onMarkedChanged: {
-            if (guid === page.guid)
-                page.marked = marked
-        }
+        onMarkedChanged: page.reload()
     }
+
+    Connections {
+        target: scheduleModel
+        onScheduleChanged: page.reload()
+        onDataChanged: page.reload()   // Markierung, neue Aufzeichnung
+        onModelReset: page.reload()
+    }
+
+    property bool running: clock.now >= (s.startUtc || 0) && clock.now < (s.endUtc || 0)
+    property bool live: running && livestreamRepository.generation >= 0 && Playback.liveRow(s.roomGuid || "") >= 0
+    property string mediaUrl: s.mediaUrl || ""
 
     SilicaFlickable {
         anchors.fill: parent
@@ -40,17 +42,17 @@ Page {
 
         PullDownMenu {
             MenuItem {
-                visible: page.url !== ""
+                visible: (page.s.url || "") !== ""
                 text: qsTr("Im Fahrplan öffnen")
-                onClicked: Qt.openUrlExternally(page.url)
+                onClicked: Qt.openUrlExternally(page.s.url)
             }
             MenuItem {
                 visible: page.mediaUrl !== ""
-                text: qsTr("Auf media.ccc.de ansehen")
+                text: qsTr("Auf media.ccc.de öffnen")
                 onClicked: Qt.openUrlExternally(page.mediaUrl)
             }
             MenuItem {
-                text: page.marked ? qsTr("Markierung entfernen") : qsTr("Markieren")
+                text: page.s.marked ? qsTr("Markierung entfernen") : qsTr("Markieren")
                 onClicked: bookmarkStore.toggle(page.guid)
             }
         }
@@ -60,8 +62,8 @@ Page {
             width: parent.width
 
             PageHeader {
-                title: page.sessionTitle
-                description: page.subtitle
+                title: page.s.title || ""
+                description: page.s.subtitle || ""
             }
 
             Item {
@@ -73,17 +75,17 @@ Page {
                     x: Theme.horizontalPageMargin
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: Theme.paddingMedium
-                    visible: page.track !== ""
+                    visible: (page.s.track || "") !== ""
 
                     Rectangle {
                         width: Theme.paddingMedium
                         height: Theme.paddingMedium
                         radius: width / 2
                         anchors.verticalCenter: parent.verticalCenter
-                        color: page.trackColor !== "" ? page.trackColor : "transparent"
+                        color: page.s.trackColor ? page.s.trackColor : "transparent"
                     }
                     Label {
-                        text: page.track
+                        text: page.s.track || ""
                         color: Theme.highlightColor
                         font.pixelSize: Theme.fontSizeSmall
                     }
@@ -96,7 +98,7 @@ Page {
                         rightMargin: Theme.horizontalPageMargin
                         verticalCenter: parent.verticalCenter
                     }
-                    icon.source: page.marked ? "image://theme/icon-m-favorite-selected" : "image://theme/icon-m-favorite"
+                    icon.source: page.s.marked ? "image://theme/icon-m-favorite-selected" : "image://theme/icon-m-favorite"
                     onClicked: bookmarkStore.toggle(page.guid)
                 }
             }
@@ -104,25 +106,45 @@ Page {
             Label {
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin
-                visible: page.sessionState === "CANCELED"
+                visible: page.s.state === "CANCELED"
                 text: qsTr("Fällt aus")
                 color: Theme.errorColor
             }
 
-            DetailItem { label: qsTr("Zeit"); value: page.day + ", " + page.startTime + "–" + page.endTime }
-            DetailItem { label: qsTr("Raum"); value: page.room || qsTr("kein Raum angegeben") }
-            DetailItem { label: qsTr("Aufzeichnung"); value: RecordingText.label(page.recordingStatus, page.mediaUrl) }
-            DetailItem { label: qsTr("Personen"); value: page.persons; visible: page.persons !== "" }
-            DetailItem { label: qsTr("Sprache"); value: page.languages; visible: page.languages !== "" }
-            DetailItem { label: qsTr("Art"); value: page.type; visible: page.type !== "" }
+            Label {
+                x: Theme.horizontalPageMargin
+                width: parent.width - 2 * Theme.horizontalPageMargin
+                visible: page.running
+                text: qsTr("● Läuft gerade")
+                color: Theme.highlightColor
+                font.bold: true
+            }
+
+            DetailItem { label: qsTr("Zeit"); value: (page.s.day || "") + ", " + (page.s.startTime || "") + "–" + (page.s.endTime || "") }
+            DetailItem { label: qsTr("Raum"); value: page.s.room || qsTr("kein Raum angegeben") }
+            DetailItem { label: qsTr("Aufzeichnung"); value: RecordingText.label(page.s.recordingStatus, page.mediaUrl) }
+            DetailItem { label: qsTr("Personen"); value: page.s.persons || ""; visible: (page.s.persons || "") !== "" }
+            DetailItem { label: qsTr("Sprache"); value: page.s.languages || ""; visible: (page.s.languages || "") !== "" }
+            DetailItem { label: qsTr("Art"); value: page.s.type || ""; visible: (page.s.type || "") !== "" }
 
             Item { width: 1; height: Theme.paddingLarge }
 
-            Button {
-                anchors.horizontalCenter: parent.horizontalCenter
-                visible: page.mediaUrl !== ""
-                text: qsTr("Auf media.ccc.de ansehen")
-                onClicked: Qt.openUrlExternally(page.mediaUrl)
+            Column {
+                width: parent.width
+                spacing: Theme.paddingMedium
+
+                Button {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    visible: page.live
+                    text: qsTr("Livestream ansehen")
+                    onClicked: Playback.playLive(page.s.roomGuid)
+                }
+                Button {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    visible: page.mediaUrl !== ""
+                    text: qsTr("Aufzeichnung abspielen")
+                    onClicked: Playback.playRecording(page.guid, page.s.title, page.mediaUrl)
+                }
             }
         }
 

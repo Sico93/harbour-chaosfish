@@ -54,6 +54,7 @@ public:
         UrlRole,
         SelfOrganizedRole,
         MarkedRole,
+        RoomGuidRole,
     };
 
     explicit ScheduleModel(bool onlyMarked = false, QObject *parent = nullptr);
@@ -92,6 +93,14 @@ public:
 
     // Erste sichtbare Zeile, die zum Zeitpunkt utc noch nicht vorbei ist; -1 = keine Zeilen.
     Q_INVOKABLE int rowForTime(qint64 utc) const;
+    // Alle Werte einer Session per guid, unabhängig vom Filter (Detailseite, Matrix, Livestream).
+    // Schlüssel wie die Rollennamen; leer, wenn es die Session nicht gibt.
+    Q_INVOKABLE QVariantMap sessionDetails(const QString &guid) const;
+    // Matrix eines Congress-Tags (Räume × Zeit) mit Modus-, Unklar- und Track-Filter, ohne Suche:
+    // {rooms: [{guid, name}], sessions: [{guid, title, room (Spalte), startUtc, endUtc, trackColor,
+    //  marked, state, startTime, endTime, persons}], startUtc, endUtc, gridStartUtc (volle Stunde),
+    //  hours: ["10:00", "11:00", …] ab gridStartUtc}
+    Q_INVOKABLE QVariantMap matrix(int dayIndex) const;
     // Zeile einer Session bzw. -1; für das Halten der Scrollposition über einen Reset.
     Q_INVOKABLE int rowForGuid(const QString &guid) const;
     Q_INVOKABLE QString guidAt(int row) const;
@@ -116,6 +125,8 @@ private:
     void filter();       // m_visible neu berechnen
     void refilter();     // filter() mit Model-Reset und countChanged
     QString dayLabel(int sessionIndex) const;
+    QVariant valueFor(int sessionIndex, int role) const;
+    bool passesFilters(int sessionIndex) const; // Modus, Unklare, Tracks (nicht Tag, nicht Suche)
 
     bool m_onlyMarked;
     Schedule m_schedule;

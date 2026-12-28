@@ -37,3 +37,71 @@ bool VoctowebParser::parseConference(const QByteArray &json, QHash<QString, QStr
     *links = out;
     return true;
 }
+
+bool VoctowebParser::parseEvent(const QByteArray &json, EventRecordings *out, QString *error)
+{
+    QJsonParseError pe;
+    const QJsonDocument doc = QJsonDocument::fromJson(json, &pe);
+    if (pe.error != QJsonParseError::NoError || !doc.isObject()) {
+        if (error)
+            *error = pe.error != QJsonParseError::NoError ? pe.errorString() : QStringLiteral("kein Objekt");
+        return false;
+    }
+    const QJsonObject o = doc.object();
+    EventRecordings e;
+    e.guid = o.value(QStringLiteral("guid")).toString();
+    e.originalLanguage = o.value(QStringLiteral("original_language")).toString();
+    e.frontendLink = o.value(QStringLiteral("frontend_link")).toString();
+    e.duration = o.value(QStringLiteral("duration")).toInt();
+    for (const QJsonValue &v : o.value(QStringLiteral("recordings")).toArray()) {
+        const QJsonObject r = v.toObject();
+        Recording rec;
+        rec.folder = r.value(QStringLiteral("folder")).toString();
+        rec.mimeType = r.value(QStringLiteral("mime_type")).toString();
+        rec.language = r.value(QStringLiteral("language")).toString();
+        rec.url = r.value(QStringLiteral("recording_url")).toString();
+        rec.width = r.value(QStringLiteral("width")).toInt();
+        rec.height = r.value(QStringLiteral("height")).toInt();
+        rec.highQuality = r.value(QStringLiteral("high_quality")).toBool();
+        if (!rec.url.isEmpty())
+            e.recordings.append(rec);
+    }
+    if (e.guid.isEmpty()) {
+        if (error)
+            *error = QStringLiteral("Event ohne guid");
+        return false;
+    }
+    *out = e;
+    return true;
+}
+
+QString EventRecordings::videoUrl(const QString &language) const
+{
+    const QString lang = language.isEmpty() ? originalLanguage : language;
+    auto isMp4 = [](const Recording &r) { return r.mimeType == QLatin1String("video/mp4"); };
+    auto isHd = [](const Recording &r) { return r.highQuality || r.height >= 720; };
+    // Rang: kleiner ist besser
+    auto rank = [&](const Recording &r) {
+        if (!isMp4(r))
+            return r.mimeType.startsWith(QLatin1String("video/")) ? 50 : 1000;
+        const bool exact = !lang.isEmpty() && r.language == lang;
+        const bool contains = !lang.isEmpty() && r.language.split(QLatin1Char('-')).contains(lang);
+        if (isHd(r))
+            return exact ? 0 : (contains ? 1 : 2);
+        return exact || contains ? 10 : 11;
+    };
+    const Recording *best = nullptr;
+    int bestRank = 1000;
+    for (const Recording &r : recordings) {
+        const int k = rank(r);
+        if (k < bestRank) {
+            best = &r;
+            bestRank = k;
+        }
+    }
+    // Gewünschte Sprache fehlt: Originalsprache (ADR-012)
+    const bool matched = bestRank == 0 || bestRank == 1 || bestRank == 10;
+    if (!language.isEmpty() && language != originalLanguage && !matched)
+        return videoUrl(QString());
+    return best ? best->url : QString();
+}

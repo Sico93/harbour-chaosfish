@@ -236,6 +236,68 @@ private slots:
         QCOMPARE(m.rowCount(), 9);
     }
 
+    void voctowebEventPicksHdOriginal()
+    {
+        QFile f(QStringLiteral(FIXTURE_DIR "/voctoweb-event-minimal.json"));
+        QVERIFY(f.open(QIODevice::ReadOnly));
+        EventRecordings e;
+        QString err;
+        QVERIFY2(VoctowebParser::parseEvent(f.readAll(), &e, &err), qPrintable(err));
+        QCOMPARE(e.originalLanguage, QStringLiteral("deu"));
+        QCOMPARE(e.duration, 2333);
+        QCOMPARE(e.recordings.size(), 12);
+        auto find = [&e](const QString &folder, const QString &lang) {
+            for (const Recording &r : e.recordings)
+                if (r.folder == folder && r.language == lang && r.mimeType == QLatin1String("video/mp4"))
+                    return r.url;
+            return QString();
+        };
+        QCOMPARE(e.videoUrl(), find("h264-hd", "deu"));                       // Original, eigene HD-Datei
+        QCOMPARE(e.videoUrl(QStringLiteral("eng")), find("h264-hd", "eng"));  // Wunschsprache
+        QCOMPARE(e.videoUrl(QStringLiteral("fra")), find("h264-hd", "deu"));  // fehlt: Original
+        EventRecordings onlySd = e;
+        onlySd.recordings.clear();
+        for (const Recording &r : e.recordings)
+            if (r.folder != QLatin1String("h264-hd"))
+                onlySd.recordings << r;
+        QCOMPARE(onlySd.videoUrl(), find("h264-sd", "deu-eng-spa"));         // MP4 vor WebM
+        QVERIFY(!VoctowebParser::parseEvent("{}", &e, &err));
+        QVERIFY(!VoctowebParser::parseEvent("[]", &e, &err));
+    }
+
+    void sessionDetailsAndMatrix()
+    {
+        ScheduleModel m;
+        m.setSchedule(load());
+        const QVariantMap d = m.sessionDetails(QStringLiteral("e-day2"));
+        QCOMPARE(d.value("title").toString(), m.data(m.index(m.rowForGuid("e-day2")), ScheduleModel::TitleRole).toString());
+        QCOMPARE(d.value("roomGuid").toString(), QStringLiteral("r-hall"));
+        QVERIFY(m.sessionDetails(QStringLiteral("gibt-es-nicht")).isEmpty());
+        // Details auch für gefilterte Sessions
+        m.setDayIndex(1);
+        QVERIFY(!m.sessionDetails(QStringLiteral("e-day2")).isEmpty());
+
+        const QVariantMap day1 = m.matrix(1);
+        const QVariantList rooms = day1.value("rooms").toList();
+        const QVariantList sessions = day1.value("sessions").toList();
+        QVERIFY(rooms.size() >= 2);
+        QVERIFY(!sessions.isEmpty());
+        for (const QVariant &v : sessions) {
+            const QVariantMap s = v.toMap();
+            QVERIFY(s.value("room").toInt() >= 0 && s.value("room").toInt() < rooms.size());
+            QVERIFY(s.value("endUtc").toDouble() > s.value("startUtc").toDouble());
+            QVERIFY(s.value("startUtc").toDouble() >= day1.value("gridStartUtc").toDouble());
+            QVERIFY(s.value("guid").toString() != QLatin1String("e-day2"));
+        }
+        QCOMPARE(m.matrix(2).value("sessions").toList().size(), 1);
+        const QVariantList hours = m.matrix(2).value("hours").toList();
+        QCOMPARE(hours.value(0).toString(), QStringLiteral("12:00")); // e-day2 beginnt 12:00 Ortszeit
+        // Track-Filter wirkt auch in der Matrix
+        m.setTrackHidden(QStringLiteral("Hardware"), true);
+        QCOMPARE(m.matrix(2).value("sessions").toList().size(), 0);
+        QVERIFY(m.matrix(2).value("rooms").toList().isEmpty());
+    }
+
     void trackFilter()
     {
         ScheduleModel m;
@@ -466,6 +528,19 @@ private slots:
         qInfo("%d Sessions, %d Räume, YES %d, NO %d, UNKNOWN %d, ungültige Zeiten %d, Parsen %lld ms",
               s.sessions.size(), s.rooms.size(), yes, no, unknown, badTime, ms);
         QCOMPARE(badTime, 0);
+
+        ScheduleModel m;
+        m.setSchedule(s);
+        for (const Day &d : s.days) {
+            QElapsedTimer mt;
+            mt.start();
+            const QVariantMap mx = m.matrix(d.index);
+            const qint64 hours = qint64(mx.value("endUtc").toDouble() - mx.value("gridStartUtc").toDouble()) / 3600;
+            qInfo("Matrix Tag %d: %d Räume, %d Sessions, %lld h, %lld ms", d.index, mx.value("rooms").toList().size(),
+                  mx.value("sessions").toList().size(), hours, mt.elapsed());
+        }
+        m.setMode(QStringLiteral("remote"));
+        qInfo("Matrix Tag 2 Remote: %d Räume", m.matrix(2).value("rooms").toList().size());
     }
 };
 

@@ -33,6 +33,12 @@ Als ersten Schritt liest die App `GET /public/conferences/<acronym>` (eine Abfra
 
 Die Seite „Livestreams“ liest `streams/v2.json` und zeigt je Raum die laufende und die nächste Session. Abgespielt wird das größte Video in Originalsprache (`isTranslated: false`), entsprechend „immer HD“ und [ADR-012](0012-tonspur-originalsprache.md); Übersetzung und Ton allein stehen im Kontextmenü. Die Datei wird nur abgefragt, solange die Seite oder der Player vorn ist und die App im Vordergrund läuft, dann jede Minute. Am 28.12.2026 hatte kein 40C3-Raum einen übersetzten Stream.
 
+## Wiedergabe in der App (0.3.0)
+
+„Aufzeichnung abspielen“ fragt `GET /public/events/<guid>` ab und spielt die gewählte Datei im eigenen Player (QtMultimedia). Gewählt wird nach [ADR-012](0012-tonspur-originalsprache.md): `h264-hd` als eigene Datei in der Originalsprache, sonst HD-Mehrspur, sonst SD, sonst irgendein MP4 (`EventRecordings::videoUrl`). WebM kommt nur, wenn es kein MP4 gibt. Liefert die Abfrage `404`, meldet der Player „Noch keine Aufzeichnung veröffentlicht“. Fortschritt und Fortsetzen ([ADR-005](0005-fortschritt-und-gesehen.md)) fehlen noch.
+
+Aus einer laufenden Session führt „Livestream ansehen“ in den Stream ihres Raums. Fahrplan und `streams/v2.json` teilen die Raum-guid (geprüft am 28.12.2026: 8 von 10 Stream-Räumen stehen im Fahrplan, `chaos-mauldasch` und `infobeamer` nicht).
+
 ## Folgen
 
 Den Stand zeigt ein Zähler am Bereich „Bereit zum Ansehen“ statt einer Meldung. Player und Fortschritt arbeiten nur mit der `guid` und wissen nichts vom Fahrplan.

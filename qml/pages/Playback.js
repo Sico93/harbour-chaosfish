@@ -1,0 +1,41 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Gemeinsame Wege zu Details, Livestream und Aufzeichnung für Liste, Matrix und Details.
+// Ohne .pragma library: nutzt pageStack, livestreamModel und clock der einbindenden Datei.
+
+function openSession(guid) {
+    pageStack.push(Qt.resolvedUrl("SessionPage.qml"), { guid: guid })
+}
+
+// Zeile im Livestream-Model für einen Raum mit Video, sonst -1.
+function liveRow(roomGuid) {
+    var row = livestreamModel.rowForRoom(roomGuid)
+    if (row < 0)
+        return -1
+    return livestreamModel.get(row).videoUrl ? row : -1
+}
+
+// Läuft die Session gerade und hat ihr Raum einen Livestream?
+function hasLive(startUtc, endUtc, roomGuid, now) {
+    return now >= startUtc && now < endUtc && liveRow(roomGuid) >= 0
+}
+
+function playLive(roomGuid) {
+    var row = liveRow(roomGuid)
+    if (row < 0)
+        return
+    var r = livestreamModel.get(row)
+    pageStack.push(Qt.resolvedUrl("PlayerPage.qml"), {
+        source: r.videoUrl,
+        roomSlug: r.slug,
+        poster: r.poster
+    })
+}
+
+function playRecording(guid, title, mediaUrl) {
+    pageStack.push(Qt.resolvedUrl("PlayerPage.qml"), {
+        live: false,
+        guid: guid,
+        recordingTitle: title,
+        fallbackLink: mediaUrl
+    })
+}

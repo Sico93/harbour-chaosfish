@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 cmake_minimum_required(VERSION 3.10)
-project(harbour-chaosfish VERSION 0.2.1 LANGUAGES CXX)
+project(harbour-chaosfish VERSION 0.3.0 LANGUAGES CXX)
 
 # Gerät: Qt 5.6 (Sailfish OS 5.1). Keine APIs neuer als Qt 5.6 verwenden.
 set(CMAKE_CXX_STANDARD 14)
@@ -50,6 +50,7 @@ if(CHAOSFISH_BUILD_APP)
     add_executable(harbour-chaosfish
         src/app/main.cpp
         src/app/cacheddownload.cpp
+        src/app/clock.h
         src/app/livestreamrepository.cpp
         src/app/recordingrepository.cpp
         src/app/schedulerepository.cpp

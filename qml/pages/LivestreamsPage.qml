@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import QtQuick 2.0
 import Sailfish.Silica 1.0
+import "Playback.js" as Playback
 
 // Was gerade auf streaming.media.ccc.de läuft: je Raum ein Vorschaubild, die laufende
 // Session mit Fortschritt und die nächste. Antippen spielt den Stream in HD ab.
@@ -103,6 +104,11 @@ Page {
                         visible: model.translatedVideoUrl !== ""
                         text: qsTr("Mit Übersetzung")
                         onClicked: page.play(index, false, true)
+                    }
+                    MenuItem {
+                        visible: item.isSession
+                        text: qsTr("Details zur Session")
+                        onClicked: Playback.openSession(model.currentGuid)
                     }
                     MenuItem {
                         visible: item.isSession

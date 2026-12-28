@@ -20,6 +20,10 @@ _Avoid_: Kategorie, Thema
 Ein Veranstaltungstag laut Fahrplan, meist von 06:00 bis 06:00 Uhr; Sessions nach Mitternacht gehören zum Vortag.
 _Avoid_: Kalendertag, Datum
 
+**Matrix**:
+Ansicht des Fahrplans eines Congress-Tags mit Räumen als Spalten und der Zeit nach unten.
+_Avoid_: Raster, Grid, Tabelle
+
 **Raum**:
 Der Ort, an dem eine Session stattfindet; kann fehlen.
 _Avoid_: Saal, Location, Room

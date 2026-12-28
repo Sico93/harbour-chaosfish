@@ -56,6 +56,7 @@ QHash<int, QByteArray> ScheduleModel::roleNames() const
     r[UrlRole] = "url";
     r[SelfOrganizedRole] = "selfOrganized";
     r[MarkedRole] = "marked";
+    r[RoomGuidRole] = "roomGuid";
     return r;
 }
 
@@ -88,7 +89,11 @@ QVariant ScheduleModel::data(const QModelIndex &index, int role) const
 {
     if (!index.isValid() || index.row() < 0 || index.row() >= m_visible.size())
         return QVariant();
-    const int si = m_visible.at(index.row());
+    return valueFor(m_visible.at(index.row()), role);
+}
+
+QVariant ScheduleModel::valueFor(int si, int role) const
+{
     const Session &s = m_schedule.sessions.at(si);
 
     auto local = [this](qint64 utc) {
@@ -119,6 +124,7 @@ QVariant ScheduleModel::data(const QModelIndex &index, int role) const
     case UrlRole: return s.url;
     case SelfOrganizedRole: return s.selfOrganized;
     case MarkedRole: return m_marked.contains(s.guid);
+    case RoomGuidRole: return s.roomGuid;
     }
     return QVariant();
 }
@@ -210,11 +216,9 @@ void ScheduleModel::filter()
             if (!m_marked.contains(m_schedule.sessions.at(i).guid))
                 continue;
         } else {
-            if (!RecordingStatus::visibleIn(m_mode, m_status.at(i), m_hideUnknown))
+            if (!passesFilters(i))
                 continue;
             if (m_dayIndex > 0 && m_sessionDay.at(i) != m_dayIndex)
-                continue;
-            if (!m_hiddenTracks.isEmpty() && m_hiddenTracks.contains(m_trackName.at(i)))
                 continue;
         }
         if (!needle.isEmpty() && !m_searchBlob.at(i).contains(needle))
@@ -440,5 +444,107 @@ QVariantList ScheduleModel::tracks() const
         m.insert(QStringLiteral("hidden"), m_hiddenTracks.contains(key));
         out << m;
     }
+    return out;
+}
+
+bool ScheduleModel::passesFilters(int si) const
+{
+    if (!RecordingStatus::visibleIn(m_mode, m_status.at(si), m_hideUnknown))
+        return false;
+    return m_hiddenTracks.isEmpty() || !m_hiddenTracks.contains(m_trackName.at(si));
+}
+
+QVariantMap ScheduleModel::sessionDetails(const QString &guid) const
+{
+    QVariantMap m;
+    for (int si = 0; si < m_schedule.sessions.size(); ++si) {
+        if (m_schedule.sessions.at(si).guid != guid)
+            continue;
+        const QHash<int, QByteArray> names = roleNames();
+        for (auto it = names.constBegin(); it != names.constEnd(); ++it)
+            m.insert(QString::fromLatin1(it.value()), valueFor(si, it.key()));
+        break;
+    }
+    return m;
+}
+
+QVariantMap ScheduleModel::matrix(int dayIndex) const
+{
+    // Spalten in der Reihenfolge des Fahrplans (Hauptsäle zuerst), nur Räume mit Sessions.
+    QHash<QString, int> roomOrder;
+    for (int i = 0; i < m_schedule.rooms.size(); ++i)
+        roomOrder.insert(m_schedule.rooms.at(i).guid, i);
+
+    QVector<int> picked;
+    QSet<QString> usedRooms;
+    for (int si : m_sorted) {
+        const Session &s = m_schedule.sessions.at(si);
+        if (m_sessionDay.at(si) != dayIndex || s.startUtc < 0 || s.roomGuid.isEmpty())
+            continue;
+        if (!passesFilters(si))
+            continue;
+        picked.append(si);
+        usedRooms.insert(s.roomGuid);
+    }
+    QStringList roomGuids;
+    for (const QString &g : usedRooms)
+        roomGuids << g;
+    std::sort(roomGuids.begin(), roomGuids.end(), [&roomOrder](const QString &a, const QString &b) {
+        return roomOrder.value(a, 1 << 20) < roomOrder.value(b, 1 << 20);
+    });
+    QHash<QString, int> column;
+    QVariantList rooms;
+    for (const QString &g : roomGuids) {
+        column.insert(g, rooms.size());
+        const Room *room = m_schedule.roomByGuid(g);
+        QVariantMap r;
+        r.insert(QStringLiteral("guid"), g);
+        r.insert(QStringLiteral("name"), room ? room->name : g);
+        rooms << r;
+    }
+
+    qint64 first = -1;
+    qint64 last = -1;
+    QVariantList sessions;
+    for (int si : picked) {
+        const Session &s = m_schedule.sessions.at(si);
+        const qint64 end = s.endUtc > s.startUtc ? s.endUtc : s.startUtc + 15 * 60;
+        if (first < 0 || s.startUtc < first)
+            first = s.startUtc;
+        if (end > last)
+            last = end;
+        QVariantMap m;
+        m.insert(QStringLiteral("guid"), s.guid);
+        m.insert(QStringLiteral("title"), s.title);
+        m.insert(QStringLiteral("room"), column.value(s.roomGuid));
+        m.insert(QStringLiteral("startUtc"), double(s.startUtc));
+        m.insert(QStringLiteral("endUtc"), double(end));
+        m.insert(QStringLiteral("trackColor"), m_trackColor.at(si));
+        m.insert(QStringLiteral("marked"), m_marked.contains(s.guid));
+        m.insert(QStringLiteral("state"), s.state);
+        m.insert(QStringLiteral("startTime"), valueFor(si, StartTimeRole));
+        m.insert(QStringLiteral("endTime"), valueFor(si, EndTimeRole));
+        m.insert(QStringLiteral("persons"), valueFor(si, PersonsRole));
+        sessions << m;
+    }
+
+    QVariantMap out;
+    out.insert(QStringLiteral("rooms"), rooms);
+    out.insert(QStringLiteral("sessions"), sessions);
+    out.insert(QStringLiteral("startUtc"), double(first));
+    out.insert(QStringLiteral("endUtc"), double(last));
+    // Volle Stunde in Ortszeit als Raster-Anfang
+    qint64 gridStart = first;
+    if (first >= 0) {
+        QDateTime dt = QDateTime::fromMSecsSinceEpoch(first * 1000, m_zone);
+        dt.setTime(QTime(dt.time().hour(), 0));
+        gridStart = dt.toMSecsSinceEpoch() / 1000;
+    }
+    out.insert(QStringLiteral("gridStartUtc"), double(gridStart));
+    // Beschriftung der Stunden in Ortszeit der Veranstaltung
+    QVariantList hours;
+    for (qint64 t = gridStart; first >= 0 && t < last; t += 3600)
+        hours << QDateTime::fromMSecsSinceEpoch(t * 1000, m_zone).toString(QStringLiteral("HH:mm"));
+    out.insert(QStringLiteral("hours"), hours);
     return out;
 }

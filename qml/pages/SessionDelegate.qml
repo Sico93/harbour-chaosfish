@@ -2,48 +2,49 @@
 import QtQuick 2.0
 import Sailfish.Silica 1.0
 import "RecordingText.js" as RecordingText
+import "Playback.js" as Playback
 
 // Eine Zeile im Fahrplan bzw. in der Watchlist.
 // Links ein Farbbalken für den Track, dann Zeit, Titel und eine Zeile mit Raum, Track und Aufzeichnung.
+// Laufende Sessions sind hinterlegt und tragen „● Läuft“.
 ListItem {
     id: item
     contentHeight: Math.max(Theme.itemSizeMedium, content.height + 2 * Theme.paddingSmall)
 
-    function openDetails() {
-        pageStack.push(Qt.resolvedUrl("SessionPage.qml"), {
-            guid: model.guid,
-            sessionTitle: model.title,
-            subtitle: model.subtitle,
-            room: model.room,
-            day: model.day,
-            startTime: model.startTime,
-            endTime: model.endTime,
-            persons: model.persons,
-            track: model.track,
-            trackColor: model.trackColor,
-            languages: model.languages,
-            type: model.type,
-            sessionState: model.state,
-            recordingStatus: model.recordingStatus,
-            mediaUrl: model.mediaUrl,
-            url: model.url
-        })
-    }
+    property bool running: clock.now >= model.startUtc && clock.now < model.endUtc
+    // generation als Abhängigkeit: neu prüfen, sobald neue Livestream-Daten da sind
+    property bool live: running && livestreamRepository.generation >= 0 && Playback.liveRow(model.roomGuid) >= 0
 
-    onClicked: openDetails()
+    onClicked: Playback.openSession(model.guid)
 
     menu: Component {
         ContextMenu {
+            MenuItem {
+                visible: item.live
+                text: qsTr("Livestream ansehen")
+                onClicked: Playback.playLive(model.roomGuid)
+            }
+            MenuItem {
+                visible: model.mediaUrl !== ""
+                text: qsTr("Aufzeichnung abspielen")
+                onClicked: Playback.playRecording(model.guid, model.title, model.mediaUrl)
+            }
             MenuItem {
                 text: model.marked ? qsTr("Markierung entfernen") : qsTr("Markieren")
                 onClicked: bookmarkStore.toggle(model.guid)
             }
             MenuItem {
                 visible: model.mediaUrl !== ""
-                text: qsTr("Auf media.ccc.de ansehen")
+                text: qsTr("Auf media.ccc.de öffnen")
                 onClicked: Qt.openUrlExternally(model.mediaUrl)
             }
         }
+    }
+
+    Rectangle {
+        anchors.fill: parent
+        visible: item.running
+        color: Theme.rgba(Theme.highlightBackgroundColor, 0.12)
     }
 
     Rectangle {
@@ -68,7 +69,8 @@ ListItem {
         Label {
             text: model.startTime
             font.pixelSize: Theme.fontSizeSmall
-            color: item.highlighted ? Theme.highlightColor : Theme.primaryColor
+            font.bold: item.running
+            color: item.running || item.highlighted ? Theme.highlightColor : Theme.primaryColor
         }
         Label {
             text: model.endTime
@@ -98,10 +100,13 @@ ListItem {
         }
         Label {
             width: parent.width
-            text: [model.room, model.track, RecordingText.shortLabel(model.recordingStatus, model.mediaUrl)]
+            text: [item.running ? (item.live ? qsTr("● Läuft · Livestream") : qsTr("● Läuft")) : "",
+                   model.room, model.track,
+                   RecordingText.shortLabel(model.recordingStatus, model.mediaUrl)]
                   .filter(function (s) { return s !== "" }).join(" · ")
             font.pixelSize: Theme.fontSizeExtraSmall
-            color: item.highlighted ? Theme.secondaryHighlightColor : Theme.secondaryColor
+            color: item.running ? Theme.highlightColor
+                                : (item.highlighted ? Theme.secondaryHighlightColor : Theme.secondaryColor)
             truncationMode: TruncationMode.Fade
         }
     }

@@ -4,8 +4,9 @@ import Sailfish.Silica 1.0
 import QtMultimedia 5.0
 import Nemo.KeepAlive 1.2
 
-// Einfacher Player für Livestreams (HLS). Antippen blendet die Bedienung ein und aus.
-// Der Titel kommt laufend aus dem Livestream-Model, damit er beim Wechsel der Session stimmt.
+// Player für Livestreams (HLS) und Aufzeichnungen (MP4). Antippen blendet die Bedienung ein und aus.
+// Live: Titel kommt laufend aus dem Livestream-Model, damit er beim Wechsel der Session stimmt.
+// Aufzeichnung: Die Datei sucht recordingRepository.resolve() (HD, Originalsprache, ADR-012).
 Page {
     id: page
     allowedOrientations: Orientation.All
@@ -18,22 +19,55 @@ Page {
     property bool audioOnly: false
     property bool translated: false
 
+    // Aufzeichnung statt Livestream
+    property bool live: true
+    property string guid
+    property string recordingTitle
+    property string fallbackLink   // Seite auf media.ccc.de, falls die Wiedergabe scheitert
+    property string resolveError
+    property bool resolving: !live && source === "" && resolveError === ""
+
+    function formatTime(ms) {
+        var s = Math.floor(ms / 1000)
+        var h = Math.floor(s / 3600)
+        var m = Math.floor((s % 3600) / 60)
+        var sec = s % 60
+        return (h > 0 ? h + ":" + (m < 10 ? "0" : "") : "") + m + ":" + (sec < 10 ? "0" : "") + sec
+    }
+
+    Connections {
+        target: recordingRepository
+        onResolved: {
+            if (guid !== page.guid || page.live)
+                return
+            if (url !== "")
+                page.source = url
+            else
+                page.resolveError = error
+        }
+    }
+
     property var room: ({})
 
     function updateRoom() {
         room = livestreamModel.get(livestreamModel.rowForRoom(roomSlug))
     }
 
-    Component.onCompleted: updateRoom()
+    Component.onCompleted: {
+        if (live)
+            updateRoom()
+        else
+            recordingRepository.resolve(guid)
+    }
 
     Connections {
-        target: livestreamModel
+        target: page.live ? livestreamModel : null
         onDataChanged: page.updateRoom()
         onModelReset: page.updateRoom()
     }
 
-    // Titel aktuell halten, auch während der Wiedergabe (siehe harbour-chaosfish.qml).
-    property bool wantsLivestreams: true
+    // Live: Titel aktuell halten, auch während der Wiedergabe (siehe harbour-chaosfish.qml).
+    property bool wantsLivestreams: live
 
     DisplayBlanking {
         preventBlanking: !page.audioOnly && player.playbackState === MediaPlayer.PlayingState
@@ -76,14 +110,14 @@ Page {
     Timer {
         id: hideTimer
         interval: 4000
-        running: player.playbackState === MediaPlayer.PlayingState && controls.visible
+        running: player.playbackState === MediaPlayer.PlayingState && controls.visible && !seek.down
         onTriggered: controls.visible = false
     }
 
     BusyIndicator {
         anchors.centerIn: parent
         size: BusyIndicatorSize.Large
-        running: player.status === MediaPlayer.Loading || player.status === MediaPlayer.Stalled
+        running: page.resolving || player.status === MediaPlayer.Loading || player.status === MediaPlayer.Stalled
                  || player.status === MediaPlayer.Buffering && player.playbackState !== MediaPlayer.PlayingState
     }
 
@@ -109,14 +143,15 @@ Page {
 
             Label {
                 width: parent.width
-                text: (page.room.name || page.roomSlug) + (page.translated ? " · " + qsTr("Übersetzung") : "")
-                          + (page.audioOnly ? " · " + qsTr("nur Ton") : "")
+                text: page.live ? (page.room.name || page.roomSlug) + (page.translated ? " · " + qsTr("Übersetzung") : "")
+                                  + (page.audioOnly ? " · " + qsTr("nur Ton") : "") + " · " + qsTr("live")
+                                : qsTr("Aufzeichnung")
                 color: Theme.highlightColor
                 font.pixelSize: Theme.fontSizeSmall
             }
             Label {
                 width: parent.width
-                text: page.room.currentGuid ? page.room.currentTitle : ""
+                text: page.live ? (page.room.currentGuid ? page.room.currentTitle : "") : page.recordingTitle
                 visible: text !== ""
                 color: "white"
                 wrapMode: Text.Wrap
@@ -126,7 +161,7 @@ Page {
             }
             Label {
                 width: parent.width
-                text: page.room.currentSpeaker || ""
+                text: page.live ? (page.room.currentSpeaker || "") : ""
                 visible: text !== ""
                 color: Theme.secondaryColor
                 font.pixelSize: Theme.fontSizeExtraSmall
@@ -140,12 +175,53 @@ Page {
             onClicked: {
                 if (player.playbackState === MediaPlayer.PlayingState) {
                     player.pause()
-                } else {
+                } else if (page.live) {
                     // Live: nach einer Pause wieder an der aktuellen Stelle einsteigen.
                     player.stop()
                     player.play()
+                } else {
+                    player.play()
                 }
                 hideTimer.restart()
+            }
+        }
+
+        // Aufzeichnung: Position und Spulen
+        Item {
+            anchors { left: parent.left; right: parent.right; bottom: parent.bottom; bottomMargin: Theme.paddingLarge }
+            height: seek.height
+            visible: !page.live && player.duration > 0
+
+            Rectangle {
+                anchors.fill: parent
+                anchors.topMargin: -Theme.paddingLarge
+                anchors.bottomMargin: -Theme.paddingLarge
+                gradient: Gradient {
+                    GradientStop { position: 0; color: "transparent" }
+                    GradientStop { position: 1; color: Theme.rgba("black", 0.8) }
+                }
+            }
+
+            Slider {
+                id: seek
+                width: parent.width
+                minimumValue: 0
+                maximumValue: Math.max(1, player.duration)
+                value: 0
+                valueText: page.formatTime(value) + " / " + page.formatTime(player.duration)
+                // Silica-Slider: "down" statt pressed/released
+                onDownChanged: {
+                    if (!down)
+                        player.seek(value)
+                    hideTimer.restart()
+                }
+
+                Binding {
+                    target: seek
+                    property: "value"
+                    value: player.position
+                    when: !seek.down
+                }
             }
         }
 
@@ -154,17 +230,19 @@ Page {
             width: parent.width - 2 * Theme.horizontalPageMargin
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.Wrap
-            visible: player.error !== MediaPlayer.NoError
-            text: qsTr("Wiedergabe nicht möglich: %1").arg(player.errorString)
+            visible: player.error !== MediaPlayer.NoError || page.resolveError !== ""
+            text: page.resolveError !== "" ? page.resolveError
+                                           : qsTr("Wiedergabe nicht möglich: %1").arg(player.errorString)
             color: Theme.errorColor
             font.pixelSize: Theme.fontSizeSmall
         }
 
         Button {
             anchors { bottom: parent.bottom; bottomMargin: 3 * Theme.paddingLarge + Theme.itemSizeSmall; horizontalCenter: parent.horizontalCenter }
-            visible: player.error !== MediaPlayer.NoError && (page.room.link || "") !== ""
+            property string link: page.live ? (page.room.link || "") : page.fallbackLink
+            visible: (player.error !== MediaPlayer.NoError || page.resolveError !== "") && link !== ""
             text: qsTr("Im Browser öffnen")
-            onClicked: Qt.openUrlExternally(page.room.link)
+            onClicked: Qt.openUrlExternally(link)
         }
     }
 
