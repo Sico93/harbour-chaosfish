@@ -6,12 +6,15 @@ Fahrplan des Chaos Communication Congress für Sailfish OS, mit Filter nach Aufz
 
 ## Installieren (Direktinstallation)
 
-1. Unter *Actions* den letzten grünen Lauf öffnen und das Artefakt `harbour-chaosfish-aarch64` herunterladen (Jolla Phone; ältere Geräte: `armv7hl`).
+1. Unter *Actions* den letzten grünen Lauf öffnen und das passende Artefakt herunterladen:
+   - Jolla Phone mit SFOS 5.2: `harbour-chaosfish-aarch64-sfos5.2.0.15`
+   - andere aarch64-Geräte mit SFOS 5.1 oder neuer: `harbour-chaosfish-aarch64-sfos5.1.0.11`
+   - ältere 32-Bit-Geräte: `harbour-chaosfish-armv7hl-sfos5.1.0.11`
 2. Auf dem Telefon den Entwicklermodus aktivieren (Einstellungen → Entwicklerwerkzeuge), SSH und Passwort setzen.
 3. RPM übertragen und installieren:
 
 ```sh
-unzip harbour-chaosfish-aarch64.zip
+unzip harbour-chaosfish-aarch64-sfos5.2.0.15.zip
 scp harbour-chaosfish-[0-9]*.aarch64.rpm defaultuser@<telefon-ip>:/home/defaultuser/
 ssh defaultuser@<telefon-ip>
 devel-su pkcon install-local harbour-chaosfish-[0-9]*.aarch64.rpm

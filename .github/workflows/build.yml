@@ -24,23 +24,29 @@ jobs:
           CHAOSFISH_REAL_SCHEDULE="$RUNNER_TEMP/schedule.v2.json" build/tst_core
 
   rpm:
-    name: RPM ${{ matrix.arch }}
+    name: RPM ${{ matrix.arch }} (SFOS ${{ matrix.release }})
     needs: test
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
-        # Jolla Phone (2026) ist aarch64; armv7hl und i486 für ältere Geräte.
-        arch: [aarch64, armv7hl, i486]
+        # Release-Builds gegen das älteste unterstützte Target (5.1), damit sie auch auf
+        # älteren Geräten laufen. Jolla Phone (2026) ist aarch64.
+        # Zusätzlich aarch64 gegen 5.2, passend zum Testgerät (SFOS 5.2.0.23).
+        # Community-Images coderus/sailfishos-platform-sdk, beide Tags vom 25.07.2026.
+        include:
+          - { release: 5.1.0.11, arch: aarch64 }
+          - { release: 5.1.0.11, arch: armv7hl }
+          - { release: 5.1.0.11, arch: i486 }
+          - { release: 5.2.0.15, arch: aarch64 }
     steps:
       - uses: actions/checkout@v7
-      # Community-Image coderus/sailfishos-platform-sdk (Tag 5.1.0.11 vom 25.07.2026).
       - uses: coderus/github-sfos-build@sfos5
         with:
-          release: 5.1.0.11
+          release: ${{ matrix.release }}
           arch: ${{ matrix.arch }}
       - uses: actions/upload-artifact@v7
         with:
-          name: harbour-chaosfish-${{ matrix.arch }}
+          name: harbour-chaosfish-${{ matrix.arch }}-sfos${{ matrix.release }}
           # ohne -debuginfo/-debugsource
           path: RPMS/harbour-chaosfish-[0-9]*.rpm
