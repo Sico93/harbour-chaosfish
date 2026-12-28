@@ -75,8 +75,10 @@ bool VoctowebParser::parseEvent(const QByteArray &json, EventRecordings *out, QS
     return true;
 }
 
-QString EventRecordings::videoUrl(const QString &language) const
+QString EventRecordings::videoUrl(const QString &language, bool *usedOriginal) const
 {
+    if (usedOriginal)
+        *usedOriginal = false;
     const QString lang = language.isEmpty() ? originalLanguage : language;
     auto isMp4 = [](const Recording &r) { return r.mimeType == QLatin1String("video/mp4"); };
     auto isHd = [](const Recording &r) { return r.highQuality || r.height >= 720; };
@@ -99,9 +101,13 @@ QString EventRecordings::videoUrl(const QString &language) const
             bestRank = k;
         }
     }
-    // Gewünschte Sprache fehlt: Originalsprache (ADR-012)
-    const bool matched = bestRank == 0 || bestRank == 1 || bestRank == 10;
-    if (!language.isEmpty() && language != originalLanguage && !matched)
+    // Gewünschte Sprache fehlt als eigene Datei: Originalsprache (ADR-012). Eine Mehrspur-Datei
+    // zählt nicht, weil QtMultimedia die Tonspur nicht wählen kann.
+    const bool matched = bestRank == 0 || bestRank == 10;
+    if (!language.isEmpty() && language != originalLanguage && !matched) {
+        if (usedOriginal)
+            *usedOriginal = true;
         return videoUrl(QString());
+    }
     return best ? best->url : QString();
 }

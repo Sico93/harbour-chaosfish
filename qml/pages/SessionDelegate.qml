@@ -12,6 +12,8 @@ ListItem {
     contentHeight: Math.max(Theme.itemSizeMedium, content.height + 2 * Theme.paddingSmall)
 
     property bool running: clock.now >= model.startUtc && clock.now < model.endUtc
+    // Watchlist: Bereiche statt Tage, deshalb den Wochentag unter der Uhrzeit zeigen
+    property bool showDay: false
     // generation als Abhängigkeit: neu prüfen, sobald neue Livestream-Daten da sind
     property bool live: running && livestreamRepository.generation >= 0 && Playback.liveRow(model.roomGuid) >= 0
 
@@ -73,7 +75,7 @@ ListItem {
             color: item.running || item.highlighted ? Theme.highlightColor : Theme.primaryColor
         }
         Label {
-            text: model.endTime
+            text: item.showDay ? model.weekday : model.endTime
             font.pixelSize: Theme.fontSizeExtraSmall
             color: item.highlighted ? Theme.secondaryHighlightColor : Theme.secondaryColor
         }

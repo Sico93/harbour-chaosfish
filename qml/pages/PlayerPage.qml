@@ -30,6 +30,7 @@ Page {
     // Fortschritt nur speichern, wenn wirklich abgespielt wurde: Öffnen und gleich wieder
     // Zurückgehen darf die gespeicherte Stelle nicht mit 0 überschreiben (ADR-005).
     property bool played: false
+    property string languageNote   // z. B. Wunschsprache fehlt, Original läuft
 
     // Fortsetzen: Ziel beim Öffnen einmal lesen. Solange der Sprung nicht angekommen ist,
     // wird nichts gespeichert, sonst überschriebe 0:10 die alte Stelle.
@@ -67,6 +68,7 @@ Page {
                 page.source = url
             else
                 page.resolveError = error
+            page.languageNote = note || ""
         }
     }
 
@@ -77,6 +79,7 @@ Page {
     }
 
     Component.onCompleted: {
+        nowPlaying.claim(page)
         if (live)
             updateRoom()
         else {
@@ -207,6 +210,21 @@ Page {
         interval: 4000
         running: player.playbackState === MediaPlayer.PlayingState && controls.visible && !seek.down
         onTriggered: controls.visible = false
+    }
+
+    // Hinweis zur Sprache, einige Sekunden sichtbar
+    Label {
+        id: noteLabel
+        anchors { top: parent.top; topMargin: Theme.paddingLarge * 2; horizontalCenter: parent.horizontalCenter }
+        width: parent.width - 2 * Theme.horizontalPageMargin
+        horizontalAlignment: Text.AlignHCenter
+        wrapMode: Text.Wrap
+        text: page.languageNote
+        color: Theme.highlightColor
+        font.pixelSize: Theme.fontSizeSmall
+        visible: text !== "" && noteTimer.running
+        Timer { id: noteTimer; interval: 6000 }
+        onTextChanged: if (text !== "") noteTimer.restart()
     }
 
     BusyIndicator {
@@ -371,7 +389,30 @@ Page {
         }
     }
 
+    // Cover: zeigt, was läuft, und schaltet Abspielen/Pause
+    Binding { target: nowPlaying; property: "title"; value: mprisLoader.item ? mprisLoader.item.title : page.recordingTitle }
+    Binding {
+        target: nowPlaying; property: "subtitle"
+        value: page.live ? qsTr("Live · %1").arg(page.room.name || page.roomSlug)
+                         : (player.duration > 0 ? page.formatTime(player.position) + " / " + page.formatTime(player.duration) : "")
+    }
+    Binding { target: nowPlaying; property: "playing"; value: player.playbackState === MediaPlayer.PlayingState }
+    Binding { target: nowPlaying; property: "live"; value: page.live }
+    Connections {
+        target: nowPlaying
+        onTogglePlayRequested: {
+            if (player.playbackState === MediaPlayer.PlayingState) {
+                player.pause()
+            } else {
+                if (page.live)
+                    player.stop()   // live wieder an der aktuellen Stelle einsteigen
+                player.play()
+            }
+        }
+    }
+
     Component.onDestruction: {
+        nowPlaying.release(page)
         saveProgress()
         played = false   // stop() setzt die Position auf 0, das darf nicht mehr gespeichert werden
         player.stop()

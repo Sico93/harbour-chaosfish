@@ -27,7 +27,8 @@ struct EventRecordings {
     // Datei für den Player (ADR-012, „immer HD“): H.264/MP4 in HD als eigene Datei in der
     // Wunschsprache, sonst HD-Mehrspur, sonst SD, sonst irgendein MP4. Leer = kein Video.
     // language leer = Originalsprache.
-    QString videoUrl(const QString &language = QString()) const;
+    // usedOriginal: gesetzt, wenn die Wunschsprache nicht als eigene Datei vorliegt und das Original läuft.
+    QString videoUrl(const QString &language = QString(), bool *usedOriginal = nullptr) const;
 };
 
 // Liest GET https://api.media.ccc.de/public/conferences/<acronym> (ADR-009).

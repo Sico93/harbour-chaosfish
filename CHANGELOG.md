@@ -2,6 +2,12 @@
 
 Jeder Abschnitt heißt genau wie der Release-Tag; der Release-Workflow übernimmt ihn als Release-Notes.
 
+## 0.6.0
+
+- Watchlist nach Bereichen (ADR-004): Läuft jetzt, Demnächst, Weiterschauen, Bereit zum Ansehen, Wartet auf Aufzeichnung, Vorbei, Gesehen; ordnet sich mit der Uhr neu, mit Wochentag in jeder Zeile
+- Cover: zeigt, was der Player spielt, mit Abspielen/Pause; sonst laufende und nächste markierte Sessions
+- Sprache für Aufzeichnungen in den Einstellungen: Original, Deutsch oder Englisch (ADR-012); fehlt sie als eigene Datei, läuft das Original mit Hinweis
+
 ## 0.5.2
 
 - „Jetzt“ sprang an den Tagesanfang, weil ganztägige Workshops (z. B. 10–22 Uhr) als laufend zählten. Jetzt zählen nur Sessions, die vor höchstens zwei Stunden begannen.

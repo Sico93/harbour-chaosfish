@@ -257,6 +257,13 @@ private slots:
         QCOMPARE(e.videoUrl(), find("h264-hd", "deu"));                       // Original, eigene HD-Datei
         QCOMPARE(e.videoUrl(QStringLiteral("eng")), find("h264-hd", "eng"));  // Wunschsprache
         QCOMPARE(e.videoUrl(QStringLiteral("fra")), find("h264-hd", "deu"));  // fehlt: Original
+        bool usedOriginal = false;
+        e.videoUrl(QStringLiteral("eng"), &usedOriginal);
+        QVERIFY(!usedOriginal);
+        e.videoUrl(QStringLiteral("fra"), &usedOriginal);
+        QVERIFY(usedOriginal);
+        e.videoUrl(QString(), &usedOriginal);
+        QVERIFY(!usedOriginal);
         EventRecordings onlySd = e;
         onlySd.recordings.clear();
         for (const Recording &r : e.recordings)
@@ -602,6 +609,54 @@ private slots:
         QCOMPARE(s.value("remainingMinutes").toInt(), 15);
         w.setMarked(QStringLiteral("e-hall"), false);
         QCOMPARE(w.recordingSummary().value("count").toInt(), 1);
+    }
+
+    void watchlistSectionsAndCover()
+    {
+        ScheduleModel w(true);
+        w.setSchedule(load());
+        const QStringList marked = {"e-ws", "e-sos", "e-day2", "e-hall", "e-dnr", "e-canceled"};
+        for (const QString &g : marked)
+            w.setMarked(g, true);
+        QHash<QString, QString> links;
+        links.insert(QStringLiteral("e-hall"), QStringLiteral("https://media.ccc.de/v/a"));
+        w.setRecordings(links);
+        ProgressEntry started;
+        started.positionMs = 60 * 1000;
+        started.durationMs = 1800 * 1000;
+        w.setProgress(QHash<QString, ProgressEntry>{{QStringLiteral("e-hall"), started}});
+        w.setNow(double(ScheduleParser::parseIsoUtc(QStringLiteral("2026-12-27T12:30:00+01:00"))));
+
+        auto order = [&w]() {
+            QStringList out;
+            for (int r = 0; r < w.rowCount(); ++r)
+                out << w.guidAt(r) + QLatin1Char(':') + w.data(w.index(r), ScheduleModel::WatchSectionRole).toString();
+            return out;
+        };
+        QCOMPARE(order(), QStringList({"e-ws:Läuft jetzt", "e-sos:Demnächst", "e-canceled:Demnächst",
+                                       "e-day2:Demnächst", "e-hall:Weiterschauen",
+                                       "e-dnr:Vorbei, ohne Aufzeichnung"}));
+
+        // Cover: laufend zuerst, Ausfälle nicht
+        const QVariantList cover = w.coverItems(w.now(), 3);
+        QCOMPARE(cover.size(), 3);
+        QCOMPARE(cover.at(0).toMap().value("guid").toString(), QStringLiteral("e-ws"));
+        QVERIFY(cover.at(0).toMap().value("running").toBool());
+        QCOMPARE(cover.at(1).toMap().value("guid").toString(), QStringLiteral("e-sos"));
+        QCOMPARE(cover.at(2).toMap().value("guid").toString(), QStringLiteral("e-day2"));
+
+        // Zeit vergeht: e-sos läuft, e-ws ist vorbei; die Liste sortiert sich neu
+        QSignalSpy reset(&w, &QAbstractItemModel::modelReset);
+        w.setNow(double(ScheduleParser::parseIsoUtc(QStringLiteral("2026-12-27T14:30:00+01:00"))));
+        QCOMPARE(reset.count(), 1);
+        QCOMPARE(w.guidAt(0), QStringLiteral("e-sos"));
+
+        // Gesehen wandert ans Ende
+        ProgressEntry seen = started;
+        seen.watchedAt = 1;
+        w.updateProgress(QStringLiteral("e-hall"), seen);
+        QCOMPARE(w.guidAt(w.rowCount() - 1), QStringLiteral("e-hall"));
+        QCOMPARE(w.data(w.index(w.rowCount() - 1), ScheduleModel::WatchSectionRole).toString(), QStringLiteral("Gesehen"));
     }
 
     void trackFilter()

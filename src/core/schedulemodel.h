@@ -34,6 +34,8 @@ class ScheduleModel : public QAbstractListModel
     Q_PROPERTY(int count READ rowCount NOTIFY countChanged)
     Q_PROPERTY(int totalCount READ totalCount NOTIFY countChanged)
     Q_PROPERTY(QString conferenceTitle READ conferenceTitle NOTIFY scheduleChanged)
+    // Jetzt in Unix-Sekunden; die Watchlist ordnet danach „Läuft jetzt“ und „Demnächst“ zu.
+    Q_PROPERTY(double now READ now WRITE setNow NOTIFY nowChanged)
 
 public:
     enum Roles {
@@ -63,7 +65,12 @@ public:
         WatchedRole,
         RemainingMinutesRole,  // 0 = unbekannt oder gesehen
         ResumeMsRole,          // Startposition für den Player
+        WatchSectionRole,      // Watchlist: Name des Bereichs (ADR-004)
+        WeekdayRole,           // kurzer Wochentag des Beginns, z. B. „Sa“
     };
+
+    // Bereiche der Watchlist in Anzeigereihenfolge (ADR-004)
+    enum WatchSection { Running, Upcoming, ContinueWatching, ReadyToWatch, AwaitingRecording, Past, Watched };
 
     explicit ScheduleModel(bool onlyMarked = false, QObject *parent = nullptr);
 
@@ -85,6 +92,13 @@ public:
     void setProgress(const QHash<QString, ProgressEntry> &progress);
     void updateProgress(const QString &guid, const ProgressEntry &entry);
     void setMarked(const QString &guid, bool marked);
+    double now() const { return double(m_now); }
+    void setNow(double utc);
+    WatchSection watchSection(int sessionIndex) const;
+    static QString watchSectionName(WatchSection section);
+    // Für das Cover: laufende, dann kommende Sessions der Liste (ohne Ausfälle), höchstens max.
+    // [{guid, title, room, day, startTime, running}]
+    Q_INVOKABLE QVariantList coverItems(double nowUtc, int max) const;
 
     QString mode() const;
     void setMode(const QString &mode);
@@ -135,6 +149,7 @@ signals:
     void searchTextChanged();
     void countChanged();
     void scheduleChanged();
+    void nowChanged();
 
 private:
     void prepare();      // nach neuem Fahrplan: Hilfswerte und Sortierung
@@ -150,6 +165,8 @@ private:
     QVector<Session> m_ghosts;
     QHash<QString, ProgressEntry> m_progress;
     QVariantMap m_summary;
+    qint64 m_now = 0;
+    void refreshRows();   // nach Änderungen, die den Bereich verschieben können
     void updateSummary();
     QTimeZone m_zone;
     QHash<QString, QString> m_recordings;

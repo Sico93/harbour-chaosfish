@@ -48,6 +48,21 @@ Page {
 
             SectionHeader { text: qsTr("Aufzeichnungen") }
 
+            ComboBox {
+                id: languageBox
+                width: parent.width
+                label: qsTr("Sprache")
+                description: qsTr("Fehlt die Sprache als eigene Datei, läuft das Original.")
+                property var codes: ["", "deu", "eng"]
+                currentIndex: Math.max(0, codes.indexOf(recordingRepository.preferredLanguage))
+                menu: ContextMenu {
+                    MenuItem { text: qsTr("Original") }
+                    MenuItem { text: qsTr("Deutsch") }
+                    MenuItem { text: qsTr("Englisch") }
+                }
+                onCurrentIndexChanged: recordingRepository.preferredLanguage = codes[currentIndex]
+            }
+
             Slider {
                 width: parent.width
                 label: qsTr("Gilt als gesehen ab")

@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "schedulemodel.h"
 
+#include <QCoreApplication>
+
 #include <QDateTime>
 #include <QLocale>
 #include <QVariantMap>
@@ -61,6 +63,8 @@ QHash<int, QByteArray> ScheduleModel::roleNames() const
     r[WatchedRole] = "watched";
     r[RemainingMinutesRole] = "remainingMinutes";
     r[ResumeMsRole] = "resumeMs";
+    r[WatchSectionRole] = "watchSection";
+    r[WeekdayRole] = "weekday";
     return r;
 }
 
@@ -133,6 +137,8 @@ QVariant ScheduleModel::valueFor(int si, int role) const
     case WatchedRole: return m_progress.value(s.guid).watchedAt > 0;
     case RemainingMinutesRole: return Progress::remainingMinutes(m_progress.value(s.guid));
     case ResumeMsRole: return double(Progress::resumePosition(m_progress.value(s.guid)));
+    case WatchSectionRole: return watchSectionName(watchSection(si));
+    case WeekdayRole: return s.startUtc < 0 ? QString() : QLocale().toString(local(s.startUtc), QStringLiteral("ddd"));
     }
     return QVariant();
 }
@@ -240,6 +246,13 @@ void ScheduleModel::filter()
         if (!needle.isEmpty() && !m_searchBlob.at(i).contains(needle))
             continue;
         m_visible.append(i);
+    }
+    if (m_onlyMarked) {
+        // Watchlist: nach Bereich, innerhalb nach Beginn (die Reihenfolge von m_sorted bleibt)
+        QVector<int> rank(m_schedule.sessions.size());
+        for (int i : m_visible)
+            rank[i] = watchSection(i);
+        std::stable_sort(m_visible.begin(), m_visible.end(), [&rank](int a, int b) { return rank.at(a) < rank.at(b); });
     }
     updateSummary();
 }
@@ -592,6 +605,10 @@ void ScheduleModel::setProgress(const QHash<QString, ProgressEntry> &progress)
 {
     m_progress = progress;
     updateSummary();
+    if (m_onlyMarked) {
+        refreshRows();
+        return;
+    }
     if (!m_visible.isEmpty())
         emit dataChanged(index(0), index(m_visible.size() - 1),
                          QVector<int>() << ProgressRole << WatchedRole << RemainingMinutesRole << ResumeMsRole);
@@ -601,6 +618,10 @@ void ScheduleModel::updateProgress(const QString &guid, const ProgressEntry &ent
 {
     m_progress.insert(guid, entry);
     updateSummary();
+    if (m_onlyMarked) {
+        refreshRows();
+        return;
+    }
     for (int row = 0; row < m_visible.size(); ++row) {
         if (m_schedule.sessions.at(m_visible.at(row)).guid == guid) {
             emit dataChanged(index(row), index(row),
@@ -642,4 +663,103 @@ void ScheduleModel::updateSummary()
         m_summary = m;
         emit recordingSummaryChanged();
     }
+}
+
+void ScheduleModel::setNow(double utc)
+{
+    const qint64 n = qint64(utc);
+    if (n == m_now)
+        return;
+    m_now = n;
+    emit nowChanged();
+    if (!m_onlyMarked)
+        return;
+    const QVector<int> before = m_visible;
+    filter();
+    if (m_visible != before) {
+        beginResetModel();
+        endResetModel();
+        emit countChanged();
+    }
+}
+
+void ScheduleModel::refreshRows()
+{
+    const QVector<int> before = m_visible;
+    filter();
+    if (m_visible == before) {
+        if (!m_visible.isEmpty())
+            emit dataChanged(index(0), index(m_visible.size() - 1),
+                             QVector<int>() << ProgressRole << WatchedRole << RemainingMinutesRole << ResumeMsRole
+                                            << WatchSectionRole);
+        return;
+    }
+    beginResetModel();
+    endResetModel();
+    emit countChanged();
+}
+
+ScheduleModel::WatchSection ScheduleModel::watchSection(int si) const
+{
+    const Session &s = m_schedule.sessions.at(si);
+    const ProgressEntry p = m_progress.value(s.guid);
+    if (p.watchedAt > 0)
+        return Watched;
+    if (m_recordings.contains(s.guid))
+        return Progress::state(p) == Progress::InProgress ? ContinueWatching : ReadyToWatch;
+    const qint64 now = m_now > 0 ? m_now : QDateTime::currentMSecsSinceEpoch() / 1000;
+    const qint64 end = s.endUtc >= 0 ? s.endUtc : s.startUtc;
+    if (s.startUtc > now)
+        return Upcoming;
+    if (end > now)
+        return Running;
+    return si < m_status.size() && m_status.at(si) == RecordingStatus::No ? Past : AwaitingRecording;
+}
+
+QString ScheduleModel::watchSectionName(WatchSection section)
+{
+    switch (section) {
+    case Running: return QCoreApplication::translate("Watchlist", "Läuft jetzt");
+    case Upcoming: return QCoreApplication::translate("Watchlist", "Demnächst");
+    case ContinueWatching: return QCoreApplication::translate("Watchlist", "Weiterschauen");
+    case ReadyToWatch: return QCoreApplication::translate("Watchlist", "Bereit zum Ansehen");
+    case AwaitingRecording: return QCoreApplication::translate("Watchlist", "Wartet auf Aufzeichnung");
+    case Past: return QCoreApplication::translate("Watchlist", "Vorbei, ohne Aufzeichnung");
+    case Watched: return QCoreApplication::translate("Watchlist", "Gesehen");
+    }
+    return QString();
+}
+
+QVariantList ScheduleModel::coverItems(double nowUtc, int max) const
+{
+    const qint64 now = qint64(nowUtc);
+    QVariantList running;
+    QVariantList upcoming;
+    for (int i : m_sorted) {
+        const Session &s = m_schedule.sessions.at(i);
+        if (m_onlyMarked ? !m_marked.contains(s.guid) : !passesFilters(i))
+            continue;
+        if (s.state == QLatin1String("CANCELED") || s.state == QLatin1String("DELETED")
+            || s.state == QLatin1String("REMOVED"))
+            continue;
+        const qint64 end = s.endUtc >= 0 ? s.endUtc : s.startUtc;
+        if (end <= now)
+            continue;
+        QVariantMap m;
+        m.insert(QStringLiteral("guid"), s.guid);
+        m.insert(QStringLiteral("title"), s.title);
+        m.insert(QStringLiteral("room"), valueFor(i, RoomRole));
+        m.insert(QStringLiteral("day"), valueFor(i, DayRole));
+        m.insert(QStringLiteral("startTime"), valueFor(i, StartTimeRole));
+        const bool isRunning = s.startUtc <= now;
+        m.insert(QStringLiteral("running"), isRunning);
+        if (isRunning)
+            running.append(m);
+        else if (upcoming.size() < max)
+            upcoming.append(m);
+    }
+    QVariantList out = running.mid(0, max);
+    for (int i = 0; i < upcoming.size() && out.size() < max; ++i)
+        out.append(upcoming.at(i));
+    return out;
 }

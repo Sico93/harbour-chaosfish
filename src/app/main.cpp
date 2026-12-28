@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "bookmarkstore.h"
 #include "clock.h"
+#include "nowplaying.h"
 #include "livestreammodel.h"
 #include "livestreamrepository.h"
 #include "networkfactory.h"
@@ -127,6 +128,15 @@ int main(int argc, char *argv[])
 
     // Vor der View anlegen: Sie wird zuerst zerstört und braucht beide bis zuletzt.
     Clock clock;
+    // Watchlist-Bereiche „Läuft jetzt“/„Demnächst“ folgen der Uhr (ADR-004)
+    watchlistModel.setNow(clock.now());
+    QObject::connect(&clock, &Clock::tick, [&clock, &watchlistModel]() { watchlistModel.setNow(clock.now()); });
+    NowPlaying nowPlaying;
+    // Wunschsprache der Aufzeichnungen (ADR-012), leer = Original
+    recordingRepository.setPreferredLanguage(settings.value(QStringLiteral("recording_language")).toString());
+    QObject::connect(&recordingRepository, &RecordingRepository::preferredLanguageChanged, [&settings, &recordingRepository]() {
+        settings.setValue(QStringLiteral("recording_language"), recordingRepository.preferredLanguage());
+    });
     ChaosfishNetworkFactory networkFactory;
     QScopedPointer<QQuickView> view(SailfishApp::createView());
     view->engine()->setNetworkAccessManagerFactory(&networkFactory);
@@ -141,6 +151,7 @@ int main(int argc, char *argv[])
     ctx->setContextProperty(QStringLiteral("reminderService"), &reminders);
     ctx->setContextProperty(QStringLiteral("appVersion"), QStringLiteral(APP_VERSION));
     ctx->setContextProperty(QStringLiteral("clock"), &clock);
+    ctx->setContextProperty(QStringLiteral("nowPlaying"), &nowPlaying);
     ctx->setContextProperty(QStringLiteral("qtVersion"), QString::fromLatin1(qVersion()));
     ctx->setContextProperty(QStringLiteral("dataDir"), dataDir);
     view->setSource(SailfishApp::pathToMainQml());

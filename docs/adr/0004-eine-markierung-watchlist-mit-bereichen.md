@@ -6,7 +6,9 @@ status: angenommen (Markieren, Bereich „Gesehen“); übrige Bereiche vorgesch
 
 **Status:** Angenommen sind das Markieren und der Bereich „Gesehen“, die übrigen Bereiche sind ein Vorschlag.
 
-**Umsetzung (0.1.0-alpha.2):** Markieren und eine Watchlist ohne Bereiche, sortiert nach Beginn. Die Bereiche folgen mit Stufe 0.2.
+**Umsetzung (0.1.0-alpha.2):** Markieren und eine Watchlist ohne Bereiche, sortiert nach Beginn.
+
+**Umsetzung (0.6.0):** Alle Bereiche, berechnet in `ScheduleModel::watchSection`. Eine vorhandene Aufzeichnung geht vor der Zeit: Eine Session, die schon als Video da ist, steht unter „Weiterschauen“ bzw. „Bereit zum Ansehen“. Ausgefallene Sessions stehen durchgestrichen nach ihrer Zeit. „Vorbei“ heißt in der App „Vorbei, ohne Aufzeichnung“.
 
 ## Kontext
 

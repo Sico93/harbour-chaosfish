@@ -2,8 +2,8 @@
 import QtQuick 2.0
 import Sailfish.Silica 1.0
 
-// Alle markierten Sessions, unabhängig von Modus und Tag (ADR-003, ADR-004).
-// Die Bereiche aus ADR-004 (Demnächst, Weiterschauen, …) kommen mit Stufe 0.2.
+// Alle markierten Sessions, unabhängig von Modus und Tag (ADR-003), nach Bereichen (ADR-004):
+// Läuft jetzt, Demnächst, Weiterschauen, Bereit zum Ansehen, Wartet auf Aufzeichnung, Vorbei, Gesehen.
 Page {
     id: page
     allowedOrientations: Orientation.All
@@ -43,10 +43,10 @@ Page {
             }
         }
 
-        section.property: "day"
+        section.property: "watchSection"
         section.delegate: SectionHeader { text: section }
 
-        delegate: SessionDelegate { }
+        delegate: SessionDelegate { showDay: true }
 
         ViewPlaceholder {
             enabled: list.count === 0
