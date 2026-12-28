@@ -16,6 +16,33 @@ Page {
         return m > 0 ? qsTr("noch %1 h %2 min").arg(h).arg(m) : qsTr("noch %1 h").arg(h)
     }
 
+    // Die Watchlist baut sich neu auf, wenn eine Session beginnt oder endet oder Fortschritt
+    // dazukommt. Vorher die oberste Session merken und danach wieder hinscrollen.
+    property string anchorGuid
+
+    function topGuid() {
+        var y = Math.max(list.contentY, list.originY + (list.headerItem ? list.headerItem.height : 0))
+        var row = list.indexAt(list.width / 2, y + 1)
+        return row >= 0 ? watchlistModel.guidAt(row) : ""
+    }
+
+    Connections {
+        target: watchlistModel
+        onModelAboutToBeReset: page.anchorGuid = list.atYBeginning ? "" : page.topGuid()
+        onModelReset: if (page.anchorGuid !== "") positionTimer.restart()
+    }
+
+    Timer {
+        id: positionTimer
+        interval: 0
+        onTriggered: {
+            var row = watchlistModel.rowForGuid(page.anchorGuid)
+            page.anchorGuid = ""
+            if (row >= 0)
+                list.positionViewAtIndex(row, ListView.Beginning)
+        }
+    }
+
     SilicaListView {
         id: list
         anchors.fill: parent

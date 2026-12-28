@@ -651,6 +651,30 @@ private slots:
         QCOMPARE(reset.count(), 1);
         QCOMPARE(w.guidAt(0), QStringLiteral("e-sos"));
 
+        // Nur der Bereich wechselt, die Reihenfolge nicht: trotzdem neu aufbauen (Abschnittskopf)
+        ScheduleModel two(true);
+        two.setSchedule(load());
+        two.setMarked(QStringLiteral("e-sos"), true);
+        two.setMarked(QStringLiteral("e-day2"), true);
+        two.setNow(double(ScheduleParser::parseIsoUtc(QStringLiteral("2026-12-27T13:59:00+01:00"))));
+        QSignalSpy twoReset(&two, &QAbstractItemModel::modelReset);
+        two.setNow(double(ScheduleParser::parseIsoUtc(QStringLiteral("2026-12-27T14:30:00+01:00"))));
+        QCOMPARE(twoReset.count(), 1);
+        two.setNow(double(ScheduleParser::parseIsoUtc(QStringLiteral("2026-12-27T14:31:00+01:00"))));
+        QCOMPARE(twoReset.count(), 1);   // nichts geändert: kein Reset
+
+        // Erster Fortschritt bei der einzigen Aufzeichnung: Bereit zum Ansehen → Weiterschauen
+        ScheduleModel one(true);
+        one.setSchedule(load());
+        one.setMarked(QStringLiteral("e-hall"), true);
+        one.setRecordings(links);
+        QCOMPARE(one.data(one.index(0), ScheduleModel::WatchSectionRole).toString(), QStringLiteral("Bereit zum Ansehen"));
+        QSignalSpy oneReset(&one, &QAbstractItemModel::modelReset);
+        one.updateProgress(QStringLiteral("e-hall"), started);
+        QCOMPARE(oneReset.count(), 1);
+        one.updateProgress(QStringLiteral("e-hall"), started);   // gleicher Bereich: kein Reset
+        QCOMPARE(oneReset.count(), 1);
+
         // Gesehen wandert ans Ende
         ProgressEntry seen = started;
         seen.watchedAt = 1;

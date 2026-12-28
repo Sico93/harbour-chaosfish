@@ -603,10 +603,11 @@ void ScheduleModel::setGhosts(const QVector<Session> &ghosts)
 
 void ScheduleModel::setProgress(const QHash<QString, ProgressEntry> &progress)
 {
+    const QVector<int> sectionsBefore = m_onlyMarked ? sectionSnapshot() : QVector<int>();
     m_progress = progress;
     updateSummary();
     if (m_onlyMarked) {
-        refreshRows();
+        refreshRows(sectionsBefore);
         return;
     }
     if (!m_visible.isEmpty())
@@ -616,10 +617,11 @@ void ScheduleModel::setProgress(const QHash<QString, ProgressEntry> &progress)
 
 void ScheduleModel::updateProgress(const QString &guid, const ProgressEntry &entry)
 {
+    const QVector<int> sectionsBefore = m_onlyMarked ? sectionSnapshot() : QVector<int>();
     m_progress.insert(guid, entry);
     updateSummary();
     if (m_onlyMarked) {
-        refreshRows();
+        refreshRows(sectionsBefore);
         return;
     }
     for (int row = 0; row < m_visible.size(); ++row) {
@@ -670,24 +672,36 @@ void ScheduleModel::setNow(double utc)
     const qint64 n = qint64(utc);
     if (n == m_now)
         return;
+    // Auch neu aufbauen, wenn nur der Bereich wechselt (Demnächst → Läuft jetzt), sonst
+    // bleibt der Abschnittskopf der Liste stehen. Stand vor dem Umstellen der Zeit merken.
+    const QVector<int> before = m_visible;
+    const QVector<int> sectionsBefore = m_onlyMarked ? sectionSnapshot() : QVector<int>();
     m_now = n;
     emit nowChanged();
     if (!m_onlyMarked)
         return;
-    const QVector<int> before = m_visible;
     filter();
-    if (m_visible != before) {
+    if (m_visible != before || sectionSnapshot() != sectionsBefore) {
         beginResetModel();
         endResetModel();
         emit countChanged();
     }
 }
 
-void ScheduleModel::refreshRows()
+QVector<int> ScheduleModel::sectionSnapshot() const
+{
+    QVector<int> out;
+    out.reserve(m_visible.size());
+    for (int i : m_visible)
+        out.append(watchSection(i));
+    return out;
+}
+
+void ScheduleModel::refreshRows(const QVector<int> &sectionsBefore)
 {
     const QVector<int> before = m_visible;
     filter();
-    if (m_visible == before) {
+    if (m_visible == before && sectionSnapshot() == sectionsBefore) {
         if (!m_visible.isEmpty())
             emit dataChanged(index(0), index(m_visible.size() - 1),
                              QVector<int>() << ProgressRole << WatchedRole << RemainingMinutesRole << ResumeMsRole

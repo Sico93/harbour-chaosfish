@@ -90,7 +90,7 @@ QString EventRecordings::videoUrl(const QString &language, bool *usedOriginal) c
         const bool contains = !lang.isEmpty() && r.language.split(QLatin1Char('-')).contains(lang);
         if (isHd(r))
             return exact ? 0 : (contains ? 1 : 2);
-        return exact || contains ? 10 : 11;
+        return exact ? 10 : (contains ? 11 : 12);
     };
     const Recording *best = nullptr;
     int bestRank = 1000;

@@ -55,12 +55,12 @@ Page {
                 description: qsTr("Fehlt die Sprache als eigene Datei, läuft das Original.")
                 property var codes: ["", "deu", "eng"]
                 currentIndex: Math.max(0, codes.indexOf(recordingRepository.preferredLanguage))
+                // Nur beim Antippen speichern: currentIndex kann sich beim Aufbau kurz ändern.
                 menu: ContextMenu {
-                    MenuItem { text: qsTr("Original") }
-                    MenuItem { text: qsTr("Deutsch") }
-                    MenuItem { text: qsTr("Englisch") }
+                    MenuItem { text: qsTr("Original"); onClicked: recordingRepository.preferredLanguage = "" }
+                    MenuItem { text: qsTr("Deutsch"); onClicked: recordingRepository.preferredLanguage = "deu" }
+                    MenuItem { text: qsTr("Englisch"); onClicked: recordingRepository.preferredLanguage = "eng" }
                 }
-                onCurrentIndexChanged: recordingRepository.preferredLanguage = codes[currentIndex]
             }
 
             Slider {

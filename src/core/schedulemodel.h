@@ -166,7 +166,9 @@ private:
     QHash<QString, ProgressEntry> m_progress;
     QVariantMap m_summary;
     qint64 m_now = 0;
-    void refreshRows();   // nach Änderungen, die den Bereich verschieben können
+    // nach Änderungen, die den Bereich verschieben können; sectionsBefore = sectionSnapshot() davor
+    void refreshRows(const QVector<int> &sectionsBefore);
+    QVector<int> sectionSnapshot() const;   // Bereich je sichtbarer Zeile
     void updateSummary();
     QTimeZone m_zone;
     QHash<QString, QString> m_recordings;
