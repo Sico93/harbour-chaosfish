@@ -664,6 +664,40 @@ private slots:
         QCOMPARE(Progress::state(e), Progress::Watched);
         QCOMPARE(Progress::resumePosition(e), qint64(0));
 
+        // Eingestellte Schwelle 90 %: erneutes Ansehen endet schon bei 92 %, nicht erst bei 97,5 %
+        ProgressEntry again;
+        again.durationMs = 1000 * 1000;
+        again.watchedAt = 50;
+        again = Progress::update(again, 920 * 1000, 0, 700, 90.0);
+        QCOMPARE(Progress::state(again, 90.0), Progress::Watched);
+        QCOMPARE(Progress::fraction(again, 90.0), 1.0);
+        QCOMPARE(Progress::resumePosition(again, 90.0), qint64(0));
+        QCOMPARE(Progress::remainingMinutes(again, 90.0), 0);
+        QCOMPARE(Progress::state(again), Progress::InProgress);   // mit 97,5 % noch nicht am Ende
+        again = Progress::update(again, 850 * 1000, 0, 800, 90.0);
+        QCOMPARE(Progress::state(again, 90.0), Progress::InProgress);
+        // Erstes Ansehen bis 92 % bei Schwelle 90: gesehen, nicht „angefangen“
+        ProgressEntry first = Progress::update(ProgressEntry(), 920 * 1000, 1000 * 1000, 900, 90.0);
+        QCOMPARE(Progress::state(first, 90.0), Progress::Watched);
+
+        // Das Model folgt der Schwelle
+        {
+            ScheduleModel wl(true);
+            wl.setSchedule(load());
+            QSet<QString> marked;
+            marked << QStringLiteral("e-hall");
+            wl.setMarkedGuids(marked);
+            QHash<QString, ProgressEntry> all;
+            all.insert(QStringLiteral("e-hall"), first);
+            wl.setProgress(all);
+            const QModelIndex w = wl.index(wl.rowForGuid("e-hall"));
+            QVERIFY(!wl.data(w, ScheduleModel::WatchedRole).toBool());   // Standard 97,5 %
+            wl.setWatchedThreshold(90.0);
+            QVERIFY(wl.data(wl.index(wl.rowForGuid("e-hall")), ScheduleModel::WatchedRole).toBool());
+            QCOMPARE(wl.data(wl.index(wl.rowForGuid("e-hall")), ScheduleModel::WatchSectionRole).toString(),
+                     ScheduleModel::watchSectionName(ScheduleModel::Watched));
+        }
+
         ScheduleModel m;
         m.setSchedule(load());
         ProgressEntry half;

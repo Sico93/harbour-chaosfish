@@ -135,10 +135,10 @@ QVariant ScheduleModel::valueFor(int si, int role) const
     case SelfOrganizedRole: return s.selfOrganized;
     case MarkedRole: return m_marked.contains(s.guid);
     case RoomGuidRole: return s.roomGuid;
-    case ProgressRole: return Progress::fraction(m_progress.value(s.guid));
-    case WatchedRole: return Progress::state(m_progress.value(s.guid)) == Progress::Watched;
-    case RemainingMinutesRole: return Progress::remainingMinutes(m_progress.value(s.guid));
-    case ResumeMsRole: return double(Progress::resumePosition(m_progress.value(s.guid)));
+    case ProgressRole: return Progress::fraction(m_progress.value(s.guid), m_threshold);
+    case WatchedRole: return Progress::state(m_progress.value(s.guid), m_threshold) == Progress::Watched;
+    case RemainingMinutesRole: return Progress::remainingMinutes(m_progress.value(s.guid), m_threshold);
+    case ResumeMsRole: return double(Progress::resumePosition(m_progress.value(s.guid), m_threshold));
     case WatchSectionRole: return watchSectionName(watchSection(si));
     case MovedToGuidRole: {
         const Session *target = m_schedule.sessionBySlug(s.movedToSlug);
@@ -649,6 +649,22 @@ void ScheduleModel::updateProgress(const QString &guid, const ProgressEntry &ent
     }
 }
 
+void ScheduleModel::setWatchedThreshold(double percent)
+{
+    if (qFuzzyCompare(percent, m_threshold))
+        return;
+    const QVector<int> sectionsBefore = m_onlyMarked ? sectionSnapshot() : QVector<int>();
+    m_threshold = percent;
+    updateSummary();
+    if (m_onlyMarked) {
+        refreshRows(sectionsBefore);
+        return;
+    }
+    if (!m_visible.isEmpty())
+        emit dataChanged(index(0), index(m_visible.size() - 1),
+                         QVector<int>() << ProgressRole << WatchedRole << RemainingMinutesRole << ResumeMsRole);
+}
+
 void ScheduleModel::updateSummary()
 {
     int count = 0;
@@ -665,7 +681,7 @@ void ScheduleModel::updateSummary()
                         : (s.endUtc > s.startUtc ? (s.endUtc - s.startUtc) * 1000 : 0);
         ++count;
         totalMs += duration;
-        if (Progress::state(p) == Progress::Watched) {
+        if (Progress::state(p, m_threshold) == Progress::Watched) {
             ++watchedCount;
             doneMs += duration;
         } else {
@@ -733,10 +749,10 @@ ScheduleModel::WatchSection ScheduleModel::watchSection(int si) const
 {
     const Session &s = m_schedule.sessions.at(si);
     const ProgressEntry p = m_progress.value(s.guid);
-    if (Progress::state(p) == Progress::Watched)
+    if (Progress::state(p, m_threshold) == Progress::Watched)
         return Watched;
     if (m_recordings.contains(s.guid))
-        return Progress::state(p) == Progress::InProgress ? ContinueWatching : ReadyToWatch;
+        return Progress::state(p, m_threshold) == Progress::InProgress ? ContinueWatching : ReadyToWatch;
     const qint64 now = m_now > 0 ? m_now : QDateTime::currentMSecsSinceEpoch() / 1000;
     const qint64 end = s.endUtc >= 0 ? s.endUtc : s.startUtc;
     if (s.startUtc > now)

@@ -267,7 +267,7 @@ void BookmarkStore::saveProgress(const QString &guid, double positionMs, double 
 
 double BookmarkStore::resumePosition(const QString &guid) const
 {
-    return double(Progress::resumePosition(progress(guid)));
+    return double(Progress::resumePosition(progress(guid), m_threshold));
 }
 
 void BookmarkStore::setWatched(const QString &guid, bool watched)

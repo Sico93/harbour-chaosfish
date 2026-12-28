@@ -87,6 +87,13 @@ int main(int argc, char *argv[])
     QObject::connect(&bookmarks, &BookmarkStore::watchedThresholdChanged, [&settings, &bookmarks]() {
         settings.setValue(QStringLiteral("watched_threshold"), bookmarks.watchedThreshold());
     });
+    for (ScheduleModel *m : { &scheduleModel, &watchlistModel, &recordedSource })
+        m->setWatchedThreshold(bookmarks.watchedThreshold());
+    QObject::connect(&bookmarks, &BookmarkStore::watchedThresholdChanged,
+                     [&bookmarks, &scheduleModel, &watchlistModel, &recordedSource]() {
+        for (ScheduleModel *m : { &scheduleModel, &watchlistModel, &recordedSource })
+            m->setWatchedThreshold(bookmarks.watchedThreshold());
+    });
     scheduleModel.setProgress(bookmarks.progressAll());
     watchlistModel.setProgress(bookmarks.progressAll());
     recordedSource.setProgress(bookmarks.progressAll());

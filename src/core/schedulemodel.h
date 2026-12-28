@@ -95,6 +95,8 @@ public:
     // Abspielfortschritt der Aufzeichnungen (ADR-005)
     void setProgress(const QHash<QString, ProgressEntry> &progress);
     void updateProgress(const QString &guid, const ProgressEntry &entry);
+    // Schwelle „gilt als gesehen ab“ in Prozent; entscheidet auch, wann erneutes Ansehen am Ende ist
+    void setWatchedThreshold(double percent);
     void setMarked(const QString &guid, bool marked);
     double now() const { return double(m_now); }
     void setNow(double utc);
@@ -168,6 +170,7 @@ private:
     Schedule m_schedule;
     QVector<Session> m_ghosts;
     QHash<QString, ProgressEntry> m_progress;
+    double m_threshold = Progress::DefaultThreshold;
     QVariantMap m_summary;
     qint64 m_now = 0;
     // nach Änderungen, die den Bereich verschieben können; sectionsBefore = sectionSnapshot() davor

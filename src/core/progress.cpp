@@ -3,15 +3,15 @@
 
 namespace {
 // Stelle liegt am Ende (Schwelle erreicht bzw. Dauer unbekannt): gilt nicht als angefangen
-bool atEnd(const ProgressEntry &e)
+bool atEnd(const ProgressEntry &e, double thresholdPercent)
 {
-    return e.durationMs > 0 && e.positionMs * 100.0 >= e.durationMs * Progress::DefaultThreshold;
+    return e.durationMs > 0 && e.positionMs * 100.0 >= e.durationMs * thresholdPercent;
 }
 }
 
-Progress::State Progress::state(const ProgressEntry &e)
+Progress::State Progress::state(const ProgressEntry &e, double thresholdPercent)
 {
-    const bool started = e.positionMs >= StartedAfterMs && !atEnd(e);
+    const bool started = e.positionMs >= StartedAfterMs && !atEnd(e, thresholdPercent);
     if (e.watchedAt > 0)
         return started ? InProgress : Watched;   // erneutes Ansehen
     if (e.positionMs >= StartedAfterMs)
@@ -32,25 +32,25 @@ ProgressEntry Progress::update(const ProgressEntry &e, qint64 positionMs, qint64
     return n;
 }
 
-qint64 Progress::resumePosition(const ProgressEntry &e)
+qint64 Progress::resumePosition(const ProgressEntry &e, double thresholdPercent)
 {
-    if (state(e) != InProgress)
+    if (state(e, thresholdPercent) != InProgress)
         return 0;
     return qMax<qint64>(0, e.positionMs - ResumeBackMs);
 }
 
-double Progress::fraction(const ProgressEntry &e)
+double Progress::fraction(const ProgressEntry &e, double thresholdPercent)
 {
-    if (state(e) == Watched)
+    if (state(e, thresholdPercent) == Watched)
         return 1.0;
     if (e.durationMs <= 0)
         return 0.0;
     return qBound(0.0, double(e.positionMs) / double(e.durationMs), 1.0);
 }
 
-int Progress::remainingMinutes(const ProgressEntry &e)
+int Progress::remainingMinutes(const ProgressEntry &e, double thresholdPercent)
 {
-    if (state(e) == Watched || e.durationMs <= 0)
+    if (state(e, thresholdPercent) == Watched || e.durationMs <= 0)
         return 0;
     const qint64 rest = qMax<qint64>(0, e.durationMs - e.positionMs);
     return int((rest + 59999) / 60000);
