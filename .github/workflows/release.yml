@@ -1,0 +1,160 @@
+name: Release
+
+# Ein Versions-Tag (z. B. 0.1.0 oder 0.1.0-alpha.1) baut die RPMs und veröffentlicht
+# sie als GitHub-Release. Harpoon liest diese Releases direkt.
+# Tags mit Bindestrich werden als Prerelease veröffentlicht.
+# Von Hand gestartet, baut der Workflow nur zum Testen und veröffentlicht nichts.
+# Vorbild: Harpoons eigener release.yml (github.com/JuhaniLehtimaeki/Harpoon).
+on:
+  push:
+    tags:
+      - '[0-9]+.[0-9]+.[0-9]+'
+      - '[0-9]+.[0-9]+.[0-9]+-*'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: RPM ${{ matrix.arch }} (${{ matrix.tag }})
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        # Das sfos-Tag landet im Dateinamen. Harpoon wählt das neueste, das nicht
+        # neuer ist als das Telefon: 5.2-Geräte bekommen sfos5.2, alle anderen sfos5.1.
+        include:
+          - { release: 5.1.0.11, tag: sfos5.1, arch: aarch64 }
+          - { release: 5.1.0.11, tag: sfos5.1, arch: armv7hl }
+          - { release: 5.1.0.11, tag: sfos5.1, arch: i486 }
+          - { release: 5.2.0.15, tag: sfos5.2, arch: aarch64 }
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Version und Release aus Tag und spec setzen
+        id: ver
+        run: |
+          spec=rpm/harbour-chaosfish.spec
+          version=$(sed -n 's/^Version:[[:space:]]*//p' "$spec")
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            tag="$GITHUB_REF_NAME"
+            if [ "$version" != "${tag%%-*}" ]; then
+              echo "::error::$spec hat Version $version, der Tag ist aber $tag"
+              exit 1
+            fi
+            case "$tag" in
+              *-*)
+                # 0.1.0-alpha.1 -> Release 0.alpha.1: sortiert vor dem fertigen 0.1.0-1,
+                # und alpha.2 gilt als Update von alpha.1.
+                suffix="${tag#*-}"
+                if ! printf '%s' "$suffix" | grep -Eq '^[A-Za-z0-9.-]+$'; then
+                  echo "::error::Ungültiger Tag-Zusatz: $suffix"
+                  exit 1
+                fi
+                release="0.$(printf '%s' "$suffix" | tr -- '-' '.')"
+                ;;
+              *)
+                release=$(sed -n 's/^Release:[[:space:]]*//p' "$spec")
+                ;;
+            esac
+          else
+            release="0.test"
+          fi
+          release="$release.${{ matrix.tag }}"
+          sed -i "s/^Release:.*/Release:    $release/" "$spec"
+          grep -E '^(Version|Release):' "$spec"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "release=$release" >> "$GITHUB_OUTPUT"
+
+      - uses: coderus/github-sfos-build@sfos5
+        with:
+          release: ${{ matrix.release }}
+          arch: ${{ matrix.arch }}
+
+      - name: Paket prüfen
+        run: |
+          sudo apt-get install -y --no-install-recommends rpm > /dev/null
+          ls -l RPMS
+          want="RPMS/harbour-chaosfish-${{ steps.ver.outputs.version }}-${{ steps.ver.outputs.release }}.${{ matrix.arch }}.rpm"
+          if [ ! -f "$want" ]; then
+            echo "::error::$want fehlt"
+            exit 1
+          fi
+          rpm -qp --qf '%{NAME} %{VERSION}-%{RELEASE} %{ARCH}\n' "$want"
+          mkdir -p out
+          cp "$want" out/
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: harbour-chaosfish-${{ matrix.tag }}-${{ matrix.arch }}
+          path: out/*.rpm
+          if-no-files-found: error
+
+  publish:
+    name: Release veröffentlichen
+    needs: build
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write      # Release anlegen
+      id-token: write      # Build-Attestation signieren
+      attestations: write  # Attestation speichern, damit Harpoon prüfen kann
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          path: RPMS
+          merge-multiple: true
+
+      - name: Prüfsummen
+        run: |
+          cd RPMS
+          sha256sum *.rpm > SHA256SUMS
+          cat SHA256SUMS
+
+      - uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: RPMS/*.rpm
+
+      - name: Release-Notes
+        run: |
+          {
+            # Abschnitt "## <tag>" aus CHANGELOG.md, ohne die Überschrift
+            awk -v tag="$GITHUB_REF_NAME" '
+              $0 == "## " tag { found = 1; next }
+              found && /^## / { exit }
+              found { print }' CHANGELOG.md
+            echo
+            echo '## Installieren'
+            echo
+            echo 'Am einfachsten mit [Harpoon](https://github.com/JuhaniLehtimaeki/Harpoon): App mit der Adresse dieses Repositorys hinzufügen, Harpoon wählt das passende Paket.'
+            echo
+            echo '| Sailfish OS | Gerät | Paket |'
+            echo '|---|---|---|'
+            echo '| 5.2 oder neuer | 64-Bit-ARM (Jolla Phone) | `*.sfos5.2.aarch64.rpm` |'
+            echo '| 5.1 oder neuer | 64-Bit-ARM (Xperia 10 II und neuer, Jolla C2) | `*.sfos5.1.aarch64.rpm` |'
+            echo '| 5.1 oder neuer | 32-Bit-ARM | `*.sfos5.1.armv7hl.rpm` |'
+            echo '| 5.1 oder neuer | Intel-Tablets, Emulator | `*.sfos5.1.i486.rpm` |'
+            echo
+            echo 'Die Pakete tragen eine GitHub-Build-Attestation; `SHA256SUMS` enthält die Prüfsummen.'
+          } > notes.md
+          cat notes.md
+
+      - name: Release anlegen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          prerelease=
+          case "$GITHUB_REF_NAME" in *-*) prerelease=--prerelease ;; esac
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            # Ein erneuter Lauf ersetzt die Dateien des Releases.
+            gh release view "$GITHUB_REF_NAME" --json assets --jq '.assets[].name' |
+              while read -r asset; do gh release delete-asset "$GITHUB_REF_NAME" "$asset" -y; done
+            gh release upload "$GITHUB_REF_NAME" RPMS/*.rpm RPMS/SHA256SUMS
+            gh release edit "$GITHUB_REF_NAME" --notes-file notes.md
+          else
+            gh release create "$GITHUB_REF_NAME" RPMS/*.rpm RPMS/SHA256SUMS \
+              --title "Chaosfish $GITHUB_REF_NAME" --notes-file notes.md --verify-tag $prerelease
+          fi

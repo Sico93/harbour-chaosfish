@@ -4,6 +4,10 @@ Fahrplan des Chaos Communication Congress für Sailfish OS, mit Filter nach Aufz
 
 **Stand 0.1 (in Arbeit):** Fahrplan laden (`schedule.v2.json`), offline aus dem gespeicherten Stand anzeigen, Modus Alle/Remote/On Event, Session-Details mit Raum. Markieren und Watchlist folgen.
 
+## Installieren mit Harpoon
+
+[Harpoon](https://github.com/JuhaniLehtimaeki/Harpoon) installiert und aktualisiert Apps direkt aus den GitHub-Releases. In Harpoon die App mit der Adresse `https://github.com/Sico93/harbour-chaosfish` hinzufügen; Harpoon wählt das Paket für Gerät und Sailfish-Version. Testversionen (`0.1.0-alpha.1` usw.) sind Prereleases und erscheinen nur, wenn Prereleases in Harpoon eingeschaltet sind.
+
 ## Installieren (Direktinstallation)
 
 1. Unter *Actions* den letzten grünen Lauf öffnen und das passende Artefakt herunterladen:

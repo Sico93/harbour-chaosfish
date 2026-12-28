@@ -37,3 +37,9 @@ Die App selbst baut nur im Sailfish SDK, hier über GitHub Actions (`.github/wor
 - Kleine, reviewbare Commits. KI-Anteil wird offen deklariert (README, Chum-Metadaten).
 - Kein Code aus Chaos TV (marcohald/mediaCCC) übernehmen: keine Lizenz. FOSDEM Org (GPLv3) darf als Vorlage dienen.
 - Keine echten Netzwerkzugriffe in Tests; Testdaten aus `tests/`.
+
+## Release
+
+1. `Version:` in `rpm/harbour-chaosfish.spec` setzen und einen Abschnitt `## <tag>` in `CHANGELOG.md` schreiben.
+2. Tag pushen, z. B. `git tag 0.1.0-alpha.1 && git push origin 0.1.0-alpha.1`. Der Tag ohne Zusatz muss `Version:` entsprechen.
+3. `.github/workflows/release.yml` baut je SFOS-Version (`sfos5.1`, `sfos5.2`) und Architektur und veröffentlicht das GitHub-Release. Tags mit `-` werden Prereleases. Harpoon liest diese Releases.
