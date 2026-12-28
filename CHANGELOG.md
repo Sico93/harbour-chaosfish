@@ -2,6 +2,10 @@
 
 Jeder Abschnitt heißt genau wie der Release-Tag; der Release-Workflow übernimmt ihn als Release-Notes.
 
+## 0.4.1
+
+- Aufzeichnungen: 45 Sekunden zurück und 30 Sekunden vor, im Player und auf dem Sperrbildschirm (dort über die Tasten „Vorheriger“ und „Nächster“)
+
 ## 0.4.0
 
 - Erinnerungen an markierte Sessions: Vorwarnung vor Beginn (Standard 10 min, einstellbar 0–60), in den Modi Remote und Alle zusätzlich „Jetzt live“ zum Beginn, wenn der Raum einen Livestream hat. Antippen öffnet den Livestream bzw. die Details.

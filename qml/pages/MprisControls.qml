@@ -24,8 +24,10 @@ MprisPlayer {
     canPlay: player !== null && player !== undefined && player.playbackState !== MediaPlayer.PlayingState
     canPause: player !== null && player !== undefined && player.playbackState === MediaPlayer.PlayingState
     canSeek: !live && player !== null && player !== undefined && player.seekable
-    canGoNext: false
-    canGoPrevious: false
+    // Der Sperrbildschirm kennt nur „Vorheriger“ und „Nächster“: bei Aufzeichnungen
+    // 45 s zurück und 30 s vor (Wunsch Nano, 28.12.2026). Live gibt es nichts zu spulen.
+    canGoNext: canSeek
+    canGoPrevious: canSeek
 
     playbackStatus: {
         if (!player)
@@ -60,6 +62,8 @@ MprisPlayer {
         else
             resume()
     }
+    onPreviousRequested: if (!live) player.seek(Math.max(0, player.position - 45000))
+    onNextRequested: if (!live) player.seek(Math.min(player.duration, player.position + 30000))
     onSeekRequested: if (!live) player.seek(player.position + offset)  // Amber rechnet schon in ms
     onSetPositionRequested: if (!live) player.seek(position)
 }

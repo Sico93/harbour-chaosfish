@@ -191,7 +191,30 @@ Page {
             }
         }
 
+        // Aufzeichnung: dieselben Sprünge wie auf dem Sperrbildschirm
+        Button {
+            anchors { verticalCenter: parent.verticalCenter; right: playButton.left; rightMargin: Theme.paddingLarge }
+            visible: !page.live && player.seekable
+            width: Theme.buttonWidthSmall * 0.6
+            text: "−45 s"
+            onClicked: {
+                player.seek(Math.max(0, player.position - 45000))
+                hideTimer.restart()
+            }
+        }
+        Button {
+            anchors { verticalCenter: parent.verticalCenter; left: playButton.right; leftMargin: Theme.paddingLarge }
+            visible: !page.live && player.seekable
+            width: Theme.buttonWidthSmall * 0.6
+            text: "+30 s"
+            onClicked: {
+                player.seek(Math.min(player.duration, player.position + 30000))
+                hideTimer.restart()
+            }
+        }
+
         IconButton {
+            id: playButton
             anchors.centerIn: parent
             icon.source: player.playbackState === MediaPlayer.PlayingState ? "image://theme/icon-l-pause"
                                                                            : "image://theme/icon-l-play"
