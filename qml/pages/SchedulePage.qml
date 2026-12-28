@@ -79,6 +79,13 @@ Page {
         }
     }
 
+    // Matrix rechts anhängen: Wisch von rechts öffnet sie, von links nach rechts zurück.
+    // Nach push einer anderen Seite ist sie nicht mehr angehängt, deshalb bei jedem Aktivieren prüfen.
+    onStatusChanged: {
+        if (status === PageStatus.Active && pageStack.nextPage(page) === null)
+            pageStack.pushAttached(Qt.resolvedUrl("MatrixPage.qml"))
+    }
+
     Component.onCompleted: {
         if (scheduleModel.totalCount > 0) {
             positioned = true
@@ -94,24 +101,12 @@ Page {
         PullDownMenu {
             busy: scheduleRepository.busy
             MenuItem {
-                text: qsTr("Über Chaosfish")
-                onClicked: pageStack.push(Qt.resolvedUrl("AboutPage.qml"))
-            }
-            MenuItem {
-                text: qsTr("Einstellungen")
-                onClicked: pageStack.push(Qt.resolvedUrl("SettingsPage.qml"))
-            }
-            MenuItem {
                 text: qsTr("Aktualisieren")
                 onClicked: scheduleRepository.refresh()
             }
             MenuItem {
                 text: qsTr("Jetzt")
                 onClicked: page.goToNow()
-            }
-            MenuItem {
-                text: qsTr("Matrix-Ansicht")
-                onClicked: pageStack.push(Qt.resolvedUrl("MatrixPage.qml"))
             }
             MenuItem {
                 text: qsTr("Livestreams")
@@ -124,6 +119,17 @@ Page {
             MenuItem {
                 text: qsTr("Watchlist (%1)").arg(bookmarkStore.count)
                 onClicked: pageStack.push(Qt.resolvedUrl("WatchlistPage.qml"))
+            }
+        }
+
+        PushUpMenu {
+            MenuItem {
+                text: qsTr("Einstellungen")
+                onClicked: pageStack.push(Qt.resolvedUrl("SettingsPage.qml"))
+            }
+            MenuItem {
+                text: qsTr("Über Chaosfish")
+                onClicked: pageStack.push(Qt.resolvedUrl("AboutPage.qml"))
             }
         }
 

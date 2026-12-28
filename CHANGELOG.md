@@ -2,6 +2,11 @@
 
 Jeder Abschnitt heißt genau wie der Release-Tag; der Release-Workflow übernimmt ihn als Release-Notes.
 
+## 0.10.0
+
+- Bedienung: Einstellungen und „Über Chaosfish“ liegen jetzt im Menü am unteren Ende des Fahrplans (nach oben schieben); oben bleiben Aktualisieren, Jetzt, Livestreams, Aufzeichnungen und Watchlist
+- Matrix per Wisch: vom Fahrplan nach links wischen öffnet die Matrix, nach rechts wischen führt zurück. Der Menüeintrag „Matrix-Ansicht“ entfällt. Die Matrix wird nur gebaut, solange sie zu sehen ist
+
 ## 0.9.0
 
 - Sicherung von Watchlist und Abspielstatus (Einstellungen, „Sichern“): erstellt eine Datei im Ordner Dokumente und liest sie auf einem anderen Gerät wieder ein. Beim Einlesen wird zusammengeführt: Markierungen kommen dazu, beim Abspielstatus gewinnt der neuere Stand, „gesehen“ geht nie verloren. Vorher legt die App eine eigene Sicherung an (ADR-010)

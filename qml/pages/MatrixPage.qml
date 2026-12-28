@@ -6,11 +6,15 @@ import "Playback.js" as Playback
 // Fahrplan als Matrix wie auf der Fahrplan-Website: Räume als Spalten, Zeit nach unten.
 // Es gelten Modus, „Unklare ausblenden“ und der Track-Filter, nicht die Suche.
 // Raumnamen oben und Uhrzeiten links laufen beim Verschieben mit.
+// Hängt rechts am Fahrplan (pushAttached) und lebt deshalb mit ihm: Die Matrix wird nur gebaut,
+// solange die Seite sichtbar ist; Änderungen im Hintergrund merken und beim Aktivieren nachholen.
 Page {
     id: page
     allowedOrientations: Orientation.All
 
     property int day: 0
+    property bool dirty: true
+    property bool dayChosenByUser: false
     property var mx: ({ rooms: [], sessions: [], hours: [], gridStartUtc: 0, endUtc: 0 })
 
     property real pxPerMinute: 2.6 * Theme.pixelRatio
@@ -25,6 +29,11 @@ Page {
     }
 
     function reload() {
+        if (status !== PageStatus.Active && status !== PageStatus.Activating) {
+            dirty = true
+            return
+        }
+        dirty = false
         mx = scheduleModel.matrix(day)
     }
 
@@ -44,12 +53,21 @@ Page {
     }
 
     onDayChanged: {
+        dirty = true
         reload()
         flick.contentX = 0
         scrollTimer.restart()
     }
 
-    Component.onCompleted: chooseDay()
+    onStatusChanged: {
+        if (status !== PageStatus.Activating)
+            return
+        var before = day
+        if (!dayChosenByUser)
+            chooseDay()
+        if (day === before && dirty)
+            reload()
+    }
 
     // Nach dem Aufbau der Blöcke scrollen (Qt 5.6 kennt kein Qt.callLater).
     Timer {
@@ -88,7 +106,10 @@ Page {
                     model: scheduleModel.days
                     MenuItem {
                         text: modelData.label
-                        onClicked: page.day = modelData.index
+                        onClicked: {
+                            page.dayChosenByUser = true
+                            page.day = modelData.index
+                        }
                     }
                 }
             }
