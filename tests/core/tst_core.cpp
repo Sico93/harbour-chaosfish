@@ -2,9 +2,11 @@
 #include "recordingstatus.h"
 #include "schedulemodel.h"
 #include "scheduleparser.h"
+#include "voctowebparser.h"
 
 #include <QElapsedTimer>
 #include <QFile>
+#include <QSignalSpy>
 #include <QtTest>
 
 using namespace RecordingStatus;
@@ -65,7 +67,7 @@ private slots:
         QCOMPARE(s.acronym, QStringLiteral("40c3"));
         QCOMPARE(s.timeZone, QStringLiteral("Europe/Berlin"));
         QCOMPARE(s.rooms.size(), 4);   // Raum ohne guid ignoriert
-        QCOMPARE(s.sessions.size(), 9);   // Event ohne guid ignoriert
+        QCOMPARE(s.sessions.size(), 10);  // Event ohne guid ignoriert
         const Room *hall = s.roomByGuid(QStringLiteral("r-hall"));
         QVERIFY(hall);
         QCOMPARE(hall->streamId, QStringLiteral("s1"));
@@ -77,6 +79,28 @@ private slots:
         QVERIFY(s.sessions.at(1).doNotRecord);
         QVERIFY(s.sessions.at(5).selfOrganized);
         QVERIFY(s.sessions.at(5).roomGuid.isEmpty());
+
+        QCOMPARE(s.tracks.size(), 3);
+        QCOMPARE(s.trackBySlug(QStringLiteral("hardware"))->color, QStringLiteral("#c892d6"));
+        QVERIFY(s.trackBySlug(QStringLiteral("ohne-farbe"))->color.isEmpty());
+        QCOMPARE(s.days.size(), 2);
+        // Congress-Tag 1 läuft bis 06:00 am Folgetag
+        QCOMPARE(s.dayIndexFor(ScheduleParser::parseIsoUtc(QStringLiteral("2026-12-28T05:59:00+01:00"))), 1);
+        QCOMPARE(s.dayIndexFor(ScheduleParser::parseIsoUtc(QStringLiteral("2026-12-28T06:00:00+01:00"))), 2);
+        QCOMPARE(s.dayIndexFor(ScheduleParser::parseIsoUtc(QStringLiteral("2026-12-31T12:00:00+01:00"))), 0);
+    }
+
+    void voctowebParser()
+    {
+        QFile f(QStringLiteral(FIXTURE_DIR "/voctoweb-minimal.json"));
+        QVERIFY(f.open(QIODevice::ReadOnly));
+        QHash<QString, QString> links;
+        QString err;
+        QVERIFY(VoctowebParser::parseConference(f.readAll(), &links, &err));
+        QCOMPARE(links.size(), 2);
+        QCOMPARE(links.value("e-hall"), QStringLiteral("https://media.ccc.de/v/40c3-1-hauptsaal"));
+        QCOMPARE(links.value("e-dnr"), QStringLiteral("https://media.ccc.de/v/40c3-2-ohne-frontend-link"));
+        QVERIFY(!VoctowebParser::parseConference("{\"conferences\": []}", &links, &err));
     }
 
     void parserRejectsOtherFormats()
@@ -108,6 +132,9 @@ private slots:
         QVERIFY(visibleIn(All, Yes) && visibleIn(All, No) && visibleIn(All, Unknown));
         QCOMPARE(modeFromString("on_event"), OnEvent);
         QCOMPARE(modeFromString("quatsch", Remote), Remote);
+        // Option: Unklare nur im Modus Remote ausblenden
+        QVERIFY(!visibleIn(Remote, Unknown, true) && visibleIn(Remote, Yes, true));
+        QVERIFY(visibleIn(OnEvent, Unknown, true) && visibleIn(All, Unknown, true));
     }
 
     // Akzeptanzkriterium 11.2.1
@@ -115,13 +142,19 @@ private slots:
     {
         ScheduleModel m;
         m.setSchedule(load());
-        QCOMPARE(m.totalCount(), 8); // DELETED ausgeblendet
-        QCOMPARE(m.rowCount(), 8);
+        QCOMPARE(m.totalCount(), 9); // DELETED ausgeblendet
+        QCOMPARE(m.rowCount(), 9);
 
         m.setMode(QStringLiteral("remote"));
         for (int i = 0; i < m.rowCount(); ++i)
             QVERIFY(m.statusAt(i) != No);
-        QCOMPARE(m.rowCount(), 4); // hall, canceled, nofeat, unknownroom
+        QCOMPARE(m.rowCount(), 5); // hall, canceled, nofeat, unknownroom, day2
+
+        m.setHideUnknown(true);
+        for (int i = 0; i < m.rowCount(); ++i)
+            QCOMPARE(m.statusAt(i), Yes);
+        QCOMPARE(m.rowCount(), 3); // hall, canceled, day2
+        m.setHideUnknown(false);
 
         m.setMode(QStringLiteral("on_event"));
         for (int i = 0; i < m.rowCount(); ++i)
@@ -138,19 +171,131 @@ private slots:
         QCOMPARE(m.data(first, ScheduleModel::GuidRole).toString(), QStringLiteral("e-hall"));
         QCOMPARE(m.data(first, ScheduleModel::StartTimeRole).toString(), QStringLiteral("11:00"));
         const QModelIndex last = m.index(m.rowCount() - 1);
-        QCOMPARE(m.data(last, ScheduleModel::GuidRole).toString(), QStringLiteral("e-nofeat"));
-        QCOMPARE(m.data(last, ScheduleModel::StartTimeRole).toString(), QStringLiteral("00:30"));
-        QCOMPARE(m.data(last, ScheduleModel::RoomRole).toString(), QStringLiteral("Assembly X"));
+        QCOMPARE(m.data(last, ScheduleModel::GuidRole).toString(), QStringLiteral("e-day2"));
+        QCOMPARE(m.data(last, ScheduleModel::TrackRole).toString(), QStringLiteral("Hardware"));
+        QCOMPARE(m.data(last, ScheduleModel::TrackColorRole).toString(), QStringLiteral("#c892d6"));
+        QCOMPARE(m.data(last, ScheduleModel::DayIndexRole).toInt(), 2);
+        const QModelIndex nofeat = m.index(m.rowCount() - 2);
+        QCOMPARE(m.data(nofeat, ScheduleModel::GuidRole).toString(), QStringLiteral("e-nofeat"));
+        QCOMPARE(m.data(nofeat, ScheduleModel::StartTimeRole).toString(), QStringLiteral("00:30"));
+        QCOMPARE(m.data(nofeat, ScheduleModel::RoomRole).toString(), QStringLiteral("Assembly X"));
+        QCOMPARE(m.data(nofeat, ScheduleModel::DayIndexRole).toInt(), 1); // nach Mitternacht: noch Tag 1
+        QVERIFY(m.data(nofeat, ScheduleModel::TrackColorRole).toString().isEmpty()); // ohne Track
     }
 
-    void recordedGuidsOverrideStatus()
+    void trackWithoutColorGetsFallback()
+    {
+        ScheduleModel m;
+        m.setSchedule(load());
+        for (int i = 0; i < m.rowCount(); ++i) {
+            if (m.data(m.index(i), ScheduleModel::GuidRole).toString() == QLatin1String("e-ws")) {
+                QCOMPARE(m.data(m.index(i), ScheduleModel::TrackRole).toString(), QStringLiteral("Ohne Farbe"));
+                QVERIFY(m.data(m.index(i), ScheduleModel::TrackColorRole).toString().startsWith('#'));
+                return;
+            }
+        }
+        QFAIL("e-ws fehlt");
+    }
+
+    void recordingsOverrideStatusAndLink()
     {
         ScheduleModel m;
         m.setSchedule(load());
         m.setMode(QStringLiteral("remote"));
         const int before = m.rowCount();
-        m.setRecordedGuids(QSet<QString>() << QStringLiteral("e-dnr"));
+        QHash<QString, QString> links;
+        links.insert(QStringLiteral("e-dnr"), QStringLiteral("https://media.ccc.de/v/x"));
+        m.setRecordings(links);
         QCOMPARE(m.rowCount(), before + 1);
+        QCOMPARE(m.data(m.index(0), ScheduleModel::GuidRole).toString(), QStringLiteral("e-hall"));
+        QCOMPARE(m.data(m.index(1), ScheduleModel::MediaUrlRole).toString(), QStringLiteral("https://media.ccc.de/v/x"));
+        QVERIFY(m.data(m.index(0), ScheduleModel::MediaUrlRole).toString().isEmpty());
+    }
+
+    void dayFilterAndSearch()
+    {
+        ScheduleModel m;
+        m.setSchedule(load());
+        QCOMPARE(m.days().size(), 2);
+        m.setDayIndex(2);
+        QCOMPARE(m.rowCount(), 1);
+        m.setDayIndex(1);
+        QCOMPARE(m.rowCount(), 8);
+        m.setDayIndex(0);
+        m.setSearchText(QStringLiteral("  LÖTEN "));  // Untertitel, Groß-/Kleinschreibung egal
+        QCOMPARE(m.rowCount(), 1);
+        m.setSearchText(QStringLiteral("ada"));       // Person
+        QCOMPARE(m.rowCount(), 1);
+        m.setSearchText(QStringLiteral("assembly x")); // Raum
+        QCOMPARE(m.rowCount(), 1);
+        m.setSearchText(QStringLiteral("hardware"));   // Track
+        QCOMPARE(m.rowCount(), 1);
+        m.setSearchText(QString());
+        QCOMPARE(m.rowCount(), 9);
+    }
+
+    void rowForTime()
+    {
+        ScheduleModel m;
+        QCOMPARE(m.rowForTime(0), -1);
+        m.setSchedule(load());
+        QCOMPARE(m.rowForTime(0), 0);
+        // 27.12. 12:30 Ortszeit: hall/dnr (bis 11:30/12:00) vorbei, ws (12:00-13:00) läuft
+        const int row = m.rowForTime(ScheduleParser::parseIsoUtc(QStringLiteral("2026-12-27T12:30:00+01:00")));
+        QCOMPARE(m.data(m.index(row), ScheduleModel::StartTimeRole).toString(), QStringLiteral("12:00"));
+        QCOMPARE(m.rowForTime(ScheduleParser::parseIsoUtc(QStringLiteral("2027-01-01T00:00:00Z"))), m.rowCount() - 1);
+    }
+
+    void markingAndWatchlist()
+    {
+        const Schedule s = load();
+        ScheduleModel schedule;
+        ScheduleModel watchlist(true);
+        schedule.setSchedule(s);
+        watchlist.setSchedule(s);
+        watchlist.setMode(QStringLiteral("remote")); // Watchlist ignoriert Modus und Tag (ADR-003)
+        watchlist.setDayIndex(2);
+        QCOMPARE(watchlist.rowCount(), 0);
+
+        QSignalSpy changed(&schedule, &QAbstractItemModel::dataChanged);
+        QSignalSpy reset(&schedule, &QAbstractItemModel::modelReset);
+        schedule.setMarked(QStringLiteral("e-sos"), true);
+        watchlist.setMarked(QStringLiteral("e-sos"), true);
+        watchlist.setMarked(QStringLiteral("e-hall"), true);
+        QCOMPARE(changed.count(), 1); // Fahrplan: nur die Zeile, kein Reset (Liste springt nicht)
+        QCOMPARE(reset.count(), 0);
+        QCOMPARE(watchlist.rowCount(), 2);
+        QCOMPARE(watchlist.data(watchlist.index(0), ScheduleModel::GuidRole).toString(), QStringLiteral("e-hall"));
+        QVERIFY(watchlist.data(watchlist.index(0), ScheduleModel::MarkedRole).toBool());
+
+        watchlist.setMarked(QStringLiteral("e-hall"), false);
+        QCOMPARE(watchlist.rowCount(), 1);
+    }
+
+    void positionHelpers()
+    {
+        ScheduleModel m;
+        m.setSchedule(load());
+        const int row = m.rowForGuid(QStringLiteral("e-sos"));
+        QVERIFY(row > 0);
+        QCOMPARE(m.guidAt(row), QStringLiteral("e-sos"));
+        QCOMPARE(m.rowForGuid(QStringLiteral("gibt-es-nicht")), -1);
+        QVERIFY(m.guidAt(-1).isEmpty());
+        QVERIFY(m.sessionByGuid(QStringLiteral("e-sos")));
+    }
+
+    void recordingsWithoutRowChangeDoNotReset()
+    {
+        ScheduleModel m;
+        m.setSchedule(load()); // Modus Alle: Aufzeichnungen ändern keine Zeilen
+        QSignalSpy reset(&m, &QAbstractItemModel::modelReset);
+        QSignalSpy changed(&m, &QAbstractItemModel::dataChanged);
+        QHash<QString, QString> links;
+        links.insert(QStringLiteral("e-sos"), QStringLiteral("https://media.ccc.de/v/y"));
+        m.setRecordings(links);
+        QCOMPARE(reset.count(), 0);
+        QCOMPARE(changed.count(), 1);
+        QCOMPARE(m.data(m.index(m.rowForGuid("e-sos")), ScheduleModel::RecordingStatusRole).toString(), QStringLiteral("YES"));
     }
     // Optional: echte Daten, z. B.
     // CHAOSFISH_REAL_SCHEDULE=<entpackte schedule.v2.json> ./tst_core

@@ -1,13 +1,18 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "bookmarkstore.h"
+#include "recordingrepository.h"
 #include "schedulemodel.h"
 #include "schedulerepository.h"
 
 #include <sailfishapp.h>
 
+#include <QDebug>
+#include <QDir>
 #include <QFile>
 #include <QGuiApplication>
 #include <QJsonArray>
 #include <QJsonDocument>
+#include <QNetworkAccessManager>
 #include <QQmlContext>
 #include <QQuickView>
 #include <QScopedPointer>
@@ -28,26 +33,72 @@ int main(int argc, char *argv[])
     if (conf.open(QIODevice::ReadOnly))
         conference = QJsonDocument::fromJson(conf.readAll()).array().first().toObject();
 
-    ScheduleModel model;
+    const QString dataDir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+    const QString cacheDir = dataDir + QLatin1Char('/') + conference.value(QStringLiteral("id")).toString();
+    QDir().mkpath(cacheDir);
+
+    ScheduleModel scheduleModel;
+    ScheduleModel watchlistModel(true);
+
     // Sailjail gibt nur ~/.config/<Org>/<App>/ frei, nicht die Standarddatei daneben.
     // Zwischenlösung bis zur setting-Tabelle in SQLite (Abschnitt 10 im Entwurf).
     QSettings settings(QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation)
                            + QStringLiteral("/settings.ini"),
                        QSettings::IniFormat);
-    model.setMode(settings.value(QStringLiteral("schedule_mode"), QStringLiteral("all")).toString());
-    QObject::connect(&model, &ScheduleModel::modeChanged, [&settings, &model]() {
-        settings.setValue(QStringLiteral("schedule_mode"), model.mode());
+    scheduleModel.setMode(settings.value(QStringLiteral("schedule_mode"), QStringLiteral("all")).toString());
+    scheduleModel.setHideUnknown(settings.value(QStringLiteral("hide_unknown_remote"), false).toBool());
+    QObject::connect(&scheduleModel, &ScheduleModel::modeChanged, [&settings, &scheduleModel]() {
+        settings.setValue(QStringLiteral("schedule_mode"), scheduleModel.mode());
+    });
+    QObject::connect(&scheduleModel, &ScheduleModel::hideUnknownChanged, [&settings, &scheduleModel]() {
+        settings.setValue(QStringLiteral("hide_unknown_remote"), scheduleModel.hideUnknown());
     });
 
-    ScheduleRepository repository(&model, conference);
+    BookmarkStore bookmarks;
+    if (!bookmarks.open(dataDir + QStringLiteral("/chaosfish.sqlite")))
+        qWarning() << "Datenbank nicht verfügbar:" << bookmarks.lastError();
+    scheduleModel.setMarkedGuids(bookmarks.all());
+    watchlistModel.setMarkedGuids(bookmarks.all());
+    QObject::connect(&bookmarks, &BookmarkStore::markedChanged, &scheduleModel, &ScheduleModel::setMarked);
+    QObject::connect(&bookmarks, &BookmarkStore::markedChanged, &watchlistModel, &ScheduleModel::setMarked);
+    // Beim Markieren den aktuellen Stand festhalten: Vergleichsbasis für spätere Änderungsmeldungen (ADR-008).
+    // Absichtlich nicht bei jedem Abruf aktualisieren, sonst gingen Änderungen unbemerkt verloren.
+    QObject::connect(&bookmarks, &BookmarkStore::markedChanged, [&bookmarks, &scheduleModel](const QString &guid, bool marked) {
+        if (!marked)
+            return;
+        const Session *s = scheduleModel.sessionByGuid(guid);
+        if (!s)
+            return;
+        BookmarkStore::Seen seen;
+        seen.title = s->title;
+        seen.roomGuid = s->roomGuid;
+        seen.startUtc = s->startUtc;
+        seen.state = s->state;
+        bookmarks.updateSeen(guid, seen);
+    });
+
+    QNetworkAccessManager nam;
+    ScheduleRepository scheduleRepository(&nam, cacheDir, conference);
+    RecordingRepository recordingRepository(&nam, cacheDir, conference);
+    QObject::connect(&scheduleRepository, &ScheduleRepository::scheduleReady, &scheduleModel, &ScheduleModel::setSchedule);
+    QObject::connect(&scheduleRepository, &ScheduleRepository::scheduleReady, &watchlistModel, &ScheduleModel::setSchedule);
+    QObject::connect(&recordingRepository, &RecordingRepository::recordingsReady, &scheduleModel, &ScheduleModel::setRecordings);
+    QObject::connect(&recordingRepository, &RecordingRepository::recordingsReady, &watchlistModel, &ScheduleModel::setRecordings);
+    // Mit dem Fahrplan wird auch der Stand der Aufzeichnungen aktualisiert (ADR-009).
+    QObject::connect(&scheduleRepository, &ScheduleRepository::refreshStarted, &recordingRepository, &RecordingRepository::refresh);
 
     QScopedPointer<QQuickView> view(SailfishApp::createView());
-    view->rootContext()->setContextProperty(QStringLiteral("scheduleModel"), &model);
-    view->rootContext()->setContextProperty(QStringLiteral("scheduleRepository"), &repository);
+    QQmlContext *ctx = view->rootContext();
+    ctx->setContextProperty(QStringLiteral("scheduleModel"), &scheduleModel);
+    ctx->setContextProperty(QStringLiteral("watchlistModel"), &watchlistModel);
+    ctx->setContextProperty(QStringLiteral("scheduleRepository"), &scheduleRepository);
+    ctx->setContextProperty(QStringLiteral("recordingRepository"), &recordingRepository);
+    ctx->setContextProperty(QStringLiteral("bookmarkStore"), &bookmarks);
     view->setSource(SailfishApp::pathToMainQml());
     view->show();
 
-    repository.loadCache();
-    repository.refresh();
+    recordingRepository.loadCache();
+    scheduleRepository.loadCache();
+    scheduleRepository.refresh();
     return app->exec();
 }

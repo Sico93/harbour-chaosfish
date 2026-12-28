@@ -19,6 +19,22 @@ struct Room
     QString linksJson; // rooms[].links als JSON, u. a. c3nav (ADR-011)
 };
 
+struct Track
+{
+    QString slug;
+    QString name;
+    QString color; // "#rrggbb" aus conference.tracks[].colors.dark, leer = keine Angabe
+};
+
+// Ein Congress-Tag laut conference.days, z. B. 06:00 bis 06:00 Ortszeit.
+struct Day
+{
+    int index = 0;  // ab 1
+    QString date;   // "2026-12-27"
+    qint64 startUtc = -1;
+    qint64 endUtc = -1;
+};
+
 struct Session
 {
     QString guid;
@@ -26,7 +42,7 @@ struct Session
     QString title;
     QString subtitle;
     QString type;      // TALK, WORKSHOP, OTHER, ...
-    QString track;
+    QString track;     // Track-Slug (bzw. Name, falls die Quelle nur einen Text liefert)
     QString state;     // CANCELED, DELAYED, DELETED oder leer
     QString roomGuid;  // leer = kein Raum (room: null)
     QString url;
@@ -45,9 +61,14 @@ struct Schedule
     QString version;
     QString timeZone;  // IANA-Name, z. B. "Europe/Berlin"
     QVector<Room> rooms;
+    QVector<Track> tracks;
+    QVector<Day> days;
     QVector<Session> sessions;
 
     const Room *roomByGuid(const QString &guid) const;
+    const Track *trackBySlug(const QString &slug) const;
+    // Index des Congress-Tags, in dem utc liegt; 0 = keiner.
+    int dayIndexFor(qint64 utc) const;
 };
 
 Q_DECLARE_METATYPE(Schedule)

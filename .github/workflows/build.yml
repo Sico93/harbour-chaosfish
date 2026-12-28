@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Qt 5 installieren
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends qtbase5-dev cmake g++ tzdata
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends qtbase5-dev libqt5sql5-sqlite cmake g++ tzdata
       - name: Bauen und testen
         run: |
           cmake -S . -B build -DCHAOSFISH_BUILD_APP=OFF -DBUILD_TESTING=ON -DCMAKE_CXX_FLAGS="-Wall -Wextra"

@@ -7,9 +7,8 @@
 #include <QObject>
 #include <QThread>
 
+class CachedDownload;
 class QNetworkAccessManager;
-class QNetworkReply;
-class ScheduleModel;
 
 // Parst im Worker-Thread, damit die Oberfläche bei ~4 MB JSON nicht hängt (ADR-002).
 class ScheduleParseWorker : public QObject
@@ -21,9 +20,8 @@ signals:
     void parsed(bool ok, const Schedule &schedule, const QString &error, bool fromNetwork);
 };
 
-// Lädt den Fahrplan einer Veranstaltung, speichert ihn als Datei und zeigt beim Start
-// den gespeicherten Stand (offline). Bedingte Abfrage mit ETag/If-Modified-Since (ADR-008).
-// Zwischenlösung bis zur SQLite-Datenbank (Datenmodell Abschnitt 10 im Entwurf).
+// Fahrplan einer Veranstaltung: zeigt beim Start den gespeicherten Stand (offline)
+// und lädt bei refresh() bedingt nach (ADR-002, ADR-008).
 class ScheduleRepository : public QObject
 {
     Q_OBJECT
@@ -31,7 +29,8 @@ class ScheduleRepository : public QObject
     Q_PROPERTY(QString statusText READ statusText NOTIFY statusTextChanged)
 
 public:
-    ScheduleRepository(ScheduleModel *model, const QJsonObject &conference, QObject *parent = nullptr);
+    ScheduleRepository(QNetworkAccessManager *nam, const QString &cacheDir, const QJsonObject &conference,
+                       QObject *parent = nullptr);
     ~ScheduleRepository() override;
 
     bool busy() const { return m_busyCount > 0; }
@@ -43,24 +42,20 @@ public:
 signals:
     void busyChanged();
     void statusTextChanged();
+    void scheduleReady(const Schedule &schedule);
+    void refreshStarted();
     void requestParse(const QByteArray &data, bool fromNetwork);
 
 private:
-    void onReplyFinished(QNetworkReply *reply);
     void onParsed(bool ok, const Schedule &schedule, const QString &error, bool fromNetwork);
     void beginWork();
     void endWork();
     void setStatusText(const QString &text);
-    QString cacheDir() const;
 
-    ScheduleModel *m_model;
-    QJsonObject m_conference;
-    QNetworkAccessManager *m_nam;
+    CachedDownload *m_download;
     QThread m_thread;
     ScheduleParseWorker *m_worker;
-    QByteArray m_pendingData;
-    QByteArray m_pendingEtag;
-    QByteArray m_pendingLastModified;
+    int m_lastCount = 0;
     int m_busyCount = 0; // Cache-Laden und Abruf können sich überlappen
     QString m_statusText;
 };

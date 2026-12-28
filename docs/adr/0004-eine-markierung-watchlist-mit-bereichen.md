@@ -6,6 +6,8 @@ status: angenommen (Markieren, Bereich „Gesehen“); übrige Bereiche vorgesch
 
 **Status:** Angenommen sind das Markieren und der Bereich „Gesehen“, die übrigen Bereiche sind ein Vorschlag.
 
+**Umsetzung (0.1.0-alpha.2):** Markieren und eine Watchlist ohne Bereiche, sortiert nach Beginn. Die Bereiche folgen mit Stufe 0.2.
+
 ## Kontext
 
 Eine markierte Session soll vorher erinnern, währenddessen zum Livestream führen und danach abspielbar sein. Getrennte Listen für Favoriten und Videos müssten ständig miteinander abgeglichen werden.

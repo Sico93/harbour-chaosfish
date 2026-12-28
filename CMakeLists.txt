@@ -11,7 +11,7 @@ set(CMAKE_INCLUDE_CURRENT_DIR ON)
 option(CHAOSFISH_BUILD_APP "Sailfish-App bauen (braucht sailfishapp)" ON)
 option(BUILD_TESTING "Unit-Tests der Kernlogik bauen" OFF)
 
-find_package(Qt5 COMPONENTS Core REQUIRED)
+find_package(Qt5 COMPONENTS Core Sql REQUIRED)
 
 # Kernlogik ohne Oberfläche und ohne Netzwerk: testbar auf jedem Rechner mit Qt 5.
 add_library(chaosfish-core STATIC
@@ -19,9 +19,17 @@ add_library(chaosfish-core STATIC
     src/core/scheduleparser.cpp
     src/core/recordingstatus.cpp
     src/core/schedulemodel.cpp
+    src/core/voctowebparser.cpp
 )
 target_include_directories(chaosfish-core PUBLIC src/core)
 target_link_libraries(chaosfish-core PUBLIC Qt5::Core)
+
+# Speicherung in SQLite (Qt5::Sql ist für Harbour erlaubt), ebenfalls ohne Oberfläche testbar.
+add_library(chaosfish-data STATIC
+    src/data/bookmarkstore.cpp
+)
+target_include_directories(chaosfish-data PUBLIC src/data)
+target_link_libraries(chaosfish-data PUBLIC Qt5::Core Qt5::Sql)
 
 if(CHAOSFISH_BUILD_APP)
     find_package(Qt5 COMPONENTS Gui Network Qml Quick REQUIRED)
@@ -39,6 +47,8 @@ if(CHAOSFISH_BUILD_APP)
 
     add_executable(harbour-chaosfish
         src/app/main.cpp
+        src/app/cacheddownload.cpp
+        src/app/recordingrepository.cpp
         src/app/schedulerepository.cpp
     )
     target_compile_definitions(harbour-chaosfish PRIVATE
@@ -46,7 +56,7 @@ if(CHAOSFISH_BUILD_APP)
         APP_VERSION="${PROJECT_VERSION}")
     target_include_directories(harbour-chaosfish PRIVATE ${SAILFISHAPP_INCLUDE_DIR})
     target_link_libraries(harbour-chaosfish
-        chaosfish-core Qt5::Gui Qt5::Network Qt5::Qml Qt5::Quick PkgConfig::SAILFISH)
+        chaosfish-core chaosfish-data Qt5::Gui Qt5::Network Qt5::Qml Qt5::Quick PkgConfig::SAILFISH)
 
     install(TARGETS harbour-chaosfish RUNTIME DESTINATION bin)
     install(DIRECTORY qml DESTINATION share/harbour-chaosfish)
@@ -65,4 +75,7 @@ if(BUILD_TESTING)
     target_link_libraries(tst_core chaosfish-core Qt5::Test)
     target_compile_definitions(tst_core PRIVATE FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tests/core")
     add_test(NAME tst_core COMMAND tst_core)
+    add_executable(tst_data tests/storage/tst_bookmarkstore.cpp)
+    target_link_libraries(tst_data chaosfish-data Qt5::Test)
+    add_test(NAME tst_data COMMAND tst_data)
 endif()

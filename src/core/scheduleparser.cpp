@@ -142,6 +142,36 @@ bool ScheduleParser::parseV2(const QByteArray &json, Schedule *out, QString *err
         s.rooms.append(room);
     }
 
+    const QJsonArray tracks = conf.value(QLatin1String("tracks")).toArray();
+    for (const QJsonValue &tv : tracks) {
+        const QJsonObject o = tv.toObject();
+        Track track;
+        track.slug = str(o, "slug");
+        track.name = str(o, "name");
+        const QJsonValue colors = o.value(QLatin1String("colors"));
+        if (colors.isObject()) {
+            const QJsonObject c = colors.toObject();
+            // Sailfish ist meist dunkel; "light" als Ersatz.
+            track.color = c.contains(QLatin1String("dark")) ? str(c, "dark") : str(c, "light");
+        } else {
+            track.color = str(o, "color");
+        }
+        if (!track.slug.isEmpty() || !track.name.isEmpty())
+            s.tracks.append(track);
+    }
+
+    const QJsonArray days = conf.value(QLatin1String("days")).toArray();
+    for (const QJsonValue &dv : days) {
+        const QJsonObject o = dv.toObject();
+        Day day;
+        day.index = o.value(QLatin1String("index")).toInt();
+        day.date = str(o, "date");
+        day.startUtc = parseIsoUtc(str(o, "start"));
+        day.endUtc = parseIsoUtc(str(o, "end"));
+        if (day.index > 0 && day.startUtc >= 0 && day.endUtc > day.startUtc)
+            s.days.append(day);
+    }
+
     const QJsonArray events = eventsValue.toArray();
     s.sessions.reserve(events.size());
     for (const QJsonValue &ev : events) {

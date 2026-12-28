@@ -24,11 +24,11 @@ Status compute(const Session &session, const Room *room, bool hasRecording)
     return Unknown;
 }
 
-bool visibleIn(Mode mode, Status status)
+bool visibleIn(Mode mode, Status status, bool hideUnknownInRemote)
 {
     switch (mode) {
     case Remote:
-        return status != No;
+        return status == Yes || (status == Unknown && !hideUnknownInRemote);
     case OnEvent:
         return status != Yes;
     case All:

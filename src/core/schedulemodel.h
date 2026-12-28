@@ -5,15 +5,24 @@
 #include "schedule.h"
 
 #include <QAbstractListModel>
+#include <QHash>
 #include <QSet>
 #include <QTimeZone>
+#include <QVariantList>
 
-// Listenmodell für den Fahrplan, gefiltert nach Modus (ADR-003).
+// Listenmodell für den Fahrplan (ADR-003) bzw. die Watchlist (ADR-004, onlyMarked).
 // Sortiert nach Beginn, dann Raum. Zeiten in der Zeitzone der Veranstaltung (ADR-006).
+// Filter: Modus, Unklare in Remote ausblenden, Congress-Tag, Suchtext.
+// Die Watchlist zeigt alle markierten Sessions unabhängig von Modus und Tag.
 class ScheduleModel : public QAbstractListModel
 {
     Q_OBJECT
     Q_PROPERTY(QString mode READ mode WRITE setMode NOTIFY modeChanged)
+    Q_PROPERTY(bool hideUnknown READ hideUnknown WRITE setHideUnknown NOTIFY hideUnknownChanged)
+    Q_PROPERTY(int dayIndex READ dayIndex WRITE setDayIndex NOTIFY dayIndexChanged)
+    Q_PROPERTY(QString searchText READ searchText WRITE setSearchText NOTIFY searchTextChanged)
+    Q_PROPERTY(bool onlyMarked READ onlyMarked CONSTANT)
+    Q_PROPERTY(QVariantList days READ days NOTIFY scheduleChanged)
     Q_PROPERTY(int count READ rowCount NOTIFY countChanged)
     Q_PROPERTY(int totalCount READ totalCount NOTIFY countChanged)
     Q_PROPERTY(QString conferenceTitle READ conferenceTitle NOTIFY scheduleChanged)
@@ -25,20 +34,25 @@ public:
         SubtitleRole,
         TypeRole,
         TrackRole,
+        TrackColorRole,
         RoomRole,
         PersonsRole,
         LanguagesRole,
         DayRole,
+        DayIndexRole,
         StartTimeRole,
         EndTimeRole,
         StartUtcRole,
+        EndUtcRole,
         RecordingStatusRole,
+        MediaUrlRole,
         StateRole,
         UrlRole,
         SelfOrganizedRole,
+        MarkedRole,
     };
 
-    explicit ScheduleModel(QObject *parent = nullptr);
+    explicit ScheduleModel(bool onlyMarked = false, QObject *parent = nullptr);
 
     int rowCount(const QModelIndex &parent = QModelIndex()) const override;
     QVariant data(const QModelIndex &index, int role) const override;
@@ -46,32 +60,70 @@ public:
 
     void setSchedule(const Schedule &schedule);
     const Schedule &schedule() const { return m_schedule; }
+    const Session *sessionByGuid(const QString &guid) const;
 
-    // guids, zu denen media.ccc.de eine Aufzeichnung liefert (Regel 1 in ADR-003).
-    void setRecordedGuids(const QSet<QString> &guids);
+    // guid -> Seite auf media.ccc.de; eine vorhandene Aufzeichnung ist Regel 1 in ADR-003.
+    void setRecordings(const QHash<QString, QString> &links);
+    void setMarkedGuids(const QSet<QString> &guids);
+    void setMarked(const QString &guid, bool marked);
 
     QString mode() const;
     void setMode(const QString &mode);
-    RecordingStatus::Mode modeEnum() const { return m_mode; }
+    bool hideUnknown() const { return m_hideUnknown; }
+    void setHideUnknown(bool hide);
+    int dayIndex() const { return m_dayIndex; }
+    void setDayIndex(int index);
+    QString searchText() const { return m_searchText; }
+    void setSearchText(const QString &text);
+    bool onlyMarked() const { return m_onlyMarked; }
 
+    QVariantList days() const; // [{index, label}], ohne "Alle"
     int totalCount() const { return m_schedule.sessions.size(); }
     QString conferenceTitle() const { return m_schedule.title; }
+
+    // Erste sichtbare Zeile, die zum Zeitpunkt utc noch nicht vorbei ist; -1 = keine Zeilen.
+    Q_INVOKABLE int rowForTime(qint64 utc) const;
+    // Zeile einer Session bzw. -1; für das Halten der Scrollposition über einen Reset.
+    Q_INVOKABLE int rowForGuid(const QString &guid) const;
+    Q_INVOKABLE QString guidAt(int row) const;
+    // Congress-Tag zum Zeitpunkt utc; 0 = außerhalb der Veranstaltung.
+    Q_INVOKABLE int dayIndexForTime(qint64 utc) const { return m_schedule.dayIndexFor(utc); }
 
     RecordingStatus::Status statusAt(int row) const;
 
 signals:
     void modeChanged();
+    void hideUnknownChanged();
+    void dayIndexChanged();
+    void searchTextChanged();
     void countChanged();
     void scheduleChanged();
 
 private:
-    void rebuild();
+    void prepare();      // nach neuem Fahrplan: Hilfswerte und Sortierung
+    void computeStatus();
+    void filter();       // m_visible neu berechnen
+    void refilter();     // filter() mit Model-Reset und countChanged
+    QString dayLabel(int sessionIndex) const;
 
+    bool m_onlyMarked;
     Schedule m_schedule;
     QTimeZone m_zone;
-    QSet<QString> m_recorded;
+    QHash<QString, QString> m_recordings;
+    QSet<QString> m_marked;
     RecordingStatus::Mode m_mode = RecordingStatus::All;
+    bool m_hideUnknown = false;
+    int m_dayIndex = 0;
+    QString m_searchText;
+
+    // pro Session-Index
+    QVector<RecordingStatus::Status> m_status;
+    QVector<QString> m_roomName;
+    QVector<QString> m_trackName;
+    QVector<QString> m_trackColor;
+    QVector<int> m_sessionDay;
+    QVector<QString> m_searchBlob; // klein geschrieben: Titel, Untertitel, Personen, Raum, Track
+
     QVector<int> m_sorted;  // Indizes in m_schedule.sessions, sortiert
-    QVector<int> m_visible; // Teilmenge von m_sorted nach Modusfilter
-    QVector<RecordingStatus::Status> m_status; // pro Session-Index
+    QVector<int> m_visible; // Teilmenge von m_sorted nach Filtern
 };

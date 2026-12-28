@@ -25,6 +25,10 @@ Für beendete markierte Sessions fragt die App `https://api.media.ccc.de/public/
 
 Die guid-Verknüpfung ist bestätigt. 179 der 180 Aufzeichnungen des 39C3 auf media.ccc.de tragen eine guid aus dem 39C3-Fahrplan. Bei einer Stichprobe von 20 Sessions aus aufgezeichneten Sälen fanden 19 ihre Aufzeichnung; der 20. ist (noch) nicht veröffentlicht und liefert `404`. Vom 40C3 waren am ersten Tag abends schon 40 Aufzeichnungen veröffentlicht.
 
+## Umsetzung (0.1.0-alpha.2)
+
+Als ersten Schritt liest die App `GET /public/conferences/<acronym>` (eine Abfrage für die ganze Veranstaltung, rund 150 KB, bedingt mit ETag) statt einer Abfrage pro Session. Jede Session, deren guid dort vorkommt, ist `YES` (Regel 1) und verlinkt über `frontend_link` auf ihre Seite bei media.ccc.de. Abgespielt wird vorerst im Browser; der eigene Player folgt mit Stufe 0.2.
+
 ## Folgen
 
 Den Stand zeigt ein Zähler am Bereich „Bereit zum Ansehen“ statt einer Meldung. Player und Fortschritt arbeiten nur mit der `guid` und wissen nichts vom Fahrplan.

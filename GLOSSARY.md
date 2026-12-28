@@ -12,6 +12,14 @@ _Avoid_: Konferenz, Event, Congress (als Oberbegriff)
 Ein einzelner Eintrag im Fahrplan mit eigener guid, gleich welcher Art: Vortrag, Workshop, Self-Organized Session (SoS), Konzert.
 _Avoid_: Talk, Event, Eintrag, Lecture, Vortrag
 
+**Track**:
+Die thematische Rubrik einer Session, zum Beispiel „Hardware“; hat eine eigene Farbe.
+_Avoid_: Kategorie, Thema
+
+**Congress-Tag**:
+Ein Veranstaltungstag laut Fahrplan, meist von 06:00 bis 06:00 Uhr; Sessions nach Mitternacht gehören zum Vortag.
+_Avoid_: Kalendertag, Datum
+
 **Raum**:
 Der Ort, an dem eine Session stattfindet; kann fehlen.
 _Avoid_: Saal, Location, Room

@@ -1,14 +1,89 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import QtQuick 2.0
 import Sailfish.Silica 1.0
-import "RecordingText.js" as RecordingText
 
 Page {
     id: page
     allowedOrientations: Orientation.All
 
+    property bool positioned: false
+    property bool pendingNow: false   // nächste Positionierung: aktuelle Uhrzeit
+    property string anchorGuid: ""    // sonst: diese Session wieder oben zeigen
+    property bool skipAnchor: false   // Suche: Treffer von oben zeigen statt Position halten
+
+    function nowUtc() {
+        return Math.floor(Date.now() / 1000)
+    }
+
+    // Zum aktuellen Congress-Tag und zur aktuellen Uhrzeit springen.
+    function goToNow() {
+        pendingNow = true
+        var day = scheduleModel.dayIndexForTime(nowUtc())
+        if (day > 0)
+            scheduleModel.dayIndex = day
+        positionTimer.restart()
+    }
+
+    // Oberste sichtbare Session, ohne den Listenkopf.
+    function topGuid() {
+        var y = Math.max(list.contentY, list.originY + (list.headerItem ? list.headerItem.height : 0))
+        var row = list.indexAt(list.width / 2, y + 1)
+        return row >= 0 ? scheduleModel.guidAt(row) : ""
+    }
+
     function modeIndex(mode) {
         return mode === "remote" ? 1 : (mode === "on_event" ? 2 : 0)
+    }
+
+    function dayComboIndex() {
+        var days = scheduleModel.days
+        for (var i = 0; i < days.length; ++i) {
+            if (days[i].index === scheduleModel.dayIndex)
+                return i + 1
+        }
+        return 0
+    }
+
+    // Nach einem Model-Reset erst im nächsten Durchlauf positionieren (Qt 5.6 kennt kein Qt.callLater).
+    Timer {
+        id: positionTimer
+        interval: 0
+        onTriggered: {
+            var row = -1
+            if (page.pendingNow)
+                row = scheduleModel.rowForTime(page.nowUtc())
+            else if (page.anchorGuid !== "")
+                row = scheduleModel.rowForGuid(page.anchorGuid)
+            page.pendingNow = false
+            page.anchorGuid = ""
+            if (row >= 0)
+                list.positionViewAtIndex(row, ListView.Beginning)
+        }
+    }
+
+    // Ein Model-Reset (Aktualisieren, Filter) setzt die Liste an den Anfang.
+    // Deshalb vorher die oberste Session merken und danach wieder hinscrollen.
+    Connections {
+        target: scheduleModel
+        onModelAboutToBeReset: {
+            if (!page.pendingNow && !page.skipAnchor)
+                page.anchorGuid = page.topGuid()
+            page.skipAnchor = false
+        }
+        onModelReset: positionTimer.restart()
+        onScheduleChanged: {
+            if (!page.positioned && scheduleModel.totalCount > 0) {
+                page.positioned = true
+                page.goToNow()
+            }
+        }
+    }
+
+    Component.onCompleted: {
+        if (scheduleModel.totalCount > 0) {
+            positioned = true
+            goToNow()
+        }
     }
 
     SilicaListView {
@@ -21,6 +96,14 @@ Page {
             MenuItem {
                 text: qsTr("Aktualisieren")
                 onClicked: scheduleRepository.refresh()
+            }
+            MenuItem {
+                text: qsTr("Jetzt")
+                onClicked: page.goToNow()
+            }
+            MenuItem {
+                text: qsTr("Watchlist (%1)").arg(bookmarkStore.count)
+                onClicked: pageStack.push(Qt.resolvedUrl("WatchlistPage.qml"))
             }
         }
 
@@ -36,7 +119,7 @@ Page {
                 label: qsTr("Modus")
                 description: currentIndex === 1 ? qsTr("Aufgezeichnete Sessions, Meldung zum Start")
                            : currentIndex === 2 ? qsTr("Nicht aufgezeichnete Sessions, Raum in der Meldung")
-                           : qsTr("Alle Einträge")
+                           : qsTr("Alle Sessions")
                 currentIndex: page.modeIndex(scheduleModel.mode)
                 menu: ContextMenu {
                     MenuItem { text: qsTr("Alle"); onClicked: scheduleModel.mode = "all" }
@@ -44,59 +127,71 @@ Page {
                     MenuItem { text: qsTr("On Event"); onClicked: scheduleModel.mode = "on_event" }
                 }
             }
+
+            TextSwitch {
+                visible: scheduleModel.mode === "remote"
+                text: qsTr("Unklare Aufzeichnungen ausblenden")
+                description: qsTr("Zeigt nur Sessions, die sicher oder voraussichtlich aufgezeichnet werden")
+                checked: scheduleModel.hideUnknown
+                onCheckedChanged: {
+                    if (checked !== scheduleModel.hideUnknown)
+                        scheduleModel.hideUnknown = checked
+                }
+            }
+
+            ComboBox {
+                id: dayCombo
+                label: qsTr("Tag")
+                visible: scheduleModel.days.length > 0
+                currentIndex: page.dayComboIndex()
+
+                // Nach einer Auswahl setzt Silica currentIndex selbst und das Binding ist weg;
+                // "Jetzt" und ein neuer Fahrplan ändern den Tag aber auch.
+                Connections {
+                    target: scheduleModel
+                    onDayIndexChanged: dayCombo.currentIndex = page.dayComboIndex()
+                    onScheduleChanged: dayCombo.currentIndex = page.dayComboIndex()
+                }
+                menu: ContextMenu {
+                    MenuItem {
+                        text: qsTr("Alle Tage")
+                        onClicked: scheduleModel.dayIndex = 0
+                    }
+                    Repeater {
+                        model: scheduleModel.days
+                        MenuItem {
+                            text: modelData.label
+                            onClicked: scheduleModel.dayIndex = modelData.index
+                        }
+                    }
+                }
+            }
+
+            SearchField {
+                width: parent.width
+                placeholderText: qsTr("Suche: Titel, Person, Raum, Track")
+                text: scheduleModel.searchText
+                onTextChanged: {
+                    if (text !== scheduleModel.searchText) {
+                        page.skipAnchor = true
+                        scheduleModel.searchText = text
+                    }
+                }
+                EnterKey.iconSource: "image://theme/icon-m-enter-close"
+                EnterKey.onClicked: focus = false
+            }
         }
 
         section.property: "day"
         section.delegate: SectionHeader { text: section }
 
-        delegate: ListItem {
-            id: item
-            contentHeight: column.height + 2 * Theme.paddingSmall
-            onClicked: pageStack.push(Qt.resolvedUrl("SessionPage.qml"), {
-                sessionTitle: model.title,
-                subtitle: model.subtitle,
-                room: model.room,
-                day: model.day,
-                startTime: model.startTime,
-                endTime: model.endTime,
-                persons: model.persons,
-                track: model.track,
-                languages: model.languages,
-                type: model.type,
-                sessionState: model.state,
-                recordingStatus: model.recordingStatus,
-                url: model.url
-            })
-
-            Column {
-                id: column
-                x: Theme.horizontalPageMargin
-                width: parent.width - 2 * Theme.horizontalPageMargin
-                anchors.verticalCenter: parent.verticalCenter
-
-                Label {
-                    width: parent.width
-                    text: model.title
-                    font.strikeout: model.state === "CANCELED"
-                    color: item.highlighted ? Theme.highlightColor : Theme.primaryColor
-                    truncationMode: TruncationMode.Fade
-                }
-                Label {
-                    width: parent.width
-                    text: model.startTime + "–" + model.endTime
-                          + (model.room ? " · " + model.room : "")
-                          + " · " + RecordingText.label(model.recordingStatus)
-                    font.pixelSize: Theme.fontSizeExtraSmall
-                    color: item.highlighted ? Theme.secondaryHighlightColor : Theme.secondaryColor
-                    truncationMode: TruncationMode.Fade
-                }
-            }
-        }
+        delegate: SessionDelegate { }
 
         ViewPlaceholder {
             enabled: list.count === 0 && !scheduleRepository.busy
-            text: qsTr("Kein Fahrplan")
-            hintText: scheduleRepository.statusText || qsTr("Zum Aktualisieren nach unten ziehen")
+            text: scheduleModel.totalCount > 0 ? qsTr("Keine passenden Sessions") : qsTr("Kein Fahrplan")
+            hintText: scheduleModel.totalCount > 0 ? qsTr("Filter oder Suche ändern")
+                                                   : (scheduleRepository.statusText || qsTr("Zum Aktualisieren nach unten ziehen"))
         }
 
         VerticalScrollDecorator { }

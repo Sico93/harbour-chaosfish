@@ -3,10 +3,27 @@
 
 #include <QDateTime>
 #include <QLocale>
+#include <QVariantMap>
 #include <algorithm>
 
-ScheduleModel::ScheduleModel(QObject *parent)
+namespace {
+
+// Ersatzfarben für Tracks ohne Farbangabe, stabil pro Name.
+QString fallbackColor(const QString &key)
+{
+    static const char *palette[] = { "#e6194b", "#3cb44b", "#ffe119", "#4363d8", "#f58231",
+                                     "#911eb4", "#46f0f0", "#f032e6", "#bcf60c", "#fabebe" };
+    uint h = 0;
+    for (const QChar c : key)
+        h = h * 31 + c.unicode();
+    return QString::fromLatin1(palette[h % (sizeof(palette) / sizeof(palette[0]))]);
+}
+
+} // namespace
+
+ScheduleModel::ScheduleModel(bool onlyMarked, QObject *parent)
     : QAbstractListModel(parent)
+    , m_onlyMarked(onlyMarked)
 {
 }
 
@@ -23,17 +40,22 @@ QHash<int, QByteArray> ScheduleModel::roleNames() const
     r[SubtitleRole] = "subtitle";
     r[TypeRole] = "type";
     r[TrackRole] = "track";
+    r[TrackColorRole] = "trackColor";
     r[RoomRole] = "room";
     r[PersonsRole] = "persons";
     r[LanguagesRole] = "languages";
     r[DayRole] = "day";
+    r[DayIndexRole] = "dayIndex";
     r[StartTimeRole] = "startTime";
     r[EndTimeRole] = "endTime";
     r[StartUtcRole] = "startUtc";
+    r[EndUtcRole] = "endUtc";
     r[RecordingStatusRole] = "recordingStatus";
+    r[MediaUrlRole] = "mediaUrl";
     r[StateRole] = "state";
     r[UrlRole] = "url";
     r[SelfOrganizedRole] = "selfOrganized";
+    r[MarkedRole] = "marked";
     return r;
 }
 
@@ -42,40 +64,61 @@ RecordingStatus::Status ScheduleModel::statusAt(int row) const
     return m_status.at(m_visible.at(row));
 }
 
+QString ScheduleModel::dayLabel(int si) const
+{
+    const Session &s = m_schedule.sessions.at(si);
+    if (s.startUtc < 0)
+        return QString();
+    const QDate date = QDateTime::fromMSecsSinceEpoch(s.startUtc * 1000, m_zone).date();
+    const int day = m_sessionDay.at(si);
+    if (day > 0) {
+        // Congress-Tag statt Kalendertag: Sessions nach Mitternacht gehören zum Vortag.
+        for (const Day &d : m_schedule.days) {
+            if (d.index == day) {
+                const QDate dayDate = QDate::fromString(d.date, Qt::ISODate);
+                return tr("Tag %1 · %2").arg(day).arg(QLocale().toString(dayDate.isValid() ? dayDate : date,
+                                                                         QStringLiteral("dddd, d.M.")));
+            }
+        }
+    }
+    return QLocale().toString(date, QStringLiteral("dddd, d.M."));
+}
+
 QVariant ScheduleModel::data(const QModelIndex &index, int role) const
 {
     if (!index.isValid() || index.row() < 0 || index.row() >= m_visible.size())
         return QVariant();
-    const int ti = m_visible.at(index.row());
-    const Session &t = m_schedule.sessions.at(ti);
+    const int si = m_visible.at(index.row());
+    const Session &s = m_schedule.sessions.at(si);
 
     auto local = [this](qint64 utc) {
         return QDateTime::fromMSecsSinceEpoch(utc * 1000, m_zone);
     };
 
     switch (role) {
-    case GuidRole: return t.guid;
-    case TitleRole: return t.title;
-    case SubtitleRole: return t.subtitle;
-    case TypeRole: return t.type;
-    case TrackRole: return t.track;
-    case RoomRole: {
-        const Room *r = m_schedule.roomByGuid(t.roomGuid);
-        return r ? r->name : QString();
-    }
-    case PersonsRole: return t.persons.join(QStringLiteral(", "));
-    case LanguagesRole: return t.languages.join(QStringLiteral(", "));
-    case DayRole:
-        return t.startUtc < 0 ? QString() : QLocale().toString(local(t.startUtc).date(), QStringLiteral("dddd, d.M."));
+    case GuidRole: return s.guid;
+    case TitleRole: return s.title;
+    case SubtitleRole: return s.subtitle;
+    case TypeRole: return s.type;
+    case TrackRole: return m_trackName.at(si);
+    case TrackColorRole: return m_trackColor.at(si);
+    case RoomRole: return m_roomName.at(si);
+    case PersonsRole: return s.persons.join(QStringLiteral(", "));
+    case LanguagesRole: return s.languages.join(QStringLiteral(", "));
+    case DayRole: return dayLabel(si);
+    case DayIndexRole: return m_sessionDay.at(si);
     case StartTimeRole:
-        return t.startUtc < 0 ? QString() : local(t.startUtc).toString(QStringLiteral("HH:mm"));
+        return s.startUtc < 0 ? QString() : local(s.startUtc).toString(QStringLiteral("HH:mm"));
     case EndTimeRole:
-        return t.endUtc < 0 ? QString() : local(t.endUtc).toString(QStringLiteral("HH:mm"));
-    case StartUtcRole: return t.startUtc;
-    case RecordingStatusRole: return RecordingStatus::statusName(m_status.at(ti));
-    case StateRole: return t.state;
-    case UrlRole: return t.url;
-    case SelfOrganizedRole: return t.selfOrganized;
+        return s.endUtc < 0 ? QString() : local(s.endUtc).toString(QStringLiteral("HH:mm"));
+    case StartUtcRole: return s.startUtc;
+    case EndUtcRole: return s.endUtc;
+    case RecordingStatusRole: return RecordingStatus::statusName(m_status.at(si));
+    case MediaUrlRole: return m_recordings.value(s.guid);
+    case StateRole: return s.state;
+    case UrlRole: return s.url;
+    case SelfOrganizedRole: return s.selfOrganized;
+    case MarkedRole: return m_marked.contains(s.guid);
     }
     return QVariant();
 }
@@ -86,38 +129,149 @@ void ScheduleModel::setSchedule(const Schedule &schedule)
     m_schedule = schedule;
     // DELETED wird ausgeblendet (ADR-008), CANCELED bleibt sichtbar.
     m_schedule.sessions.erase(std::remove_if(m_schedule.sessions.begin(), m_schedule.sessions.end(),
-                                          [](const Session &t) { return t.state == QLatin1String("DELETED"); }),
-                           m_schedule.sessions.end());
+                                             [](const Session &s) { return s.state == QLatin1String("DELETED"); }),
+                              m_schedule.sessions.end());
     m_zone = QTimeZone(m_schedule.timeZone.toUtf8());
     if (!m_zone.isValid())
         m_zone = QTimeZone::systemTimeZone();
-
-    m_sorted.resize(m_schedule.sessions.size());
-    for (int i = 0; i < m_sorted.size(); ++i)
-        m_sorted[i] = i;
-    const QVector<Session> &sessions = m_schedule.sessions;
-    std::stable_sort(m_sorted.begin(), m_sorted.end(), [&sessions, this](int a, int b) {
-        const Session &ta = sessions.at(a);
-        const Session &tb = sessions.at(b);
-        if (ta.startUtc != tb.startUtc)
-            return ta.startUtc < tb.startUtc;
-        const Room *ra = m_schedule.roomByGuid(ta.roomGuid);
-        const Room *rb = m_schedule.roomByGuid(tb.roomGuid);
-        return (ra ? ra->name : QString()) < (rb ? rb->name : QString());
-    });
-    rebuild();
+    bool dayExists = false;
+    for (const Day &d : m_schedule.days)
+        dayExists = dayExists || d.index == m_dayIndex;
+    const bool dayReset = m_dayIndex != 0 && !dayExists;
+    if (dayReset)
+        m_dayIndex = 0;
+    prepare();
+    computeStatus();
+    filter();
     endResetModel();
     emit scheduleChanged();
     emit countChanged();
+    if (dayReset)
+        emit dayIndexChanged();
 }
 
-void ScheduleModel::setRecordedGuids(const QSet<QString> &guids)
+void ScheduleModel::prepare()
+{
+    const QVector<Session> &sessions = m_schedule.sessions;
+    const int n = sessions.size();
+    m_roomName.resize(n);
+    m_trackName.resize(n);
+    m_trackColor.resize(n);
+    m_sessionDay.resize(n);
+    m_searchBlob.resize(n);
+    for (int i = 0; i < n; ++i) {
+        const Session &s = sessions.at(i);
+        const Room *room = m_schedule.roomByGuid(s.roomGuid);
+        m_roomName[i] = room ? room->name : QString();
+        const Track *track = m_schedule.trackBySlug(s.track);
+        m_trackName[i] = track && !track->name.isEmpty() ? track->name : s.track;
+        if (s.track.isEmpty())
+            m_trackColor[i] = QString();
+        else if (track && !track->color.isEmpty())
+            m_trackColor[i] = track->color;
+        else
+            m_trackColor[i] = fallbackColor(m_trackName.at(i));
+        m_sessionDay[i] = m_schedule.dayIndexFor(s.startUtc);
+        m_searchBlob[i] = (s.title + QLatin1Char('\n') + s.subtitle + QLatin1Char('\n')
+                           + s.persons.join(QStringLiteral(", ")) + QLatin1Char('\n') + m_roomName.at(i)
+                           + QLatin1Char('\n') + m_trackName.at(i)).toLower();
+    }
+
+    m_sorted.resize(n);
+    for (int i = 0; i < n; ++i)
+        m_sorted[i] = i;
+    std::stable_sort(m_sorted.begin(), m_sorted.end(), [&sessions, this](int a, int b) {
+        const Session &sa = sessions.at(a);
+        const Session &sb = sessions.at(b);
+        if (sa.startUtc != sb.startUtc)
+            return sa.startUtc < sb.startUtc;
+        return m_roomName.at(a) < m_roomName.at(b);
+    });
+}
+
+void ScheduleModel::computeStatus()
+{
+    const QVector<Session> &sessions = m_schedule.sessions;
+    m_status.resize(sessions.size());
+    for (int i = 0; i < sessions.size(); ++i) {
+        const Session &s = sessions.at(i);
+        m_status[i] = RecordingStatus::compute(s, m_schedule.roomByGuid(s.roomGuid), m_recordings.contains(s.guid));
+    }
+}
+
+void ScheduleModel::filter()
+{
+    const QString needle = m_searchText.trimmed().toLower();
+    m_visible.clear();
+    m_visible.reserve(m_sorted.size());
+    for (int i : m_sorted) {
+        if (m_onlyMarked) {
+            if (!m_marked.contains(m_schedule.sessions.at(i).guid))
+                continue;
+        } else {
+            if (!RecordingStatus::visibleIn(m_mode, m_status.at(i), m_hideUnknown))
+                continue;
+            if (m_dayIndex > 0 && m_sessionDay.at(i) != m_dayIndex)
+                continue;
+        }
+        if (!needle.isEmpty() && !m_searchBlob.at(i).contains(needle))
+            continue;
+        m_visible.append(i);
+    }
+}
+
+void ScheduleModel::refilter()
 {
     beginResetModel();
-    m_recorded = guids;
-    rebuild();
+    filter();
     endResetModel();
     emit countChanged();
+}
+
+void ScheduleModel::setRecordings(const QHash<QString, QString> &links)
+{
+    const QVector<int> before = m_visible;
+    m_recordings = links;
+    computeStatus();
+    filter();
+    if (m_visible == before) {
+        // Gleiche Zeilen: nur Status und Link aktualisieren, die Liste bleibt stehen.
+        if (!m_visible.isEmpty())
+            emit dataChanged(index(0), index(m_visible.size() - 1),
+                             QVector<int>() << RecordingStatusRole << MediaUrlRole);
+        return;
+    }
+    beginResetModel();
+    endResetModel();
+    emit countChanged();
+}
+
+void ScheduleModel::setMarkedGuids(const QSet<QString> &guids)
+{
+    m_marked = guids;
+    refilter();
+}
+
+void ScheduleModel::setMarked(const QString &guid, bool marked)
+{
+    if (marked == m_marked.contains(guid))
+        return;
+    if (marked)
+        m_marked.insert(guid);
+    else
+        m_marked.remove(guid);
+    if (m_onlyMarked) {
+        refilter();
+        return;
+    }
+    // Nur die betroffene Zeile aktualisieren, damit die Liste nicht springt.
+    for (int row = 0; row < m_visible.size(); ++row) {
+        if (m_schedule.sessions.at(m_visible.at(row)).guid == guid) {
+            const QModelIndex idx = index(row);
+            emit dataChanged(idx, idx, QVector<int>() << MarkedRole);
+            break;
+        }
+    }
 }
 
 QString ScheduleModel::mode() const
@@ -130,26 +284,86 @@ void ScheduleModel::setMode(const QString &mode)
     const RecordingStatus::Mode m = RecordingStatus::modeFromString(mode, m_mode);
     if (m == m_mode)
         return;
-    beginResetModel();
     m_mode = m;
-    rebuild();
-    endResetModel();
+    refilter();
     emit modeChanged();
-    emit countChanged();
 }
 
-void ScheduleModel::rebuild()
+void ScheduleModel::setHideUnknown(bool hide)
 {
-    const QVector<Session> &sessions = m_schedule.sessions;
-    m_status.resize(sessions.size());
-    for (int i = 0; i < sessions.size(); ++i) {
-        const Session &t = sessions.at(i);
-        m_status[i] = RecordingStatus::compute(t, m_schedule.roomByGuid(t.roomGuid), m_recorded.contains(t.guid));
+    if (hide == m_hideUnknown)
+        return;
+    m_hideUnknown = hide;
+    refilter();
+    emit hideUnknownChanged();
+}
+
+void ScheduleModel::setDayIndex(int index)
+{
+    if (index == m_dayIndex)
+        return;
+    m_dayIndex = index;
+    refilter();
+    emit dayIndexChanged();
+}
+
+void ScheduleModel::setSearchText(const QString &text)
+{
+    if (text == m_searchText)
+        return;
+    m_searchText = text;
+    refilter();
+    emit searchTextChanged();
+}
+
+QVariantList ScheduleModel::days() const
+{
+    QVariantList out;
+    for (const Day &d : m_schedule.days) {
+        const QDate date = QDate::fromString(d.date, Qt::ISODate);
+        QVariantMap m;
+        m.insert(QStringLiteral("index"), d.index);
+        m.insert(QStringLiteral("label"),
+                 tr("Tag %1 · %2").arg(d.index).arg(QLocale().toString(date, QStringLiteral("ddd d.M."))));
+        out << m;
     }
-    m_visible.clear();
-    m_visible.reserve(m_sorted.size());
-    for (int i : m_sorted) {
-        if (RecordingStatus::visibleIn(m_mode, m_status.at(i)))
-            m_visible.append(i);
+    return out;
+}
+
+int ScheduleModel::rowForTime(qint64 utc) const
+{
+    if (m_visible.isEmpty())
+        return -1;
+    for (int row = 0; row < m_visible.size(); ++row) {
+        const Session &s = m_schedule.sessions.at(m_visible.at(row));
+        const qint64 end = s.endUtc >= 0 ? s.endUtc : s.startUtc;
+        if (end > utc)
+            return row;
     }
+    return m_visible.size() - 1;
+}
+
+int ScheduleModel::rowForGuid(const QString &guid) const
+{
+    for (int row = 0; row < m_visible.size(); ++row) {
+        if (m_schedule.sessions.at(m_visible.at(row)).guid == guid)
+            return row;
+    }
+    return -1;
+}
+
+QString ScheduleModel::guidAt(int row) const
+{
+    if (row < 0 || row >= m_visible.size())
+        return QString();
+    return m_schedule.sessions.at(m_visible.at(row)).guid;
+}
+
+const Session *ScheduleModel::sessionByGuid(const QString &guid) const
+{
+    for (const Session &s : m_schedule.sessions) {
+        if (s.guid == guid)
+            return &s;
+    }
+    return nullptr;
 }

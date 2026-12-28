@@ -51,6 +51,10 @@ Von 67 Räumen haben 25 keine `features`-Angabe. `RECORD_BY_DEFAULT` gilt für a
 
 **Entschieden am 28.12.2026:** Einträge mit `room: null` (SoS und Workshops) gelten als `NO`, denn ohne Raum gibt es weder Stream noch Aufzeichnung. Damit bleiben 227 Einträge (16 %) `UNKNOWN`.
 
+## Ergänzung 28.12.2026: Unklare im Remote-Modus ausblendbar
+
+Auf Wunsch von Nano gibt es im Modus Remote den Schalter „Unklare Aufzeichnungen ausblenden“. Standard ist aus, dann gilt die Tabelle oben. Eingeschaltet zeigt Remote nur `YES`. On Event und Alle bleiben unverändert. Die Einstellung bleibt nach einem Neustart erhalten.
+
 ## Folgen
 
 - `YES` heißt „voraussichtlich“, nicht garantiert. Solange keine Aufzeichnung vorliegt, steht in der Oberfläche deshalb „wird voraussichtlich aufgezeichnet“.

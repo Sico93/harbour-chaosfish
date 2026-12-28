@@ -18,8 +18,9 @@ Sailfish-OS-App: Fahrplan des Chaos Communication Congress, Watchlist, Erinnerun
 ## Aufbau
 
 - `src/core/` — Logik ohne Oberfläche und ohne Netzwerk, nur `Qt5::Core`. Alles, was entscheidet (Status, Filter, Fortschritt, Änderungserkennung), gehört hierher und bekommt Tests in `tests/core/`.
-- `src/app/` — Netzwerk, Speicherung, `main.cpp`. Braucht `sailfishapp`, baut nur im Sailfish SDK.
-- `qml/` — reine Ansicht.
+- `src/data/` — Speicherung in SQLite (`Qt5::Sql`), ebenfalls ohne Oberfläche testbar (`tests/storage/`). Schema-Version über `PRAGMA user_version`, Migrationen in `BookmarkStore::migrate()`.
+- `src/app/` — Netzwerk (`CachedDownload` für bedingte Abrufe mit Cache), Verdrahtung in `main.cpp`. Braucht `sailfishapp`, baut nur im Sailfish SDK.
+- `qml/` — reine Ansicht. `SessionDelegate.qml` ist die gemeinsame Zeile für Fahrplan und Watchlist.
 - `tests/data/` — gzip-komprimierte Live-Schnappschüsse (40C3, 39C3, voctoweb). Rohdateien nicht unkomprimiert einchecken.
 
 ## Bauen und testen

@@ -11,3 +11,25 @@ const Room *Schedule::roomByGuid(const QString &guid) const
     }
     return nullptr;
 }
+
+const Track *Schedule::trackBySlug(const QString &slug) const
+{
+    if (slug.isEmpty())
+        return nullptr;
+    for (const Track &t : tracks) {
+        if (t.slug == slug || t.name == slug)
+            return &t;
+    }
+    return nullptr;
+}
+
+int Schedule::dayIndexFor(qint64 utc) const
+{
+    if (utc < 0)
+        return 0;
+    for (const Day &d : days) {
+        if (utc >= d.startUtc && utc < d.endUtc)
+            return d.index;
+    }
+    return 0;
+}

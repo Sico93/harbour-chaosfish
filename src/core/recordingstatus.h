@@ -20,7 +20,8 @@ enum Mode { All, Remote, OnEvent };
 // nicht in der Raumliste steht, fällt unter Regel 7.
 Status compute(const Session &session, const Room *room, bool hasRecording);
 
-bool visibleIn(Mode mode, Status status);
+// hideUnknownInRemote: Unklare im Modus Remote ausblenden (Option, Nano 28.12.2026).
+bool visibleIn(Mode mode, Status status, bool hideUnknownInRemote = false);
 
 QString statusName(Status status);// "YES" | "NO" | "UNKNOWN"
 QString modeName(Mode mode);       // "all" | "remote" | "on_event"
