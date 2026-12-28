@@ -42,5 +42,5 @@ Die App selbst baut nur im Sailfish SDK, hier über GitHub Actions (`.github/wor
 ## Release
 
 1. `Version:` in `rpm/harbour-chaosfish.spec` setzen und einen Abschnitt `## <tag>` in `CHANGELOG.md` schreiben.
-2. Tag pushen, z. B. `git tag 0.2.0-alpha.1 && git push origin 0.2.0-alpha.1`. Der Tag ohne Zusatz muss `Version:` entsprechen. Der Zusatz landet als `0.2.0~alpha.1` in der RPM-Version, sonst erkennt Harpoon kein Update (ADR-014).
+2. Tag pushen, z. B. `git tag 0.2.0 && git push origin 0.2.0`. Der Tag muss `Version:` entsprechen; jedes Release braucht eine neue Versionsnummer (ADR-014). Tags mit Zusatz (`0.3.0-rc.1`) gehen auch: Der Zusatz landet als `0.3.0~rc.1` in der RPM-Version.
 3. `.github/workflows/release.yml` baut je SFOS-Version (`sfos5.1`, `sfos5.2`) und Architektur und veröffentlicht das GitHub-Release. Tags mit `-` werden Prereleases. Harpoon liest diese Releases.

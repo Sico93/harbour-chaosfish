@@ -17,4 +17,4 @@
 | [011](0011-c3nav-nach-1-0.md) | c3nav erst nach Version 1.0 | angenommen (zurückgestellt) |
 | [012](0012-tonspur-originalsprache.md) | Tonspur einstellbar, Standard Originalsprache | angenommen, Umsetzung vorgeschlagen |
 | [013](0013-downloads-nach-1-0.md) | Downloads erst nach Version 1.0 | angenommen (zurückgestellt) |
-| [014](0014-prerelease-version-mit-tilde.md) | Prerelease-Zusatz in der RPM-Version, mit Tilde | vorgeschlagen |
+| [014](0014-prerelease-version-mit-tilde.md) | Releases nur mit Versionsnummer; Zusatz notfalls mit Tilde | angenommen |
