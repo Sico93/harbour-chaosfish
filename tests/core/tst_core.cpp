@@ -3,6 +3,8 @@
 #include "schedulemodel.h"
 #include "scheduleparser.h"
 #include "voctowebparser.h"
+#include "livestreammodel.h"
+#include "livestreams.h"
 
 #include <QElapsedTimer>
 #include <QFile>
@@ -270,6 +272,107 @@ private slots:
 
         watchlist.setMarked(QStringLiteral("e-hall"), false);
         QCOMPARE(watchlist.rowCount(), 1);
+    }
+
+    static LiveConference loadStreams()
+    {
+        QFile f(QStringLiteral(FIXTURE_DIR "/streams-minimal.json"));
+        if (!f.open(QIODevice::ReadOnly))
+            qFatal("streams-minimal.json fehlt");
+        LiveConference c;
+        bool found = false;
+        QString err;
+        if (!LivestreamParser::parse(f.readAll(), QStringLiteral("40c3"), &c, &found, &err) || !found)
+            qFatal("streams-minimal.json nicht lesbar: %s", qPrintable(err));
+        return c;
+    }
+
+    void livestreamParser()
+    {
+        const LiveConference c = loadStreams();
+        QCOMPARE(c.title, QStringLiteral("40C3: Test"));
+        QVERIFY(c.streaming);
+        QCOMPARE(c.rooms.size(), 3); // Raum ohne slug ignoriert
+        const LiveRoom &hall = c.rooms.at(0);
+        QCOMPARE(hall.name, QStringLiteral("Hall"));
+        QCOMPARE(hall.group, QStringLiteral("Main Halls"));
+        QCOMPARE(hall.videoUrl(), QStringLiteral("https://cdn.example/hd.m3u8")); // größtes Video
+        QCOMPARE(hall.videoUrl(true), QStringLiteral("https://cdn.example/hd-tr.m3u8"));
+        QCOMPARE(hall.audioUrl(), QStringLiteral("https://cdn.example/a.m3u8"));
+        QVERIFY(hall.hasTranslation());
+        QVERIFY(hall.current.isSession());
+        QCOMPARE(hall.current.startUtc, ScheduleParser::parseIsoUtc(QStringLiteral("2026-12-27T11:00:00+01:00")));
+        QCOMPARE(hall.current.startText, QStringLiteral("11:00"));
+        QCOMPARE(hall.next.title, QStringLiteral("Danach"));
+        const LiveRoom &lounge = c.rooms.at(1);
+        QVERIFY(!lounge.current.isSession());
+        QCOMPARE(lounge.current.special, QStringLiteral("gap"));
+        QVERIFY(!lounge.next.isValid());
+        QVERIFY(lounge.videoUrl(true).isEmpty() && !lounge.hasTranslation());
+        QCOMPARE(c.rooms.at(2).name, QStringLiteral("beamer")); // ohne display: slug
+        QVERIFY(c.rooms.at(2).videoUrl().isEmpty());
+
+        // Andere Veranstaltung oder keine: kein Fehler, nur nicht gefunden
+        LiveConference none;
+        bool found = true;
+        QString err;
+        QVERIFY(LivestreamParser::parse("[]", QStringLiteral("40c3"), &none, &found, &err));
+        QVERIFY(!found);
+        QVERIFY(!LivestreamParser::parse("{}", QStringLiteral("40c3"), &none, &found, &err));
+        QVERIFY(!LivestreamParser::parse("kaputt", QStringLiteral("40c3"), &none, &found, &err));
+    }
+
+    void livestreamModel()
+    {
+        LivestreamModel m;
+        QSignalSpy reset(&m, &QAbstractItemModel::modelReset);
+        m.setConference(loadStreams());
+        QCOMPARE(m.rowCount(), 3);
+        QCOMPARE(reset.count(), 1);
+        m.setSchedule(load());
+        const QModelIndex hall = m.index(0);
+        QCOMPARE(m.data(hall, LivestreamModel::CurrentTrackColorRole).toString(), QStringLiteral("#c892d6"));
+        QCOMPARE(m.data(hall, LivestreamModel::CurrentGuidRole).toString(), QStringLiteral("e-hall"));
+        QVERIFY(m.data(m.index(1), LivestreamModel::CurrentGuidRole).toString().isEmpty()); // Pause
+        QCOMPARE(m.data(m.index(1), LivestreamModel::CurrentSpecialRole).toString(), QStringLiteral("gap"));
+        QCOMPARE(m.rowForRoom(QStringLiteral("r-lounge")), 1);
+        QCOMPARE(m.rowForRoom(QStringLiteral("hall")), 0);
+        QCOMPARE(m.rowForRoom(QStringLiteral("r-hall-x")), -1);
+        QCOMPARE(m.get(0).value("videoUrl").toString(), QStringLiteral("https://cdn.example/hd.m3u8"));
+
+        QVERIFY(!m.data(hall, LivestreamModel::CurrentMarkedRole).toBool());
+        m.setMarked(QStringLiteral("e-hall"), true);
+        QVERIFY(m.data(hall, LivestreamModel::CurrentMarkedRole).toBool());
+
+        // Gleiche Räume: kein Reset, die Liste springt beim Aktualisieren nicht
+        QSignalSpy changed(&m, &QAbstractItemModel::dataChanged);
+        m.setConference(loadStreams());
+        QCOMPARE(reset.count(), 1);
+        QCOMPARE(changed.count(), 1);
+        m.setConference(LiveConference());
+        QCOMPARE(m.rowCount(), 0);
+        QCOMPARE(reset.count(), 2);
+    }
+
+    // Optional: CHAOSFISH_REAL_STREAMS=<entpackte streams/v2.json>
+    void realStreamsIfAvailable()
+    {
+        const QByteArray path = qgetenv("CHAOSFISH_REAL_STREAMS");
+        if (path.isEmpty())
+            QSKIP("CHAOSFISH_REAL_STREAMS nicht gesetzt");
+        QFile f(QString::fromLocal8Bit(path));
+        QVERIFY(f.open(QIODevice::ReadOnly));
+        LiveConference c;
+        bool found = false;
+        QString err;
+        QVERIFY2(LivestreamParser::parse(f.readAll(), QStringLiteral("40c3"), &c, &found, &err), qPrintable(err));
+        QVERIFY(found);
+        int video = 0;
+        for (const LiveRoom &r : c.rooms)
+            video += r.videoUrl().isEmpty() ? 0 : 1;
+        qInfo("%d Räume, %d mit Video, erster: %s / %s", c.rooms.size(), video,
+              qPrintable(c.rooms.value(0).name), qPrintable(c.rooms.value(0).videoUrl()));
+        QVERIFY(video > 0);
     }
 
     void positionHelpers()

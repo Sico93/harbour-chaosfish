@@ -29,6 +29,10 @@ Die guid-Verknüpfung ist bestätigt. 179 der 180 Aufzeichnungen des 39C3 auf me
 
 Als ersten Schritt liest die App `GET /public/conferences/<acronym>` (eine Abfrage für die ganze Veranstaltung, rund 150 KB, bedingt mit ETag) statt einer Abfrage pro Session. Jede Session, deren guid dort vorkommt, ist `YES` (Regel 1) und verlinkt über `frontend_link` auf ihre Seite bei media.ccc.de. Abgespielt wird vorerst im Browser; der eigene Player folgt mit Stufe 0.2.
 
+## Livestreams (0.2.0-alpha.1)
+
+Die Seite „Livestreams“ liest `streams/v2.json` und zeigt je Raum die laufende und die nächste Session. Abgespielt wird das größte Video in Originalsprache (`isTranslated: false`), entsprechend „immer HD“ und [ADR-012](0012-tonspur-originalsprache.md); Übersetzung und Ton allein stehen im Kontextmenü. Die Datei wird nur abgefragt, solange die Seite oder der Player vorn ist und die App im Vordergrund läuft, dann jede Minute. Am 28.12.2026 hatte kein 40C3-Raum einen übersetzten Stream.
+
 ## Folgen
 
 Den Stand zeigt ein Zähler am Bereich „Bereit zum Ansehen“ statt einer Meldung. Player und Fortschritt arbeiten nur mit der `guid` und wissen nichts vom Fahrplan.

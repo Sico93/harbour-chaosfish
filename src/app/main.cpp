@@ -1,5 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "bookmarkstore.h"
+#include "livestreammodel.h"
+#include "livestreamrepository.h"
+#include "networkfactory.h"
 #include "recordingrepository.h"
 #include "schedulemodel.h"
 #include "schedulerepository.h"
@@ -14,6 +17,7 @@
 #include <QJsonDocument>
 #include <QNetworkAccessManager>
 #include <QQmlContext>
+#include <QQmlEngine>
 #include <QQuickView>
 #include <QScopedPointer>
 #include <QSettings>
@@ -39,6 +43,7 @@ int main(int argc, char *argv[])
 
     ScheduleModel scheduleModel;
     ScheduleModel watchlistModel(true);
+    LivestreamModel livestreamModel;
 
     // Sailjail gibt nur ~/.config/<Org>/<App>/ frei, nicht die Standarddatei daneben.
     // Zwischenlösung bis zur setting-Tabelle in SQLite (Abschnitt 10 im Entwurf).
@@ -59,6 +64,8 @@ int main(int argc, char *argv[])
         qWarning() << "Datenbank nicht verfügbar:" << bookmarks.lastError();
     scheduleModel.setMarkedGuids(bookmarks.all());
     watchlistModel.setMarkedGuids(bookmarks.all());
+    livestreamModel.setMarkedGuids(bookmarks.all());
+    QObject::connect(&bookmarks, &BookmarkStore::markedChanged, &livestreamModel, &LivestreamModel::setMarked);
     QObject::connect(&bookmarks, &BookmarkStore::markedChanged, &scheduleModel, &ScheduleModel::setMarked);
     QObject::connect(&bookmarks, &BookmarkStore::markedChanged, &watchlistModel, &ScheduleModel::setMarked);
     // Beim Markieren den aktuellen Stand festhalten: Vergleichsbasis für spätere Änderungsmeldungen (ADR-008).
@@ -82,22 +89,30 @@ int main(int argc, char *argv[])
     RecordingRepository recordingRepository(&nam, cacheDir, conference);
     QObject::connect(&scheduleRepository, &ScheduleRepository::scheduleReady, &scheduleModel, &ScheduleModel::setSchedule);
     QObject::connect(&scheduleRepository, &ScheduleRepository::scheduleReady, &watchlistModel, &ScheduleModel::setSchedule);
+    QObject::connect(&scheduleRepository, &ScheduleRepository::scheduleReady, &livestreamModel, &LivestreamModel::setSchedule);
+    LivestreamRepository livestreamRepository(&nam, cacheDir, conference);
+    QObject::connect(&livestreamRepository, &LivestreamRepository::conferenceReady, &livestreamModel, &LivestreamModel::setConference);
     QObject::connect(&recordingRepository, &RecordingRepository::recordingsReady, &scheduleModel, &ScheduleModel::setRecordings);
     QObject::connect(&recordingRepository, &RecordingRepository::recordingsReady, &watchlistModel, &ScheduleModel::setRecordings);
     // Mit dem Fahrplan wird auch der Stand der Aufzeichnungen aktualisiert (ADR-009).
     QObject::connect(&scheduleRepository, &ScheduleRepository::refreshStarted, &recordingRepository, &RecordingRepository::refresh);
 
     QScopedPointer<QQuickView> view(SailfishApp::createView());
+    ChaosfishNetworkFactory networkFactory;
+    view->engine()->setNetworkAccessManagerFactory(&networkFactory);
     QQmlContext *ctx = view->rootContext();
     ctx->setContextProperty(QStringLiteral("scheduleModel"), &scheduleModel);
     ctx->setContextProperty(QStringLiteral("watchlistModel"), &watchlistModel);
     ctx->setContextProperty(QStringLiteral("scheduleRepository"), &scheduleRepository);
     ctx->setContextProperty(QStringLiteral("recordingRepository"), &recordingRepository);
     ctx->setContextProperty(QStringLiteral("bookmarkStore"), &bookmarks);
+    ctx->setContextProperty(QStringLiteral("livestreamModel"), &livestreamModel);
+    ctx->setContextProperty(QStringLiteral("livestreamRepository"), &livestreamRepository);
     view->setSource(SailfishApp::pathToMainQml());
     view->show();
 
     recordingRepository.loadCache();
+    livestreamRepository.loadCache();
     scheduleRepository.loadCache();
     scheduleRepository.refresh();
     return app->exec();

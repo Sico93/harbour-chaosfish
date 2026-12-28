@@ -1,0 +1,224 @@
+[
+ {
+  "slug": "other",
+  "conference": "Andere",
+  "isCurrentlyStreaming": false,
+  "groups": []
+ },
+ {
+  "slug": "40c3",
+  "conference": "40C3: Test",
+  "isCurrentlyStreaming": true,
+  "groups": [
+   {
+    "group": "Main Halls",
+    "rooms": [
+     {
+      "guid": "r-hall",
+      "slug": "hall",
+      "display": "Hall ",
+      "thumb": "https://t/1.jpeg",
+      "poster": "https://t/1p.jpeg",
+      "link": "https://streaming.example/40c3/hall",
+      "stream": "s1",
+      "talks": {
+       "current": {
+        "fstart": "2026-12-27T11:00:00+01:00",
+        "fend": "2026-12-27T11:40:00+01:00",
+        "tstart": "11:00",
+        "tend": "11:40",
+        "guid": "e-hall",
+        "title": "Hauptsaal-Session",
+        "speaker": "Ada",
+        "track": "Hardware",
+        "url": "https://example.org/e-hall",
+        "optout": false
+       },
+       "next": {
+        "fstart": "2026-12-27T12:00:00+01:00",
+        "fend": "2026-12-27T12:40:00+01:00",
+        "tstart": "12:00",
+        "tend": "12:40",
+        "guid": "e-next",
+        "title": "Danach",
+        "speaker": "Ada",
+        "track": "Unbekannt",
+        "url": "https://example.org/e-next",
+        "optout": false
+       }
+      },
+      "streams": [
+       {
+        "slug": "hls-native",
+        "display": "x",
+        "type": "hls",
+        "isTranslated": false,
+        "videoSize": null,
+        "urls": {}
+       },
+       {
+        "slug": "audio-native",
+        "display": "Audio",
+        "type": "audio",
+        "isTranslated": false,
+        "videoSize": null,
+        "urls": {
+         "hls": {
+          "url": "https://cdn.example/a.m3u8"
+         }
+        }
+       },
+       {
+        "slug": "sd-native",
+        "display": "SD",
+        "type": "video",
+        "isTranslated": false,
+        "videoSize": [
+         1024,
+         576
+        ],
+        "urls": {
+         "hls": {
+          "url": "https://cdn.example/sd.m3u8"
+         }
+        }
+       },
+       {
+        "slug": "hd-native",
+        "display": "HD",
+        "type": "video",
+        "isTranslated": false,
+        "videoSize": [
+         1920,
+         1080
+        ],
+        "urls": {
+         "hls": {
+          "url": "https://cdn.example/hd.m3u8"
+         }
+        }
+       },
+       {
+        "slug": "hd-translated",
+        "display": "HD Translated",
+        "type": "video",
+        "isTranslated": true,
+        "videoSize": [
+         1920,
+         1080
+        ],
+        "urls": {
+         "hls": {
+          "url": "https://cdn.example/hd-tr.m3u8"
+         }
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "group": "Other",
+    "rooms": [
+     {
+      "guid": "r-lounge",
+      "slug": "lounge",
+      "display": "Lounge",
+      "thumb": "",
+      "poster": "",
+      "link": "",
+      "stream": "s2",
+      "talks": {
+       "current": {
+        "fstart": "2026-12-27T10:00:00+01:00",
+        "fend": "2026-12-27T12:30:00+01:00",
+        "tstart": "10:00",
+        "tend": "12:30",
+        "guid": null,
+        "title": null,
+        "speaker": "Ada",
+        "track": "Hardware",
+        "url": "https://example.org/x",
+        "optout": false,
+        "special": "gap"
+       },
+       "next": null
+      },
+      "streams": [
+       {
+        "slug": "hls-native",
+        "display": "x",
+        "type": "hls",
+        "isTranslated": false,
+        "videoSize": null,
+        "urls": {}
+       },
+       {
+        "slug": "audio-native",
+        "display": "Audio",
+        "type": "audio",
+        "isTranslated": false,
+        "videoSize": null,
+        "urls": {
+         "hls": {
+          "url": "https://cdn.example/a.m3u8"
+         }
+        }
+       },
+       {
+        "slug": "sd-native",
+        "display": "SD",
+        "type": "video",
+        "isTranslated": false,
+        "videoSize": [
+         1024,
+         576
+        ],
+        "urls": {
+         "hls": {
+          "url": "https://cdn.example/sd.m3u8"
+         }
+        }
+       },
+       {
+        "slug": "hd-native",
+        "display": "HD",
+        "type": "video",
+        "isTranslated": false,
+        "videoSize": [
+         1920,
+         1080
+        ],
+        "urls": {
+         "hls": {
+          "url": "https://cdn.example/hd.m3u8"
+         }
+        }
+       }
+      ]
+     },
+     {
+      "guid": "r-beamer",
+      "slug": "beamer",
+      "display": "",
+      "thumb": "",
+      "poster": "",
+      "link": "",
+      "stream": "s3",
+      "talks": {
+       "current": null,
+       "next": null
+      },
+      "streams": []
+     },
+     {
+      "guid": "x",
+      "slug": "",
+      "display": "ohne slug",
+      "streams": []
+     }
+    ]
+   }
+  ]
+ }
+]

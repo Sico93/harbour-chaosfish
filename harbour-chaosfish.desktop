@@ -7,6 +7,6 @@ Name=Chaosfish
 Comment=Fahrplan und Aufzeichnungen des Chaos Communication Congress
 
 [X-Sailjail]
-Permissions=Internet
+Permissions=Internet;Audio
 OrganizationName=io.github.sico93
 ApplicationName=harbour-chaosfish

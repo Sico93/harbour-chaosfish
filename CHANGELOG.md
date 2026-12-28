@@ -2,6 +2,13 @@
 
 Jeder Abschnitt heißt genau wie der Release-Tag; der Release-Workflow übernimmt ihn als Release-Notes.
 
+## 0.2.0-alpha.1
+
+- Sailjail-Berechtigung `Audio` für den Ton der Wiedergabe
+- Neue Seite „Livestreams“ (Pulley-Menü im Fahrplan): alle Räume von streaming.media.ccc.de mit Vorschaubild, laufender Session, Fortschritt in Track-Farbe und nächster Session; wird jede Minute aktualisiert, solange die Seite offen ist
+- Antippen spielt den Stream in HD in der App ab; lange drücken: nur Ton, Übersetzung (falls vorhanden), laufende Session markieren, im Browser öffnen
+- Updates über Harpoon: Der Prerelease-Zusatz steht jetzt in der Paketversion (`0.2.0~alpha.1`), damit Harpoon neue Alphas als Update erkennt. Von 0.1.0-alpha.x aus ist das ein normales Update.
+
 ## 0.1.0-alpha.2
 
 - Sessions markieren: lange drücken oder Stern in den Details; Watchlist über das Pulley-Menü

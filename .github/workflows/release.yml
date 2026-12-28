@@ -43,19 +43,20 @@ jobs:
               echo "::error::$spec hat Version $version, der Tag ist aber $tag"
               exit 1
             fi
+            release=$(sed -n 's/^Release:[[:space:]]*//p' "$spec")
             case "$tag" in
               *-*)
-                # 0.1.0-alpha.1 -> Release 0.alpha.1: sortiert vor dem fertigen 0.1.0-1,
-                # und alpha.2 gilt als Update von alpha.1.
+                # 0.2.0-alpha.1 -> Version 0.2.0~alpha.1: Die Tilde sortiert in rpm vor dem
+                # fertigen 0.2.0, und Harpoon liest "~alpha.1" wie "-alpha.1" im Tag.
+                # Der Zusatz muss in der Version stehen, nicht im Release: Harpoon vergleicht
+                # nur die Version mit dem Tag, und 0.1.0 galt dort als neuer als 0.1.0-alpha.2.
                 suffix="${tag#*-}"
                 if ! printf '%s' "$suffix" | grep -Eq '^[A-Za-z0-9.-]+$'; then
                   echo "::error::Ungültiger Tag-Zusatz: $suffix"
                   exit 1
                 fi
-                release="0.$(printf '%s' "$suffix" | tr -- '-' '.')"
-                ;;
-              *)
-                release=$(sed -n 's/^Release:[[:space:]]*//p' "$spec")
+                version="$version~$(printf '%s' "$suffix" | tr -- '-' '.')"
+                sed -i "s/^Version:.*/Version:    $version/" "$spec"
                 ;;
             esac
           else
@@ -111,6 +112,11 @@ jobs:
       - name: Prüfsummen
         run: |
           cd RPMS
+          # GitHub ersetzt Sonderzeichen in Asset-Namen; die Tilde aus 0.2.0~alpha.1 selbst und
+          # vorhersagbar durch einen Punkt ersetzen, damit SHA256SUMS die echten Namen nennt (ADR-014).
+          for f in *~*.rpm; do
+            if [ -e "$f" ]; then mv -v "$f" "$(printf '%s' "$f" | tr '~' '.')"; fi
+          done
           sha256sum *.rpm > SHA256SUMS
           cat SHA256SUMS
 
