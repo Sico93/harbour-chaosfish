@@ -55,6 +55,10 @@ Von 67 Räumen haben 25 keine `features`-Angabe. `RECORD_BY_DEFAULT` gilt für a
 
 Auf Wunsch von Nano gibt es im Modus Remote den Schalter „Unklare Aufzeichnungen ausblenden“. Standard ist aus, dann gilt die Tabelle oben. Eingeschaltet zeigt Remote nur `YES`. On Event und Alle bleiben unverändert. Die Einstellung bleibt nach einem Neustart erhalten.
 
+## Ergänzung 28.12.2026: Tracks ausblenden
+
+Im Fahrplan lassen sich einzelne Tracks ausblenden, auch „Ohne Track“. Der Filter wirkt zusätzlich zu Modus, Tag und Suche und wird gespeichert. Die Watchlist ignoriert ihn wie Modus und Tag: Was markiert ist, bleibt sichtbar.
+
 ## Folgen
 
 - `YES` heißt „voraussichtlich“, nicht garantiert. Solange keine Aufzeichnung vorliegt, steht in der Oberfläche deshalb „wird voraussichtlich aufgezeichnet“.

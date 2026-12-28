@@ -58,6 +58,10 @@ int main(int argc, char *argv[])
     QObject::connect(&scheduleModel, &ScheduleModel::hideUnknownChanged, [&settings, &scheduleModel]() {
         settings.setValue(QStringLiteral("hide_unknown_remote"), scheduleModel.hideUnknown());
     });
+    scheduleModel.setHiddenTracks(settings.value(QStringLiteral("hidden_tracks")).toStringList());
+    QObject::connect(&scheduleModel, &ScheduleModel::hiddenTracksChanged, [&settings, &scheduleModel]() {
+        settings.setValue(QStringLiteral("hidden_tracks"), scheduleModel.hiddenTracks());
+    });
 
     BookmarkStore bookmarks;
     if (!bookmarks.open(dataDir + QStringLiteral("/chaosfish.sqlite")))
@@ -108,6 +112,9 @@ int main(int argc, char *argv[])
     ctx->setContextProperty(QStringLiteral("bookmarkStore"), &bookmarks);
     ctx->setContextProperty(QStringLiteral("livestreamModel"), &livestreamModel);
     ctx->setContextProperty(QStringLiteral("livestreamRepository"), &livestreamRepository);
+    ctx->setContextProperty(QStringLiteral("appVersion"), QStringLiteral(APP_VERSION));
+    ctx->setContextProperty(QStringLiteral("qtVersion"), QString::fromLatin1(qVersion()));
+    ctx->setContextProperty(QStringLiteral("dataDir"), dataDir);
     view->setSource(SailfishApp::pathToMainQml());
     view->show();
 

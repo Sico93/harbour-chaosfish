@@ -94,6 +94,10 @@ Page {
         PullDownMenu {
             busy: scheduleRepository.busy
             MenuItem {
+                text: qsTr("Über Chaosfish")
+                onClicked: pageStack.push(Qt.resolvedUrl("AboutPage.qml"))
+            }
+            MenuItem {
                 text: qsTr("Aktualisieren")
                 onClicked: scheduleRepository.refresh()
             }
@@ -169,6 +173,13 @@ Page {
                         }
                     }
                 }
+            }
+
+            ValueButton {
+                label: qsTr("Tracks")
+                value: scheduleModel.hiddenTracks.length === 0 ? qsTr("alle")
+                       : qsTr("%n ausgeblendet", "", scheduleModel.hiddenTracks.length)
+                onClicked: pageStack.push(Qt.resolvedUrl("TrackFilterPage.qml"))
             }
 
             SearchField {

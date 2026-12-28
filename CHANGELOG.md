@@ -2,6 +2,12 @@
 
 Jeder Abschnitt heißt genau wie der Release-Tag; der Release-Workflow übernimmt ihn als Release-Notes.
 
+## 0.2.1
+
+- Fahrplan: Tracks ein- und ausblenden (Knopf „Tracks“ unter der Tagesauswahl); die Auswahl bleibt nach einem Neustart erhalten. Die Watchlist zeigt markierte Sessions weiterhin aus allen Tracks.
+- Neue Seite „Über Chaosfish“ (Pulley-Menü): Version, Lizenz, Quelltext, Stand der Daten und Quellen
+- Livestreams: Abruf sofort beim Öffnen der Seite; Fehler stehen im Klartext auf der Seite und unter „Über“
+
 ## 0.2.0
 
 - Sailjail-Berechtigung `Audio` für den Ton der Wiedergabe

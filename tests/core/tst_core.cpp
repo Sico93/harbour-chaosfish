@@ -236,6 +236,44 @@ private slots:
         QCOMPARE(m.rowCount(), 9);
     }
 
+    void trackFilter()
+    {
+        ScheduleModel m;
+        QSignalSpy tracksChanged(&m, &ScheduleModel::tracksChanged);
+        m.setSchedule(load());
+        QCOMPARE(tracksChanged.count(), 1);
+        const QVariantList tracks = m.tracks();
+        QCOMPARE(tracks.size(), 4); // Chaos Community Creations, Hardware, Ohne Farbe, ohne Track
+        QCOMPARE(tracks.last().toMap().value("key").toString(), QString());
+        QCOMPARE(tracks.last().toMap().value("name").toString(), QStringLiteral("Ohne Track"));
+        int total = 0;
+        for (const QVariant &v : tracks)
+            total += v.toMap().value("count").toInt();
+        QCOMPARE(total, m.totalCount());
+
+        m.setTrackHidden(QStringLiteral("Hardware"), true);
+        QCOMPARE(m.rowCount(), 8); // e-day2 fehlt
+        QCOMPARE(m.rowForGuid(QStringLiteral("e-day2")), -1);
+        QCOMPARE(m.hiddenTracks(), QStringList() << QStringLiteral("Hardware"));
+        m.setTrackHidden(QString(), true); // alle ohne Track
+        QVERIFY(m.rowCount() < 8);
+        for (int i = 0; i < m.rowCount(); ++i)
+            QVERIFY(!m.data(m.index(i), ScheduleModel::TrackRole).toString().isEmpty());
+        bool hiddenFlag = false;
+        for (const QVariant &v : m.tracks())
+            hiddenFlag = hiddenFlag || (v.toMap().value("key").toString() == "Hardware" && v.toMap().value("hidden").toBool());
+        QVERIFY(hiddenFlag);
+        m.showAllTracks();
+        QCOMPARE(m.rowCount(), 9);
+
+        // Watchlist zeigt markierte Sessions auch aus ausgeblendeten Tracks
+        ScheduleModel w(true);
+        w.setSchedule(load());
+        w.setHiddenTracks(QStringList() << QStringLiteral("Hardware"));
+        w.setMarked(QStringLiteral("e-day2"), true);
+        QCOMPARE(w.rowCount(), 1);
+    }
+
     void rowForTime()
     {
         ScheduleModel m;

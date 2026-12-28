@@ -12,7 +12,7 @@
 
 // Listenmodell für den Fahrplan (ADR-003) bzw. die Watchlist (ADR-004, onlyMarked).
 // Sortiert nach Beginn, dann Raum. Zeiten in der Zeitzone der Veranstaltung (ADR-006).
-// Filter: Modus, Unklare in Remote ausblenden, Congress-Tag, Suchtext.
+// Filter: Modus, Unklare in Remote ausblenden, Congress-Tag, ausgeblendete Tracks, Suchtext.
 // Die Watchlist zeigt alle markierten Sessions unabhängig von Modus und Tag.
 class ScheduleModel : public QAbstractListModel
 {
@@ -23,6 +23,10 @@ class ScheduleModel : public QAbstractListModel
     Q_PROPERTY(QString searchText READ searchText WRITE setSearchText NOTIFY searchTextChanged)
     Q_PROPERTY(bool onlyMarked READ onlyMarked CONSTANT)
     Q_PROPERTY(QVariantList days READ days NOTIFY scheduleChanged)
+    // Ausgeblendete Tracks, als Track-Name; "" steht für Sessions ohne Track.
+    Q_PROPERTY(QStringList hiddenTracks READ hiddenTracks WRITE setHiddenTracks NOTIFY hiddenTracksChanged)
+    // [{key, name, color, count, hidden}] nach Name, "Ohne Track" zuletzt
+    Q_PROPERTY(QVariantList tracks READ tracks NOTIFY tracksChanged)
     Q_PROPERTY(int count READ rowCount NOTIFY countChanged)
     Q_PROPERTY(int totalCount READ totalCount NOTIFY countChanged)
     Q_PROPERTY(QString conferenceTitle READ conferenceTitle NOTIFY scheduleChanged)
@@ -71,6 +75,11 @@ public:
     void setMode(const QString &mode);
     bool hideUnknown() const { return m_hideUnknown; }
     void setHideUnknown(bool hide);
+    QStringList hiddenTracks() const;
+    void setHiddenTracks(const QStringList &keys);
+    Q_INVOKABLE void setTrackHidden(const QString &key, bool hidden);
+    Q_INVOKABLE void showAllTracks();
+    QVariantList tracks() const;
     int dayIndex() const { return m_dayIndex; }
     void setDayIndex(int index);
     QString searchText() const { return m_searchText; }
@@ -94,6 +103,8 @@ public:
 signals:
     void modeChanged();
     void hideUnknownChanged();
+    void hiddenTracksChanged();
+    void tracksChanged();
     void dayIndexChanged();
     void searchTextChanged();
     void countChanged();
@@ -113,6 +124,7 @@ private:
     QSet<QString> m_marked;
     RecordingStatus::Mode m_mode = RecordingStatus::All;
     bool m_hideUnknown = false;
+    QSet<QString> m_hiddenTracks;
     int m_dayIndex = 0;
     QString m_searchText;
 

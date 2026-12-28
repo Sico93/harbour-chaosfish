@@ -3,6 +3,7 @@
 
 #include "cacheddownload.h"
 
+#include <QDateTime>
 #include <QDebug>
 
 LivestreamRepository::LivestreamRepository(QNetworkAccessManager *nam, const QString &cacheDir,
@@ -21,7 +22,8 @@ LivestreamRepository::LivestreamRepository(QNetworkAccessManager *nam, const QSt
         setBusy(false);
         if (apply(data)) {
             m_download->commit();
-            setStatusText(QString());
+            if (m_roomCount > 0)
+                setStatusText(QString());
         } else {
             m_download->discard();
         }
@@ -33,7 +35,8 @@ LivestreamRepository::LivestreamRepository(QNetworkAccessManager *nam, const QSt
     connect(m_download, &CachedDownload::failed, this, [this](const QString &error) {
         setBusy(false);
         qWarning() << "streaming.media.ccc.de nicht erreichbar:" << error;
-        setStatusText(tr("Offline – Stand vom letzten Abruf"));
+        m_lastError = error;
+        setStatusText(tr("Nicht erreichbar: %1").arg(error));
     });
 }
 
@@ -57,11 +60,16 @@ bool LivestreamRepository::apply(const QByteArray &data)
     QString error;
     if (!LivestreamParser::parse(data, m_slug, &conference, &found, &error)) {
         qWarning() << "streams/v2.json nicht lesbar:" << error;
-        setStatusText(tr("Antwort nicht lesbar"));
+        m_lastError = error;
+        setStatusText(tr("Antwort nicht lesbar: %1").arg(error));
         return false;
     }
     if (!found)
         setStatusText(tr("Zurzeit keine Livestreams"));
+    m_roomCount = conference.rooms.size();
+    m_lastUpdate = QDateTime::currentMSecsSinceEpoch() / 1000;
+    m_lastError.clear();
+    qDebug() << "Livestreams:" << m_roomCount << "Räume, gefunden:" << found;
     ++m_generation;
     emit generationChanged();
     emit conferenceReady(conference);

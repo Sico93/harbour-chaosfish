@@ -13,6 +13,12 @@ Page {
     // Nur abfragen, solange diese Seite oder der Player vorn ist (siehe harbour-chaosfish.qml).
     property bool wantsLivestreams: true
 
+    // Zusätzlich beim Öffnen sofort abfragen, unabhängig von der Steuerung im Fenster.
+    onStatusChanged: {
+        if (status === PageStatus.Active)
+            livestreamRepository.refresh()
+    }
+
     Timer {
         interval: 30 * 1000
         repeat: true
@@ -221,6 +227,12 @@ Page {
                     truncationMode: TruncationMode.Fade
                 }
             }
+        }
+
+        BusyIndicator {
+            anchors.centerIn: parent
+            size: BusyIndicatorSize.Large
+            running: list.count === 0 && livestreamRepository.busy
         }
 
         ViewPlaceholder {

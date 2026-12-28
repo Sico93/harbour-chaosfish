@@ -145,6 +145,7 @@ void ScheduleModel::setSchedule(const Schedule &schedule)
     filter();
     endResetModel();
     emit scheduleChanged();
+    emit tracksChanged();
     emit countChanged();
     if (dayReset)
         emit dayIndexChanged();
@@ -212,6 +213,8 @@ void ScheduleModel::filter()
             if (!RecordingStatus::visibleIn(m_mode, m_status.at(i), m_hideUnknown))
                 continue;
             if (m_dayIndex > 0 && m_sessionDay.at(i) != m_dayIndex)
+                continue;
+            if (!m_hiddenTracks.isEmpty() && m_hiddenTracks.contains(m_trackName.at(i)))
                 continue;
         }
         if (!needle.isEmpty() && !m_searchBlob.at(i).contains(needle))
@@ -366,4 +369,76 @@ const Session *ScheduleModel::sessionByGuid(const QString &guid) const
             return &s;
     }
     return nullptr;
+}
+
+QStringList ScheduleModel::hiddenTracks() const
+{
+    // Schleifen statt toList()/toSet(): in Qt 5.15 veraltet, ihr Ersatz fehlt in Qt 5.6.
+    QStringList keys;
+    for (const QString &k : m_hiddenTracks)
+        keys << k;
+    keys.sort();
+    return keys;
+}
+
+void ScheduleModel::setHiddenTracks(const QStringList &keys)
+{
+    QSet<QString> hidden;
+    for (const QString &k : keys)
+        hidden.insert(k);
+    if (hidden == m_hiddenTracks)
+        return;
+    m_hiddenTracks = hidden;
+    if (!m_onlyMarked)
+        refilter();
+    emit hiddenTracksChanged();
+    emit tracksChanged();
+}
+
+void ScheduleModel::setTrackHidden(const QString &key, bool hidden)
+{
+    QSet<QString> next = m_hiddenTracks;
+    if (hidden)
+        next.insert(key);
+    else
+        next.remove(key);
+    QStringList keys;
+    for (const QString &k : next)
+        keys << k;
+    setHiddenTracks(keys);
+}
+
+void ScheduleModel::showAllTracks()
+{
+    setHiddenTracks(QStringList());
+}
+
+QVariantList ScheduleModel::tracks() const
+{
+    QHash<QString, int> counts;
+    QHash<QString, QString> colors;
+    for (int i = 0; i < m_trackName.size(); ++i) {
+        ++counts[m_trackName.at(i)];
+        colors.insert(m_trackName.at(i), m_trackColor.at(i));
+    }
+    QStringList names = counts.keys();
+    names.removeAll(QString());
+    std::sort(names.begin(), names.end(), [](const QString &a, const QString &b) {
+        return QString::localeAwareCompare(a, b) < 0;
+    });
+    if (counts.contains(QString()))
+        names.append(QString());
+    // Ausgeblendete Tracks, die es im Fahrplan nicht mehr gibt, bleiben ausgeblendet,
+    // tauchen hier aber nicht auf.
+    QVariantList out;
+    for (const QString &key : names) {
+        QVariantMap m;
+        m.insert(QStringLiteral("key"), key);
+        m.insert(QStringLiteral("name"), key.isEmpty() ? tr("Ohne Track") : key);
+        m.insert(QStringLiteral("color"), colors.value(key));
+        m.insert(QStringLiteral("count"), counts.value(key));
+        m.insert(QStringLiteral("hidden"), m_hiddenTracks.contains(key));
+        out << m;
+    }
+    return out;
 }
