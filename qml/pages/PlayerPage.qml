@@ -30,11 +30,24 @@ Page {
     // Fortschritt nur speichern, wenn wirklich abgespielt wurde: Öffnen und gleich wieder
     // Zurückgehen darf die gespeicherte Stelle nicht mit 0 überschreiben (ADR-005).
     property bool played: false
-    property bool resumed: false
+
+    // Fortsetzen: Ziel beim Öffnen einmal lesen. Solange der Sprung nicht angekommen ist,
+    // wird nichts gespeichert, sonst überschriebe 0:10 die alte Stelle.
+    property real resumeTarget: 0
+    property bool resumePending: resumeTarget > 0
+    property int resumeAttempts: 0
 
     function saveProgress() {
-        if (!live && played && player.duration > 0)
+        if (!live && played && !resumePending && player.duration > 0)
             bookmarkStore.saveProgress(guid, player.position, player.duration)
+    }
+
+    function tryResume() {
+        if (!resumePending || player.playbackState !== MediaPlayer.PlayingState || !player.seekable
+                || player.duration <= 0)
+            return
+        player.seek(resumeTarget)
+        resumeCheck.restart()
     }
 
     function formatTime(ms) {
@@ -66,8 +79,28 @@ Page {
     Component.onCompleted: {
         if (live)
             updateRoom()
-        else
+        else {
+            resumeTarget = bookmarkStore.resumePosition(guid)
             recordingRepository.resolve(guid)
+        }
+    }
+
+    // GStreamer ignoriert Sprünge, solange die Datei noch lädt: nachprüfen und wiederholen.
+    Timer {
+        id: resumeCheck
+        interval: 1500
+        onTriggered: {
+            if (!page.resumePending)
+                return
+            if (player.position >= page.resumeTarget - 3000) {
+                page.resumePending = false
+            } else if (++page.resumeAttempts >= 6) {
+                console.warn("Fortsetzen gescheitert bei", page.resumeTarget)
+                page.resumePending = false
+            } else {
+                page.tryResume()
+            }
+        }
     }
 
     Connections {
@@ -104,6 +137,7 @@ Page {
         onPlaybackStateChanged: {
             if (playbackState === MediaPlayer.PlayingState) {
                 page.played = true
+                page.tryResume()
             } else if (playbackState === MediaPlayer.PausedState) {
                 page.saveProgress()
             } else if (status === MediaPlayer.EndOfMedia && page.played && !page.live) {
@@ -112,15 +146,9 @@ Page {
                 page.played = false
             }
         }
-        // An der gespeicherten Stelle fortsetzen, sobald gespult werden kann
-        onSeekableChanged: {
-            if (seekable && !page.live && !page.resumed) {
-                page.resumed = true
-                var at = bookmarkStore.resumePosition(page.guid)
-                if (at > 0)
-                    seek(at)
-            }
-        }
+        onSeekableChanged: page.tryResume()
+        onDurationChanged: page.tryResume()
+        onStatusChanged: if (status === MediaPlayer.Buffered) page.tryResume()
     }
 
     Timer {
@@ -242,6 +270,7 @@ Page {
             width: Theme.buttonWidthSmall * 0.6
             text: "−45 s"
             onClicked: {
+                page.resumePending = false   // Hand schlägt Fortsetzen
                 player.seek(Math.max(0, player.position - 45000))
                 hideTimer.restart()
                 page.saveProgress()
@@ -253,6 +282,7 @@ Page {
             width: Theme.buttonWidthSmall * 0.6
             text: "+30 s"
             onClicked: {
+                page.resumePending = false   // Hand schlägt Fortsetzen
                 player.seek(Math.min(player.duration, player.position + 30000))
                 hideTimer.restart()
                 page.saveProgress()
@@ -304,6 +334,7 @@ Page {
                 // Silica-Slider: "down" statt pressed/released
                 onDownChanged: {
                     if (!down) {
+                        page.resumePending = false
                         player.seek(value)
                         page.saveProgress()
                     }

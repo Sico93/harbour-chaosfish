@@ -2,6 +2,10 @@
 
 Jeder Abschnitt heißt genau wie der Release-Tag; der Release-Workflow übernimmt ihn als Release-Notes.
 
+## 0.5.1
+
+- Fortsetzen klappte nicht: Der Sprung kam, solange die Datei noch lud, und wurde ignoriert; danach überschrieb das Speichern die alte Stelle. Jetzt springt der Player erst bei laufender Wiedergabe, prüft nach und speichert erst, wenn er angekommen ist.
+
 ## 0.5.0
 
 - Abspielfortschritt für Aufzeichnungen: Watchlist und Fahrplan zeigen einen Balken mit „noch 23 min“ bzw. „✓ Gesehen“
