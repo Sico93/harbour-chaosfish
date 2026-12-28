@@ -26,7 +26,16 @@ target_link_libraries(chaosfish-core PUBLIC Qt5::Core)
 if(CHAOSFISH_BUILD_APP)
     find_package(Qt5 COMPONENTS Gui Network Qml Quick REQUIRED)
     find_package(PkgConfig REQUIRED)
-    pkg_search_module(SAILFISH sailfishapp REQUIRED)
+    pkg_search_module(SAILFISH REQUIRED IMPORTED_TARGET sailfishapp)
+    # Im CI-Build (sb2) kam SAILFISH_INCLUDE_DIRS nicht an; Header deshalb zusätzlich direkt suchen.
+    find_path(SAILFISHAPP_INCLUDE_DIR sailfishapp.h
+        HINTS ${SAILFISH_INCLUDE_DIRS} ${SAILFISH_INCLUDEDIR}
+        PATH_SUFFIXES sailfishapp)
+    message(STATUS "sailfishapp ${SAILFISH_VERSION}: include_dirs='${SAILFISH_INCLUDE_DIRS}' "
+                   "cflags='${SAILFISH_CFLAGS}' header='${SAILFISHAPP_INCLUDE_DIR}'")
+    if(NOT SAILFISHAPP_INCLUDE_DIR)
+        message(FATAL_ERROR "sailfishapp.h nicht gefunden")
+    endif()
 
     add_executable(harbour-chaosfish
         src/app/main.cpp
@@ -35,9 +44,9 @@ if(CHAOSFISH_BUILD_APP)
     target_compile_definitions(harbour-chaosfish PRIVATE
         $<$<OR:$<CONFIG:Debug>,$<CONFIG:RelWithDebInfo>>:QT_QML_DEBUG>
         APP_VERSION="${PROJECT_VERSION}")
-    target_include_directories(harbour-chaosfish PRIVATE $<BUILD_INTERFACE:${SAILFISH_INCLUDE_DIRS}>)
+    target_include_directories(harbour-chaosfish PRIVATE ${SAILFISHAPP_INCLUDE_DIR})
     target_link_libraries(harbour-chaosfish
-        chaosfish-core Qt5::Gui Qt5::Network Qt5::Qml Qt5::Quick ${SAILFISH_LDFLAGS})
+        chaosfish-core Qt5::Gui Qt5::Network Qt5::Qml Qt5::Quick PkgConfig::SAILFISH)
 
     install(TARGETS harbour-chaosfish RUNTIME DESTINATION bin)
     install(DIRECTORY qml DESTINATION share/harbour-chaosfish)
