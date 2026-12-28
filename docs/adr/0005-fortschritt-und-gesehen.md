@@ -21,7 +21,7 @@ Ab 97,5 % der Laufzeit gilt eine Session als gesehen und wandert in den Bereich 
 - Gespeichert wird alle 10 Sekunden sowie bei Pause, Sprung, Stopp und beim Verlassen der App, aber nur, wenn wirklich abgespielt wurde.
 - „Begonnen“ gilt ab 30 Sekunden. Fortgesetzt wird 5 Sekunden vor der gespeicherten Position.
 - „Als gesehen markieren“ und „Zurücksetzen“ gibt es auch von Hand.
-- Einmal gesehen bleibt gesehen, auch beim erneuten Ansehen oder wenn der Schwellwert geändert wird.
+- ~~Einmal gesehen bleibt gesehen, auch beim erneuten Ansehen.~~ **Geändert 28.12.2026 (Nano):** Wer eine gesehene Aufzeichnung erneut über 30 s hinaus ansieht, bekommt wieder Fortschritt und „Weiterschauen“; der Vermerk „gesehen“ bleibt gespeichert und gilt wieder, sobald das Ende erreicht ist. „Abspielstatus zurücksetzen“ löscht beides.
 - Livestreams zählen nicht für den Fortschritt, weil sie keine feste Laufzeit haben.
 
 ## Umsetzung (0.5.0)

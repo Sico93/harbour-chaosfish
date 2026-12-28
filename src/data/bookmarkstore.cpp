@@ -274,6 +274,8 @@ void BookmarkStore::setWatched(const QString &guid, bool watched)
 {
     ProgressEntry e = progress(guid);
     e.watchedAt = watched ? QDateTime::currentMSecsSinceEpoch() / 1000 : 0;
+    if (watched)
+        e.positionMs = e.durationMs;   // von Hand gesehen: nicht als „erneut angefangen“ zählen
     if (!watched && e.durationMs > 0 && e.positionMs * 100.0 >= e.durationMs * m_threshold)
         e.positionMs = 0; // sonst gälte es beim nächsten Speichern sofort wieder als gesehen
     writeProgress(guid, e);

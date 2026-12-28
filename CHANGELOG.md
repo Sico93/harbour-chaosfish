@@ -4,6 +4,9 @@ Jeder Abschnitt heißt genau wie der Release-Tag; der Release-Workflow übernimm
 
 ## 0.7.0
 
+- Erneutes Ansehen: Auch bei bereits gesehenen Aufzeichnungen merkt sich die App die Stelle wieder („Weiterschauen“, Balken), bis das Ende erneut erreicht ist
+- „Abspielstatus zurücksetzen“ jetzt auch im Kontextmenü von Fahrplan und Watchlist
+
 - Livestream startet nach der Spracheinstellung: Ist Deutsch oder Englisch gewählt und spricht die laufende Session eine andere Sprache, läuft gleich die Übersetzung, falls es eine gibt
 - Sprache im Player wechseln, nur für diese Wiedergabe: live zwischen Original und Übersetzung, bei Aufzeichnungen Original/Deutsch/Englisch an derselben Stelle
 - „(moved event)“: Die Meldung nennt die neu angelegte Session mit Zeit, Antippen öffnet sie; in den Details führt „Neu angelegt: zur neuen Session“ dorthin

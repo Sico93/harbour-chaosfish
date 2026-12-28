@@ -589,8 +589,17 @@ private slots:
         QCOMPARE(Progress::fraction(e), 1.0);
         QCOMPARE(Progress::remainingMinutes(e), 0);
         QCOMPARE(Progress::resumePosition(e), qint64(0));
-        e = Progress::update(e, 1000, 0, 400);                    // gesehen bleibt gesehen
+        e = Progress::update(e, 1000, 0, 400);                    // erneut gestartet, unter 30 s
         QCOMPARE(e.watchedAt, qint64(300));
+        QCOMPARE(Progress::state(e), Progress::Watched);
+        e = Progress::update(e, 20 * 60 * 1000, 0, 500);          // erneut angesehen: Stelle zählt wieder
+        QCOMPARE(Progress::state(e), Progress::InProgress);
+        QCOMPARE(e.watchedAt, qint64(300));                       // Vermerk bleibt
+        QCOMPARE(Progress::resumePosition(e), qint64(20 * 60 * 1000 - 5000));
+        QCOMPARE(Progress::remainingMinutes(e), 40);
+        e = Progress::update(e, 60 * 60 * 1000, 0, 600);          // wieder bis zum Ende
+        QCOMPARE(Progress::state(e), Progress::Watched);
+        QCOMPARE(Progress::resumePosition(e), qint64(0));
 
         ScheduleModel m;
         m.setSchedule(load());
@@ -706,6 +715,7 @@ private slots:
 
         // Gesehen wandert ans Ende
         ProgressEntry seen = started;
+        seen.positionMs = seen.durationMs;   // bis zum Ende gesehen
         seen.watchedAt = 1;
         w.updateProgress(QStringLiteral("e-hall"), seen);
         QCOMPARE(w.guidAt(w.rowCount() - 1), QStringLiteral("e-hall"));

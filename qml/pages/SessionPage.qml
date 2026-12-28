@@ -61,8 +61,8 @@ Page {
                 onClicked: Qt.openUrlExternally(page.mediaUrl)
             }
             MenuItem {
-                visible: page.mediaUrl !== "" && page.s.progress > 0
-                text: qsTr("Fortschritt zurücksetzen")
+                visible: page.s.progress > 0
+                text: qsTr("Abspielstatus zurücksetzen")
                 onClicked: bookmarkStore.resetProgress(page.guid)
             }
             MenuItem {

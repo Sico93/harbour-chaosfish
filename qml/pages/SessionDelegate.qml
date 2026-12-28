@@ -32,6 +32,11 @@ ListItem {
                 onClicked: Playback.playRecording(model.guid, model.title, model.mediaUrl)
             }
             MenuItem {
+                visible: model.progress > 0
+                text: qsTr("Abspielstatus zurücksetzen")
+                onClicked: bookmarkStore.resetProgress(model.guid)
+            }
+            MenuItem {
                 text: model.marked ? qsTr("Markierung entfernen") : qsTr("Markieren")
                 onClicked: bookmarkStore.toggle(model.guid)
             }

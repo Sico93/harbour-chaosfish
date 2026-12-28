@@ -7,7 +7,7 @@
 struct ProgressEntry {
     qint64 positionMs = 0;
     qint64 durationMs = 0;
-    qint64 watchedAt = 0;       // Unix-Sekunden, 0 = nicht vollständig gesehen
+    qint64 watchedAt = 0;       // Unix-Sekunden, 0 = nie vollständig gesehen; bleibt als Vermerk
     qint64 lastWatchedAt = 0;
 
     bool isValid() const { return positionMs > 0 || watchedAt > 0; }
@@ -18,6 +18,8 @@ constexpr qint64 StartedAfterMs = 30 * 1000;   // „begonnen“ ab 30 s
 constexpr qint64 ResumeBackMs = 5 * 1000;      // 5 s vor der gespeicherten Stelle fortsetzen
 constexpr double DefaultThreshold = 97.5;      // Prozent
 
+// Watched = einmal gesehen und gerade nicht erneut angefangen. Wer eine gesehene Aufzeichnung
+// erneut über 30 s hinaus ansieht, ist wieder InProgress (Nano, 28.12.2026); der Vermerk bleibt.
 enum State { Unwatched, InProgress, Watched };
 
 State state(const ProgressEntry &e);

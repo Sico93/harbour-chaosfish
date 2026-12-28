@@ -127,8 +127,11 @@ private slots:
         QCOMPARE(store.progressAll().value("g").positionMs, qint64(120 * 1000));
         store.saveProgress(QStringLiteral("g"), 590 * 1000, 600 * 1000);       // 98,3 %: gesehen
         QVERIFY(store.progress(QStringLiteral("g")).watchedAt > 0);
-        store.saveProgress(QStringLiteral("g"), 30 * 1000, 600 * 1000);        // erneut ansehen
-        QVERIFY(store.progress(QStringLiteral("g")).watchedAt > 0);            // bleibt gesehen
+        store.saveProgress(QStringLiteral("g"), 200 * 1000, 600 * 1000);       // erneut ansehen
+        QVERIFY(store.progress(QStringLiteral("g")).watchedAt > 0);            // Vermerk bleibt
+        QCOMPARE(store.resumePosition(QStringLiteral("g")), 195.0 * 1000);     // Stelle zählt wieder
+        store.setWatched(QStringLiteral("g"), true);                           // von Hand gesehen
+        QCOMPARE(store.resumePosition(QStringLiteral("g")), 0.0);
         store.setWatched(QStringLiteral("g"), false);
         QVERIFY(store.progress(QStringLiteral("g")).watchedAt == 0);
         store.resetProgress(QStringLiteral("g"));

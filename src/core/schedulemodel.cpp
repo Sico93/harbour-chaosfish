@@ -135,7 +135,7 @@ QVariant ScheduleModel::valueFor(int si, int role) const
     case MarkedRole: return m_marked.contains(s.guid);
     case RoomGuidRole: return s.roomGuid;
     case ProgressRole: return Progress::fraction(m_progress.value(s.guid));
-    case WatchedRole: return m_progress.value(s.guid).watchedAt > 0;
+    case WatchedRole: return Progress::state(m_progress.value(s.guid)) == Progress::Watched;
     case RemainingMinutesRole: return Progress::remainingMinutes(m_progress.value(s.guid));
     case ResumeMsRole: return double(Progress::resumePosition(m_progress.value(s.guid)));
     case WatchSectionRole: return watchSectionName(watchSection(si));
@@ -654,7 +654,7 @@ void ScheduleModel::updateSummary()
                         : (s.endUtc > s.startUtc ? (s.endUtc - s.startUtc) * 1000 : 0);
         ++count;
         totalMs += duration;
-        if (p.watchedAt > 0) {
+        if (Progress::state(p) == Progress::Watched) {
             ++watchedCount;
             doneMs += duration;
         } else {
@@ -722,7 +722,7 @@ ScheduleModel::WatchSection ScheduleModel::watchSection(int si) const
 {
     const Session &s = m_schedule.sessions.at(si);
     const ProgressEntry p = m_progress.value(s.guid);
-    if (p.watchedAt > 0)
+    if (Progress::state(p) == Progress::Watched)
         return Watched;
     if (m_recordings.contains(s.guid))
         return Progress::state(p) == Progress::InProgress ? ContinueWatching : ReadyToWatch;

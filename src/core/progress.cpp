@@ -1,10 +1,19 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "progress.h"
 
+namespace {
+// Stelle liegt am Ende (Schwelle erreicht bzw. Dauer unbekannt): gilt nicht als angefangen
+bool atEnd(const ProgressEntry &e)
+{
+    return e.durationMs > 0 && e.positionMs * 100.0 >= e.durationMs * Progress::DefaultThreshold;
+}
+}
+
 Progress::State Progress::state(const ProgressEntry &e)
 {
+    const bool started = e.positionMs >= StartedAfterMs && !atEnd(e);
     if (e.watchedAt > 0)
-        return Watched;
+        return started ? InProgress : Watched;   // erneutes Ansehen
     if (e.positionMs >= StartedAfterMs)
         return InProgress;
     return Unwatched;
@@ -32,7 +41,7 @@ qint64 Progress::resumePosition(const ProgressEntry &e)
 
 double Progress::fraction(const ProgressEntry &e)
 {
-    if (e.watchedAt > 0)
+    if (state(e) == Watched)
         return 1.0;
     if (e.durationMs <= 0)
         return 0.0;
@@ -41,7 +50,7 @@ double Progress::fraction(const ProgressEntry &e)
 
 int Progress::remainingMinutes(const ProgressEntry &e)
 {
-    if (e.watchedAt > 0 || e.durationMs <= 0)
+    if (state(e) == Watched || e.durationMs <= 0)
         return 0;
     const qint64 rest = qMax<qint64>(0, e.durationMs - e.positionMs);
     return int((rest + 59999) / 60000);
