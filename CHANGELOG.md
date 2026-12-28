@@ -7,6 +7,7 @@ Jeder Abschnitt heißt genau wie der Release-Tag; der Release-Workflow übernimm
 - Abspielfortschritt für Aufzeichnungen: Watchlist und Fahrplan zeigen einen Balken mit „noch 23 min“ bzw. „✓ Gesehen“
 - „Weiterschauen“ setzt 5 Sekunden vor der letzten Stelle fort; gespeichert wird alle 10 Sekunden, bei Pause, Sprung und beim Verlassen, aber nur nach echtem Abspielen
 - Ab 97,5 % gilt eine Aufzeichnung als gesehen (einstellbar 80–100 %); von Hand „Als gesehen markieren“ und „Fortschritt zurücksetzen“ in den Details
+- Watchlist: Gesamtbalken über alle markierten Sessions mit Aufzeichnung („3 von 8 Aufzeichnungen gesehen · noch 2 h 10 min“), nach Laufzeit gewichtet
 - Sperrbildschirm zeigt bei Aufzeichnungen die Position
 
 ## 0.4.1

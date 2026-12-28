@@ -571,6 +571,39 @@ private slots:
         QVERIFY(!m.data(i, ScheduleModel::WatchedRole).toBool());
     }
 
+    void recordingSummary()
+    {
+        ScheduleModel w(true);
+        w.setSchedule(load());
+        w.setMarked(QStringLiteral("e-hall"), true);   // 10:00–11:30? Dauer aus dem Fahrplan
+        w.setMarked(QStringLiteral("e-day2"), true);
+        w.setMarked(QStringLiteral("e-sos"), true);    // ohne Aufzeichnung: zählt nicht
+        QCOMPARE(w.recordingSummary().value("count").toInt(), 0);
+        QHash<QString, QString> links;
+        links.insert(QStringLiteral("e-hall"), QStringLiteral("https://media.ccc.de/v/a"));
+        links.insert(QStringLiteral("e-day2"), QStringLiteral("https://media.ccc.de/v/b"));
+        QSignalSpy spy(&w, &ScheduleModel::recordingSummaryChanged);
+        w.setRecordings(links);
+        QVERIFY(spy.count() >= 1);
+        QVariantMap s = w.recordingSummary();
+        QCOMPARE(s.value("count").toInt(), 2);
+        QCOMPARE(s.value("fraction").toDouble(), 0.0);
+        ProgressEntry seen;
+        seen.positionMs = 100;
+        seen.durationMs = 1800 * 1000;
+        seen.watchedAt = 1;
+        ProgressEntry half;
+        half.positionMs = 900 * 1000;
+        half.durationMs = 1800 * 1000;
+        w.setProgress(QHash<QString, ProgressEntry>{{QStringLiteral("e-hall"), seen}, {QStringLiteral("e-day2"), half}});
+        s = w.recordingSummary();
+        QCOMPARE(s.value("watchedCount").toInt(), 1);
+        QCOMPARE(s.value("fraction").toDouble(), 0.75);
+        QCOMPARE(s.value("remainingMinutes").toInt(), 15);
+        w.setMarked(QStringLiteral("e-hall"), false);
+        QCOMPARE(w.recordingSummary().value("count").toInt(), 1);
+    }
+
     void trackFilter()
     {
         ScheduleModel m;

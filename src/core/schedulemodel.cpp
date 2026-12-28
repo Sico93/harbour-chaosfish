@@ -241,6 +241,7 @@ void ScheduleModel::filter()
             continue;
         m_visible.append(i);
     }
+    updateSummary();
 }
 
 void ScheduleModel::refilter()
@@ -580,6 +581,7 @@ void ScheduleModel::setGhosts(const QVector<Session> &ghosts)
 void ScheduleModel::setProgress(const QHash<QString, ProgressEntry> &progress)
 {
     m_progress = progress;
+    updateSummary();
     if (!m_visible.isEmpty())
         emit dataChanged(index(0), index(m_visible.size() - 1),
                          QVector<int>() << ProgressRole << WatchedRole << RemainingMinutesRole << ResumeMsRole);
@@ -588,11 +590,46 @@ void ScheduleModel::setProgress(const QHash<QString, ProgressEntry> &progress)
 void ScheduleModel::updateProgress(const QString &guid, const ProgressEntry &entry)
 {
     m_progress.insert(guid, entry);
+    updateSummary();
     for (int row = 0; row < m_visible.size(); ++row) {
         if (m_schedule.sessions.at(m_visible.at(row)).guid == guid) {
             emit dataChanged(index(row), index(row),
                              QVector<int>() << ProgressRole << WatchedRole << RemainingMinutesRole << ResumeMsRole);
             break;
         }
+    }
+}
+
+void ScheduleModel::updateSummary()
+{
+    int count = 0;
+    int watchedCount = 0;
+    qint64 totalMs = 0;
+    qint64 doneMs = 0;
+    for (int si : m_visible) {
+        const Session &s = m_schedule.sessions.at(si);
+        if (!m_recordings.contains(s.guid))
+            continue;
+        const ProgressEntry p = m_progress.value(s.guid);
+        // Noch nie geöffnet: Länge laut Fahrplan
+        qint64 duration = p.durationMs > 0 ? p.durationMs
+                        : (s.endUtc > s.startUtc ? (s.endUtc - s.startUtc) * 1000 : 0);
+        ++count;
+        totalMs += duration;
+        if (p.watchedAt > 0) {
+            ++watchedCount;
+            doneMs += duration;
+        } else {
+            doneMs += qMin(p.positionMs, duration);
+        }
+    }
+    QVariantMap m;
+    m.insert(QStringLiteral("count"), count);
+    m.insert(QStringLiteral("watchedCount"), watchedCount);
+    m.insert(QStringLiteral("fraction"), totalMs > 0 ? double(doneMs) / double(totalMs) : 0.0);
+    m.insert(QStringLiteral("remainingMinutes"), int((qMax<qint64>(0, totalMs - doneMs) + 59999) / 60000));
+    if (m != m_summary) {
+        m_summary = m;
+        emit recordingSummaryChanged();
     }
 }

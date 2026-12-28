@@ -28,6 +28,9 @@ class ScheduleModel : public QAbstractListModel
     Q_PROPERTY(QStringList hiddenTracks READ hiddenTracks WRITE setHiddenTracks NOTIFY hiddenTracksChanged)
     // [{key, name, color, count, hidden}] nach Name, "Ohne Track" zuletzt
     Q_PROPERTY(QVariantList tracks READ tracks NOTIFY tracksChanged)
+    // Gesamtfortschritt über alle sichtbaren Sessions mit Aufzeichnung (für die Watchlist):
+    // {count, watchedCount, fraction 0..1, remainingMinutes}; Anteil nach Laufzeit.
+    Q_PROPERTY(QVariantMap recordingSummary READ recordingSummary NOTIFY recordingSummaryChanged)
     Q_PROPERTY(int count READ rowCount NOTIFY countChanged)
     Q_PROPERTY(int totalCount READ totalCount NOTIFY countChanged)
     Q_PROPERTY(QString conferenceTitle READ conferenceTitle NOTIFY scheduleChanged)
@@ -92,6 +95,7 @@ public:
     Q_INVOKABLE void setTrackHidden(const QString &key, bool hidden);
     Q_INVOKABLE void showAllTracks();
     QVariantList tracks() const;
+    QVariantMap recordingSummary() const { return m_summary; }
     int dayIndex() const { return m_dayIndex; }
     void setDayIndex(int index);
     QString searchText() const { return m_searchText; }
@@ -125,6 +129,7 @@ signals:
     void hideUnknownChanged();
     void hiddenTracksChanged();
     void tracksChanged();
+    void recordingSummaryChanged();
     void dayIndexChanged();
     void searchTextChanged();
     void countChanged();
@@ -143,6 +148,8 @@ private:
     Schedule m_schedule;
     QVector<Session> m_ghosts;
     QHash<QString, ProgressEntry> m_progress;
+    QVariantMap m_summary;
+    void updateSummary();
     QTimeZone m_zone;
     QHash<QString, QString> m_recordings;
     QSet<QString> m_marked;
