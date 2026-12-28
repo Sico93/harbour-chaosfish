@@ -2,6 +2,13 @@
 
 Jeder Abschnitt heißt genau wie der Release-Tag; der Release-Workflow übernimmt ihn als Release-Notes.
 
+## 0.5.0
+
+- Abspielfortschritt für Aufzeichnungen: Watchlist und Fahrplan zeigen einen Balken mit „noch 23 min“ bzw. „✓ Gesehen“
+- „Weiterschauen“ setzt 5 Sekunden vor der letzten Stelle fort; gespeichert wird alle 10 Sekunden, bei Pause, Sprung und beim Verlassen, aber nur nach echtem Abspielen
+- Ab 97,5 % gilt eine Aufzeichnung als gesehen (einstellbar 80–100 %); von Hand „Als gesehen markieren“ und „Fortschritt zurücksetzen“ in den Details
+- Sperrbildschirm zeigt bei Aufzeichnungen die Position
+
 ## 0.4.1
 
 - Aufzeichnungen: 45 Sekunden zurück und 30 Sekunden vor, im Player und auf dem Sperrbildschirm (dort über die Tasten „Vorheriger“ und „Nächster“)

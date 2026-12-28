@@ -6,6 +6,7 @@
 #include "livestreammodel.h"
 #include "livestreams.h"
 #include "notices.h"
+#include "progress.h"
 
 #include <QElapsedTimer>
 #include <QFile>
@@ -531,6 +532,43 @@ private slots:
         s.setGhosts(QVector<Session>() << ghost);
         s.setSchedule(load());
         QCOMPARE(s.rowForGuid(QStringLiteral("weg")), -1);
+    }
+
+    void progressRules()
+    {
+        ProgressEntry e;
+        QCOMPARE(Progress::state(e), Progress::Unwatched);
+        e = Progress::update(e, 20 * 1000, 60 * 60 * 1000, 100);
+        QCOMPARE(Progress::state(e), Progress::Unwatched);        // unter 30 s
+        QCOMPARE(Progress::resumePosition(e), qint64(0));
+        e = Progress::update(e, 30 * 60 * 1000, 0, 200);          // Dauer bleibt bekannt
+        QCOMPARE(Progress::state(e), Progress::InProgress);
+        QCOMPARE(e.durationMs, qint64(60 * 60 * 1000));
+        QCOMPARE(Progress::resumePosition(e), qint64(30 * 60 * 1000 - 5000));
+        QCOMPARE(Progress::fraction(e), 0.5);
+        QCOMPARE(Progress::remainingMinutes(e), 30);
+        e = Progress::update(e, 3510 * 1000, 0, 300);             // 97,5 %
+        QCOMPARE(Progress::state(e), Progress::Watched);
+        QCOMPARE(e.watchedAt, qint64(300));
+        QCOMPARE(Progress::fraction(e), 1.0);
+        QCOMPARE(Progress::remainingMinutes(e), 0);
+        QCOMPARE(Progress::resumePosition(e), qint64(0));
+        e = Progress::update(e, 1000, 0, 400);                    // gesehen bleibt gesehen
+        QCOMPARE(e.watchedAt, qint64(300));
+
+        ScheduleModel m;
+        m.setSchedule(load());
+        ProgressEntry half;
+        half.positionMs = 600 * 1000;
+        half.durationMs = 1200 * 1000;
+        QSignalSpy changed(&m, &QAbstractItemModel::dataChanged);
+        m.updateProgress(QStringLiteral("e-hall"), half);
+        QCOMPARE(changed.count(), 1);
+        const QModelIndex i = m.index(m.rowForGuid("e-hall"));
+        QCOMPARE(m.data(i, ScheduleModel::ProgressRole).toDouble(), 0.5);
+        QCOMPARE(m.data(i, ScheduleModel::RemainingMinutesRole).toInt(), 10);
+        QCOMPARE(m.data(i, ScheduleModel::ResumeMsRole).toDouble(), 595.0 * 1000);
+        QVERIFY(!m.data(i, ScheduleModel::WatchedRole).toBool());
     }
 
     void trackFilter()

@@ -46,6 +46,19 @@ Page {
                 onCheckedChanged: if (checked !== reminderService.changesEnabled) reminderService.changesEnabled = checked
             }
 
+            SectionHeader { text: qsTr("Aufzeichnungen") }
+
+            Slider {
+                width: parent.width
+                label: qsTr("Gilt als gesehen ab")
+                minimumValue: 80
+                maximumValue: 100
+                stepSize: 0.5
+                value: bookmarkStore.watchedThreshold
+                valueText: value.toLocaleString(Qt.locale(), "f", 1) + " %"
+                onDownChanged: if (!down) bookmarkStore.watchedThreshold = value
+            }
+
             Item { width: 1; height: Theme.paddingLarge }
 
             Label {

@@ -27,6 +27,16 @@ Page {
     property string resolveError
     property bool resolving: !live && source === "" && resolveError === ""
 
+    // Fortschritt nur speichern, wenn wirklich abgespielt wurde: Öffnen und gleich wieder
+    // Zurückgehen darf die gespeicherte Stelle nicht mit 0 überschreiben (ADR-005).
+    property bool played: false
+    property bool resumed: false
+
+    function saveProgress() {
+        if (!live && played && player.duration > 0)
+            bookmarkStore.saveProgress(guid, player.position, player.duration)
+    }
+
     function formatTime(ms) {
         var s = Math.floor(ms / 1000)
         var h = Math.floor(s / 3600)
@@ -90,6 +100,39 @@ Page {
         id: player
         source: page.source
         autoPlay: true
+
+        onPlaybackStateChanged: {
+            if (playbackState === MediaPlayer.PlayingState) {
+                page.played = true
+            } else if (playbackState === MediaPlayer.PausedState) {
+                page.saveProgress()
+            } else if (status === MediaPlayer.EndOfMedia && page.played && !page.live) {
+                // Ende erreicht: gesehen. Nach stop() steht die Position auf 0, also Dauer speichern.
+                bookmarkStore.saveProgress(page.guid, duration, duration)
+                page.played = false
+            }
+        }
+        // An der gespeicherten Stelle fortsetzen, sobald gespult werden kann
+        onSeekableChanged: {
+            if (seekable && !page.live && !page.resumed) {
+                page.resumed = true
+                var at = bookmarkStore.resumePosition(page.guid)
+                if (at > 0)
+                    seek(at)
+            }
+        }
+    }
+
+    Timer {
+        interval: 10 * 1000
+        repeat: true
+        running: !page.live && player.playbackState === MediaPlayer.PlayingState
+        onTriggered: page.saveProgress()
+    }
+
+    Connections {
+        target: Qt.application
+        onStateChanged: page.saveProgress()   // App in den Hintergrund
     }
 
     // Medienanzeige auf dem Sperrbildschirm (MPRIS); Fehler dort lassen den Player in Ruhe.
@@ -114,6 +157,7 @@ Page {
         value: page.live ? qsTr("Live · %1").arg(page.room.name || page.roomSlug) : qsTr("Aufzeichnung")
     }
     Binding { target: mprisLoader.item; property: "art"; value: page.poster; when: mprisLoader.status === Loader.Ready }
+    Binding { target: mprisLoader.item; property: "position"; value: page.live ? 0 : player.position; when: mprisLoader.status === Loader.Ready }
 
     VideoOutput {
         anchors.fill: parent
@@ -200,6 +244,7 @@ Page {
             onClicked: {
                 player.seek(Math.max(0, player.position - 45000))
                 hideTimer.restart()
+                page.saveProgress()
             }
         }
         Button {
@@ -210,6 +255,7 @@ Page {
             onClicked: {
                 player.seek(Math.min(player.duration, player.position + 30000))
                 hideTimer.restart()
+                page.saveProgress()
             }
         }
 
@@ -257,8 +303,10 @@ Page {
                 valueText: page.formatTime(value) + " / " + page.formatTime(player.duration)
                 // Silica-Slider: "down" statt pressed/released
                 onDownChanged: {
-                    if (!down)
+                    if (!down) {
                         player.seek(value)
+                        page.saveProgress()
+                    }
                     hideTimer.restart()
                 }
 
@@ -292,5 +340,9 @@ Page {
         }
     }
 
-    Component.onDestruction: player.stop()
+    Component.onDestruction: {
+        saveProgress()
+        played = false   // stop() setzt die Position auf 0, das darf nicht mehr gespeichert werden
+        player.stop()
+    }
 }

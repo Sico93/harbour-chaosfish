@@ -71,6 +71,15 @@ int main(int argc, char *argv[])
     scheduleModel.setMarkedGuids(bookmarks.all());
     watchlistModel.setMarkedGuids(bookmarks.all());
     livestreamModel.setMarkedGuids(bookmarks.all());
+    // Abspielfortschritt (ADR-005)
+    bookmarks.setWatchedThreshold(settings.value(QStringLiteral("watched_threshold"), Progress::DefaultThreshold).toDouble());
+    QObject::connect(&bookmarks, &BookmarkStore::watchedThresholdChanged, [&settings, &bookmarks]() {
+        settings.setValue(QStringLiteral("watched_threshold"), bookmarks.watchedThreshold());
+    });
+    scheduleModel.setProgress(bookmarks.progressAll());
+    watchlistModel.setProgress(bookmarks.progressAll());
+    QObject::connect(&bookmarks, &BookmarkStore::progressChanged, &scheduleModel, &ScheduleModel::updateProgress);
+    QObject::connect(&bookmarks, &BookmarkStore::progressChanged, &watchlistModel, &ScheduleModel::updateProgress);
     QObject::connect(&bookmarks, &BookmarkStore::markedChanged, &livestreamModel, &LivestreamModel::setMarked);
     QObject::connect(&bookmarks, &BookmarkStore::markedChanged, &scheduleModel, &ScheduleModel::setMarked);
     QObject::connect(&bookmarks, &BookmarkStore::markedChanged, &watchlistModel, &ScheduleModel::setMarked);

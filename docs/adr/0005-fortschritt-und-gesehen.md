@@ -24,6 +24,10 @@ Ab 97,5 % der Laufzeit gilt eine Session als gesehen und wandert in den Bereich 
 - Einmal gesehen bleibt gesehen, auch beim erneuten Ansehen oder wenn der Schwellwert geändert wird.
 - Livestreams zählen nicht für den Fortschritt, weil sie keine feste Laufzeit haben.
 
+## Umsetzung (0.5.0)
+
+Regeln in `src/core/progress` (mit Tests), gespeichert in der Tabelle `progress` (Schema 3), unabhängig von der Markierung. Der Player speichert nur, wenn wirklich abgespielt wurde, und schreibt nach `stop()` keine 0 mehr (der Fehler aus dem Vorbild). Das Ende der Datei zählt als gesehen. Die Bereiche der Watchlist („Weiterschauen“, „Gesehen“, ADR-004) fehlen noch; vorerst zeigt jede Zeile ihren Fortschritt.
+
 ## Folgen
 
 - Bei 60 Minuten Laufzeit sind 97,5 % erst 90 Sekunden vor Schluss erreicht. Wer bei kurzen Videos den Abspann überspringt, bleibt eventuell knapp darunter. Dafür gibt es die Einstellung und das Markieren von Hand.

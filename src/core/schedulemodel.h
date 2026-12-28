@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include "progress.h"
 #include "recordingstatus.h"
 #include "schedule.h"
 
@@ -55,6 +56,10 @@ public:
         SelfOrganizedRole,
         MarkedRole,
         RoomGuidRole,
+        ProgressRole,          // 0..1, gesehen = 1
+        WatchedRole,
+        RemainingMinutesRole,  // 0 = unbekannt oder gesehen
+        ResumeMsRole,          // Startposition für den Player
     };
 
     explicit ScheduleModel(bool onlyMarked = false, QObject *parent = nullptr);
@@ -73,6 +78,9 @@ public:
     // Watchlist: markierte Sessions, die nicht mehr im Fahrplan stehen, mit dem zuletzt bekannten
     // Stand weiter zeigen (state "REMOVED", ADR-008).
     void setGhosts(const QVector<Session> &ghosts);
+    // Abspielfortschritt der Aufzeichnungen (ADR-005)
+    void setProgress(const QHash<QString, ProgressEntry> &progress);
+    void updateProgress(const QString &guid, const ProgressEntry &entry);
     void setMarked(const QString &guid, bool marked);
 
     QString mode() const;
@@ -134,6 +142,7 @@ private:
     bool m_onlyMarked;
     Schedule m_schedule;
     QVector<Session> m_ghosts;
+    QHash<QString, ProgressEntry> m_progress;
     QTimeZone m_zone;
     QHash<QString, QString> m_recordings;
     QSet<QString> m_marked;

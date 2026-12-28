@@ -2,6 +2,7 @@
 #pragma once
 
 #include "notices.h"
+#include "progress.h"
 
 #include <QHash>
 #include <QObject>
@@ -14,6 +15,8 @@ class BookmarkStore : public QObject
 {
     Q_OBJECT
     Q_PROPERTY(int count READ count NOTIFY countChanged)
+    // Ab diesem Anteil in Prozent gilt eine Aufzeichnung als gesehen (ADR-005)
+    Q_PROPERTY(double watchedThreshold READ watchedThreshold WRITE setWatchedThreshold NOTIFY watchedThresholdChanged)
 
 public:
     explicit BookmarkStore(QObject *parent = nullptr);
@@ -40,9 +43,21 @@ public:
     // Alle Markierungen mit ihrem Stand, für Erinnerungen und Änderungsmeldungen.
     QHash<QString, SeenState> states() const;
 
+    // Abspielfortschritt (ADR-005), Tabelle progress, unabhängig von der Markierung.
+    QHash<QString, ProgressEntry> progressAll() const;
+    ProgressEntry progress(const QString &guid) const;
+    Q_INVOKABLE void saveProgress(const QString &guid, double positionMs, double durationMs);
+    Q_INVOKABLE double resumePosition(const QString &guid) const;
+    Q_INVOKABLE void setWatched(const QString &guid, bool watched);
+    Q_INVOKABLE void resetProgress(const QString &guid);
+    double watchedThreshold() const { return m_threshold; }
+    void setWatchedThreshold(double percent);
+
 signals:
     void markedChanged(const QString &guid, bool marked);
     void countChanged();
+    void progressChanged(const QString &guid, const ProgressEntry &entry);
+    void watchedThresholdChanged();
 
 private:
     bool migrate();
@@ -51,4 +66,6 @@ private:
     QString m_connection;
     QString m_lastError;
     QSet<QString> m_marked;
+    double m_threshold = Progress::DefaultThreshold;
+    bool writeProgress(const QString &guid, const ProgressEntry &e);
 };

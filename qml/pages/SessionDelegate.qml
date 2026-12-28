@@ -26,7 +26,7 @@ ListItem {
             }
             MenuItem {
                 visible: model.mediaUrl !== ""
-                text: qsTr("Aufzeichnung abspielen")
+                text: model.resumeMs > 0 ? qsTr("Weiterschauen") : qsTr("Aufzeichnung abspielen")
                 onClicked: Playback.playRecording(model.guid, model.title, model.mediaUrl)
             }
             MenuItem {
@@ -98,6 +98,37 @@ ListItem {
             maximumLineCount: 2
             elide: Text.ElideRight
         }
+        // Abspielfortschritt der Aufzeichnung (ADR-005)
+        Item {
+            width: parent.width
+            height: progressLabel.height
+            visible: model.progress > 0
+
+            Rectangle {
+                id: progressTrack
+                anchors.verticalCenter: parent.verticalCenter
+                width: parent.width - progressLabel.width - Theme.paddingMedium
+                height: Math.max(2, Theme.paddingSmall / 2)
+                radius: height / 2
+                color: Theme.rgba(Theme.primaryColor, 0.15)
+
+                Rectangle {
+                    width: parent.width * model.progress
+                    height: parent.height
+                    radius: parent.radius
+                    color: model.watched ? Theme.secondaryHighlightColor : Theme.highlightColor
+                }
+            }
+            Label {
+                id: progressLabel
+                anchors.right: parent.right
+                text: model.watched ? qsTr("✓ Gesehen")
+                                    : (model.remainingMinutes > 0 ? qsTr("noch %n min", "", model.remainingMinutes) : "")
+                font.pixelSize: Theme.fontSizeTiny
+                color: Theme.highlightColor
+            }
+        }
+
         Label {
             width: parent.width
             text: model.state === "REMOVED" ? qsTr("Nicht mehr im Fahrplan") : [item.running ? (item.live ? qsTr("● Läuft · Livestream") : qsTr("● Läuft")) : "",

@@ -57,6 +57,10 @@ QHash<int, QByteArray> ScheduleModel::roleNames() const
     r[SelfOrganizedRole] = "selfOrganized";
     r[MarkedRole] = "marked";
     r[RoomGuidRole] = "roomGuid";
+    r[ProgressRole] = "progress";
+    r[WatchedRole] = "watched";
+    r[RemainingMinutesRole] = "remainingMinutes";
+    r[ResumeMsRole] = "resumeMs";
     return r;
 }
 
@@ -125,6 +129,10 @@ QVariant ScheduleModel::valueFor(int si, int role) const
     case SelfOrganizedRole: return s.selfOrganized;
     case MarkedRole: return m_marked.contains(s.guid);
     case RoomGuidRole: return s.roomGuid;
+    case ProgressRole: return Progress::fraction(m_progress.value(s.guid));
+    case WatchedRole: return m_progress.value(s.guid).watchedAt > 0;
+    case RemainingMinutesRole: return Progress::remainingMinutes(m_progress.value(s.guid));
+    case ResumeMsRole: return double(Progress::resumePosition(m_progress.value(s.guid)));
     }
     return QVariant();
 }
@@ -567,4 +575,24 @@ void ScheduleModel::setGhosts(const QVector<Session> &ghosts)
                                        [](const Session &s) { return s.state == QLatin1String("REMOVED"); }),
                         base.sessions.end());
     setSchedule(base);
+}
+
+void ScheduleModel::setProgress(const QHash<QString, ProgressEntry> &progress)
+{
+    m_progress = progress;
+    if (!m_visible.isEmpty())
+        emit dataChanged(index(0), index(m_visible.size() - 1),
+                         QVector<int>() << ProgressRole << WatchedRole << RemainingMinutesRole << ResumeMsRole);
+}
+
+void ScheduleModel::updateProgress(const QString &guid, const ProgressEntry &entry)
+{
+    m_progress.insert(guid, entry);
+    for (int row = 0; row < m_visible.size(); ++row) {
+        if (m_schedule.sessions.at(m_visible.at(row)).guid == guid) {
+            emit dataChanged(index(row), index(row),
+                             QVector<int>() << ProgressRole << WatchedRole << RemainingMinutesRole << ResumeMsRole);
+            break;
+        }
+    }
 }

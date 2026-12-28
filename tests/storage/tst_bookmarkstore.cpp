@@ -107,6 +107,36 @@ private slots:
         QCOMPARE(all.value("alt").startNotifiedForUtc, qint64(-1));
     }
 
+    void progressRoundTrip()
+    {
+        QTemporaryDir dir;
+        const QString path = dir.filePath(QStringLiteral("p.sqlite"));
+        {
+            BookmarkStore store;
+            QVERIFY(store.open(path));
+            QSignalSpy spy(&store, &BookmarkStore::progressChanged);
+            store.saveProgress(QStringLiteral("g"), 10 * 1000, 600 * 1000);   // unter 30 s: neu
+            QCOMPARE(store.resumePosition(QStringLiteral("g")), 0.0);
+            store.saveProgress(QStringLiteral("g"), 120 * 1000, 600 * 1000);
+            QCOMPARE(store.resumePosition(QStringLiteral("g")), 115.0 * 1000);
+            QCOMPARE(spy.count(), 2);
+            QVERIFY(store.progress(QStringLiteral("g")).watchedAt == 0);
+        }
+        BookmarkStore store;
+        QVERIFY(store.open(path));
+        QCOMPARE(store.progressAll().value("g").positionMs, qint64(120 * 1000));
+        store.saveProgress(QStringLiteral("g"), 590 * 1000, 600 * 1000);       // 98,3 %: gesehen
+        QVERIFY(store.progress(QStringLiteral("g")).watchedAt > 0);
+        store.saveProgress(QStringLiteral("g"), 30 * 1000, 600 * 1000);        // erneut ansehen
+        QVERIFY(store.progress(QStringLiteral("g")).watchedAt > 0);            // bleibt gesehen
+        store.setWatched(QStringLiteral("g"), false);
+        QVERIFY(store.progress(QStringLiteral("g")).watchedAt == 0);
+        store.resetProgress(QStringLiteral("g"));
+        QVERIFY(!store.progress(QStringLiteral("g")).isValid());
+        store.setWatchedThreshold(50);
+        QCOMPARE(store.watchedThreshold(), 80.0);
+    }
+
     void emptyGuidIgnored()
     {
         QTemporaryDir dir;

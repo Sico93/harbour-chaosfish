@@ -36,6 +36,11 @@ Page {
         onModelReset: page.reload()
     }
 
+    Connections {
+        target: bookmarkStore
+        onProgressChanged: if (guid === page.guid) page.reload()
+    }
+
     property bool running: clock.now >= (s.startUtc || 0) && clock.now < (s.endUtc || 0)
     property bool live: running && livestreamRepository.generation >= 0 && Playback.liveRow(s.roomGuid || "") >= 0
     property string mediaUrl: s.mediaUrl || ""
@@ -54,6 +59,16 @@ Page {
                 visible: page.mediaUrl !== ""
                 text: qsTr("Auf media.ccc.de öffnen")
                 onClicked: Qt.openUrlExternally(page.mediaUrl)
+            }
+            MenuItem {
+                visible: page.mediaUrl !== "" && page.s.progress > 0
+                text: qsTr("Fortschritt zurücksetzen")
+                onClicked: bookmarkStore.resetProgress(page.guid)
+            }
+            MenuItem {
+                visible: page.mediaUrl !== ""
+                text: page.s.watched ? qsTr("Als nicht gesehen markieren") : qsTr("Als gesehen markieren")
+                onClicked: bookmarkStore.setWatched(page.guid, !page.s.watched)
             }
             MenuItem {
                 text: page.s.marked ? qsTr("Markierung entfernen") : qsTr("Markieren")
@@ -127,6 +142,12 @@ Page {
             DetailItem { label: qsTr("Zeit"); value: (page.s.day || "") + ", " + (page.s.startTime || "") + "–" + (page.s.endTime || "") }
             DetailItem { label: qsTr("Raum"); value: page.s.room || qsTr("kein Raum angegeben") }
             DetailItem { label: qsTr("Aufzeichnung"); value: RecordingText.label(page.s.recordingStatus, page.mediaUrl, page.s.state) }
+            DetailItem {
+                label: qsTr("Fortschritt")
+                visible: page.s.progress > 0
+                value: page.s.watched ? qsTr("gesehen")
+                                      : qsTr("%1 % · noch %n min", "", page.s.remainingMinutes).arg(Math.round(page.s.progress * 100))
+            }
             DetailItem { label: qsTr("Personen"); value: page.s.persons || ""; visible: (page.s.persons || "") !== "" }
             DetailItem { label: qsTr("Sprache"); value: page.s.languages || ""; visible: (page.s.languages || "") !== "" }
             DetailItem { label: qsTr("Art"); value: page.s.type || ""; visible: (page.s.type || "") !== "" }
@@ -146,7 +167,7 @@ Page {
                 Button {
                     anchors.horizontalCenter: parent.horizontalCenter
                     visible: page.mediaUrl !== ""
-                    text: qsTr("Aufzeichnung abspielen")
+                    text: page.s.resumeMs > 0 ? qsTr("Weiterschauen") : qsTr("Aufzeichnung abspielen")
                     onClicked: Playback.playRecording(page.guid, page.s.title, page.mediaUrl)
                 }
             }

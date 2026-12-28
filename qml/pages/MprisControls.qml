@@ -15,6 +15,7 @@ MprisPlayer {
     property string album
     property string art
     property bool live: true
+    // position (ms) bindet PlayerPage, damit der Sperrbildschirm den Fortschritt zeigt
 
     serviceName: "harbour-chaosfish"
     identity: "Chaosfish"
@@ -55,7 +56,8 @@ MprisPlayer {
 
     onPlayRequested: resume()
     onPauseRequested: player.pause()
-    onStopRequested: player.stop()
+    // Aufzeichnung: anhalten statt stoppen, damit die Stelle erhalten bleibt
+    onStopRequested: live ? player.stop() : player.pause()
     onPlayPauseRequested: {
         if (player.playbackState === MediaPlayer.PlayingState)
             player.pause()

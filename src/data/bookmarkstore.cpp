@@ -96,6 +96,17 @@ bool BookmarkStore::migrate()
             || !exec(QStringLiteral("PRAGMA user_version = 2")))
             return false;
     }
+    if (version < 3) {
+        // Fortschritt unabhängig von der Markierung (Entwurf Abschnitt 10, ADR-005)
+        if (!exec(QStringLiteral("CREATE TABLE IF NOT EXISTS progress ("
+                                 " guid TEXT PRIMARY KEY,"
+                                 " position_ms INTEGER NOT NULL DEFAULT 0,"
+                                 " duration_ms INTEGER,"
+                                 " watched_at INTEGER,"
+                                 " last_watched_at INTEGER)"))
+            || !exec(QStringLiteral("PRAGMA user_version = 3")))
+            return false;
+    }
     return true;
 }
 
@@ -194,4 +205,94 @@ QHash<QString, SeenState> BookmarkStore::states() const
     while (q.next())
         out.insert(q.value(0).toString(), readSeen(q, 1));
     return out;
+}
+
+QHash<QString, ProgressEntry> BookmarkStore::progressAll() const
+{
+    QHash<QString, ProgressEntry> out;
+    QSqlQuery q(QSqlDatabase::database(m_connection));
+    if (!q.exec(QStringLiteral("SELECT guid, position_ms, duration_ms, watched_at, last_watched_at FROM progress")))
+        return out;
+    while (q.next()) {
+        ProgressEntry e;
+        e.positionMs = q.value(1).toLongLong();
+        e.durationMs = q.value(2).toLongLong();
+        e.watchedAt = q.value(3).toLongLong();
+        e.lastWatchedAt = q.value(4).toLongLong();
+        out.insert(q.value(0).toString(), e);
+    }
+    return out;
+}
+
+ProgressEntry BookmarkStore::progress(const QString &guid) const
+{
+    QSqlQuery q(QSqlDatabase::database(m_connection));
+    q.prepare(QStringLiteral("SELECT position_ms, duration_ms, watched_at, last_watched_at FROM progress WHERE guid = ?"));
+    q.addBindValue(guid);
+    ProgressEntry e;
+    if (q.exec() && q.next()) {
+        e.positionMs = q.value(0).toLongLong();
+        e.durationMs = q.value(1).toLongLong();
+        e.watchedAt = q.value(2).toLongLong();
+        e.lastWatchedAt = q.value(3).toLongLong();
+    }
+    return e;
+}
+
+bool BookmarkStore::writeProgress(const QString &guid, const ProgressEntry &e)
+{
+    QSqlQuery q(QSqlDatabase::database(m_connection));
+    q.prepare(QStringLiteral("INSERT OR REPLACE INTO progress (guid, position_ms, duration_ms, watched_at, last_watched_at)"
+                             " VALUES (?, ?, ?, ?, ?)"));
+    q.addBindValue(guid);
+    q.addBindValue(e.positionMs);
+    q.addBindValue(e.durationMs);
+    q.addBindValue(e.watchedAt > 0 ? QVariant(e.watchedAt) : QVariant(QVariant::LongLong));
+    q.addBindValue(e.lastWatchedAt);
+    if (!q.exec()) {
+        m_lastError = q.lastError().text();
+        return false;
+    }
+    emit progressChanged(guid, e);
+    return true;
+}
+
+void BookmarkStore::saveProgress(const QString &guid, double positionMs, double durationMs)
+{
+    if (guid.isEmpty())
+        return;
+    const qint64 now = QDateTime::currentMSecsSinceEpoch() / 1000;
+    writeProgress(guid, Progress::update(progress(guid), qint64(positionMs), qint64(durationMs), now, m_threshold));
+}
+
+double BookmarkStore::resumePosition(const QString &guid) const
+{
+    return double(Progress::resumePosition(progress(guid)));
+}
+
+void BookmarkStore::setWatched(const QString &guid, bool watched)
+{
+    ProgressEntry e = progress(guid);
+    e.watchedAt = watched ? QDateTime::currentMSecsSinceEpoch() / 1000 : 0;
+    if (!watched && e.durationMs > 0 && e.positionMs * 100.0 >= e.durationMs * m_threshold)
+        e.positionMs = 0; // sonst gälte es beim nächsten Speichern sofort wieder als gesehen
+    writeProgress(guid, e);
+}
+
+void BookmarkStore::resetProgress(const QString &guid)
+{
+    QSqlQuery q(QSqlDatabase::database(m_connection));
+    q.prepare(QStringLiteral("DELETE FROM progress WHERE guid = ?"));
+    q.addBindValue(guid);
+    if (q.exec())
+        emit progressChanged(guid, ProgressEntry());
+}
+
+void BookmarkStore::setWatchedThreshold(double percent)
+{
+    percent = qBound(80.0, percent, 100.0);
+    if (qFuzzyCompare(percent, m_threshold))
+        return;
+    m_threshold = percent;
+    emit watchedThresholdChanged();
 }
