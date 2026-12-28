@@ -74,6 +74,66 @@ Page {
                 onDownChanged: if (!down) bookmarkStore.watchedThreshold = value
             }
 
+            SectionHeader { text: qsTr("Sichern") }
+
+            Label {
+                x: Theme.horizontalPageMargin
+                width: parent.width - 2 * Theme.horizontalPageMargin
+                wrapMode: Text.Wrap
+                font.pixelSize: Theme.fontSizeExtraSmall
+                color: Theme.secondaryHighlightColor
+                text: qsTr("Watchlist und Abspielstatus als Datei im Ordner Dokumente, etwa für ein neues Gerät. Die Datei zeigt, welche Sessions du markiert und angesehen hast: Gib sie nur weiter, wenn das in Ordnung ist.")
+            }
+
+            Item { width: 1; height: Theme.paddingMedium }
+
+            Button {
+                anchors.horizontalCenter: parent.horizontalCenter
+                width: Theme.buttonWidthMedium
+                text: qsTr("Sicherung erstellen")
+                onClicked: {
+                    var r = backupService.exportBackup()
+                    backupResult.text = r.ok ? qsTr("Gespeichert: %1").arg(r.path)
+                                             : qsTr("Nicht gespeichert: %1").arg(r.error)
+                }
+            }
+
+            Item { width: 1; height: Theme.paddingMedium }
+
+            Button {
+                anchors.horizontalCenter: parent.horizontalCenter
+                width: Theme.buttonWidthMedium
+                // Markierungen gelten nur für Sessions im Fahrplan: erst nach dem Laden einlesen
+                enabled: scheduleModel.totalCount > 0
+                text: qsTr("Sicherung einlesen …")
+                onClicked: {
+                    var dialog = pageStack.push(Qt.resolvedUrl("BackupImportPage.qml"))
+                    dialog.imported.connect(function (text) { backupResult.text = text })
+                }
+            }
+
+            Item { width: 1; height: Theme.paddingMedium; visible: backupResult.visible }
+
+            Label {
+                x: Theme.horizontalPageMargin
+                width: parent.width - 2 * Theme.horizontalPageMargin
+                visible: scheduleModel.totalCount === 0
+                wrapMode: Text.Wrap
+                font.pixelSize: Theme.fontSizeExtraSmall
+                color: Theme.secondaryHighlightColor
+                text: qsTr("Einlesen geht erst, wenn der Fahrplan geladen ist.")
+            }
+
+            Label {
+                id: backupResult
+                x: Theme.horizontalPageMargin
+                width: parent.width - 2 * Theme.horizontalPageMargin
+                visible: text !== ""
+                wrapMode: Text.Wrap
+                font.pixelSize: Theme.fontSizeExtraSmall
+                color: Theme.highlightColor
+            }
+
             Item { width: 1; height: Theme.paddingLarge }
 
             Label {

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include "backup.h"
 #include "notices.h"
 #include "progress.h"
 
@@ -50,6 +51,17 @@ public:
     Q_INVOKABLE double resumePosition(const QString &guid) const;
     Q_INVOKABLE void setWatched(const QString &guid, bool watched);
     Q_INVOKABLE void resetProgress(const QString &guid);
+    // Sicherung (ADR-010): Markierungen und Fortschritt, ohne Titel
+    QVector<BackupEntry> backupEntries() const;
+    struct ImportResult {
+        bool ok = false;
+        int newMarks = 0;       // neu markiert
+        int skippedMarks = 0;   // markiert in der Datei, aber nicht im aktuellen Fahrplan
+        int progressChanged = 0;
+    };
+    // Führt eine Sicherung zusammen, alles oder nichts. Markierungen nur für knownGuids
+    // (Sessions im Fahrplan), Fortschritt immer. Meldet danach markedChanged/progressChanged.
+    ImportResult importBackup(const QVector<BackupEntry> &entries, const QSet<QString> &knownGuids);
     double watchedThreshold() const { return m_threshold; }
     void setWatchedThreshold(double percent);
 
@@ -67,5 +79,5 @@ private:
     QString m_lastError;
     QSet<QString> m_marked;
     double m_threshold = Progress::DefaultThreshold;
-    bool writeProgress(const QString &guid, const ProgressEntry &e);
+    bool writeProgress(const QString &guid, const ProgressEntry &e, bool notify = true);
 };

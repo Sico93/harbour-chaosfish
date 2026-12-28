@@ -1,10 +1,10 @@
 ---
-status: angenommen; Format vorgeschlagen
+status: angenommen; umgesetzt in 0.9.0
 ---
 
 # ADR-010: Lokale Daten mit Export und Import
 
-**Status:** Angenommen, das Format ist ein Vorschlag.
+**Status:** Angenommen, umgesetzt in 0.9.0 (siehe „Umsetzung“).
 
 ## Kontext
 
@@ -45,6 +45,15 @@ Alle Daten liegen lokal in SQLite. Export und Import laufen über eine JSON-Date
 - Der Import führt zusammen: Markierungen werden vereinigt, beim Fortschritt gewinnt der neuere `last_watched_at`, und „gesehen“ geht nie verloren.
 - Einstellungen werden nur nach Rückfrage übernommen.
 - Vor dem Import legt die App selbst eine Sicherung an.
+
+## Umsetzung (0.9.0)
+
+- **Format:** `"format": "chaosfish-backup"`, `"version": 1`, die Liste heißt `"sessions"` statt `"talks"` (Begriff aus dem Glossar). Felder je Session: `guid`, `title` (nur zur Orientierung), `marked_at` (null = nicht markiert), `position_ms`, `duration_ms`, `watched_at`, `last_watched_at`. Zeiten in ISO 8601 UTC. Andere Formate und neuere Versionen werden abgelehnt.
+- **Ohne Einstellungen:** Gewünscht waren Watchlist und Fortschritt. Einstellungen fehlen in der Datei, damit entfällt die Rückfrage.
+- **Zusammenführen** wie vorgeschlagen (`src/core/backup`, mit Tests): Markierungen werden vereinigt, das frühere `marked_at` bleibt. Beim Fortschritt gewinnt das neuere `last_watched_at`, bei Gleichstand der vorhandene Stand. Ein Vermerk „gesehen“ geht nie verloren, bei zwei Vermerken zählt der frühere.
+- **Markierungen nur für Sessions im aktuellen Fahrplan.** Eine markierte guid ohne gespeicherten Stand würde sonst nach zwei Abrufen als „nicht mehr im Fahrplan“ gemeldet, ohne Titel (ADR-008). Der Fortschritt wird immer übernommen. Die Zahl der übersprungenen Markierungen zeigt die App an.
+- **Alles oder nichts:** Der Import läuft in einer SQLite-Transaktion. Vorher schreibt die App den eigenen Stand nach `sicherung-vor-import.json` im App-Datenordner.
+- **Ort:** `~/Documents/chaosfish-backup-JJJJ-MM-TT-HHMM.json`, Sailjail-Berechtigung `Documents` (in Harbour erlaubt). Eingelesen werden Dateien `chaosfish*.json` aus diesem Ordner, ohne Datei-Auswahl. Der Datenschutzhinweis steht in den Einstellungen über den Knöpfen.
 
 ## Folgen
 

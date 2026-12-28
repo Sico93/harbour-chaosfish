@@ -66,6 +66,10 @@ _Avoid_: Resume-Punkt, Watch-Progress
 Zustand einer Session, deren Fortschritt einmal den Schwellwert erreicht hat oder der von Hand so markiert wurde.
 _Avoid_: fertig, abgeschlossen
 
+**Sicherung**:
+Eine Datei mit Watchlist und Fortschritt, die auf ein anderes Gerät mitgenommen und dort eingelesen werden kann.
+_Avoid_: Backup (in der Oberfläche), Export-Datei
+
 ## Meldungen
 
 **Vorwarnung**:

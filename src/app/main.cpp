@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "backupservice.h"
 #include "bookmarkstore.h"
 #include "clock.h"
 #include "nowplaying.h"
@@ -160,6 +161,8 @@ int main(int argc, char *argv[])
     QObject::connect(&recordingRepository, &RecordingRepository::preferredLanguageChanged, [&settings, &recordingRepository]() {
         settings.setValue(QStringLiteral("recording_language"), recordingRepository.preferredLanguage());
     });
+    // Sicherung nach ~/Documents (ADR-010)
+    BackupService backupService(&bookmarks, &scheduleModel, dataDir, conference.value(QStringLiteral("id")).toString());
     ChaosfishNetworkFactory networkFactory;
     QScopedPointer<QQuickView> view(SailfishApp::createView());
     view->engine()->setNetworkAccessManagerFactory(&networkFactory);
@@ -175,6 +178,7 @@ int main(int argc, char *argv[])
     ctx->setContextProperty(QStringLiteral("reminderService"), &reminders);
     ctx->setContextProperty(QStringLiteral("appVersion"), QStringLiteral(APP_VERSION));
     ctx->setContextProperty(QStringLiteral("clock"), &clock);
+    ctx->setContextProperty(QStringLiteral("backupService"), &backupService);
     ctx->setContextProperty(QStringLiteral("nowPlaying"), &nowPlaying);
     ctx->setContextProperty(QStringLiteral("qtVersion"), QString::fromLatin1(qVersion()));
     ctx->setContextProperty(QStringLiteral("dataDir"), dataDir);

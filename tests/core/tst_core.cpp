@@ -9,6 +9,7 @@
 #include "progress.h"
 #include "languages.h"
 #include "recordinglistmodel.h"
+#include "backup.h"
 
 #include <QElapsedTimer>
 #include <QFile>
@@ -114,6 +115,93 @@ private slots:
         QCOMPARE(views.size(), 2);
         QCOMPARE(views.value("e-hall"), 120);
         QCOMPARE(views.value("e-dnr"), 4500);
+    }
+
+    // Sicherung (ADR-010): Hin und zurück, Ablehnen fremder Dateien
+    void backupRoundTrip()
+    {
+        QVector<BackupEntry> in;
+        BackupEntry a;
+        a.guid = QStringLiteral("e-hall");
+        a.title = QStringLiteral("Hauptsaal");
+        a.markedAt = 1798329600;   // 2026-12-27T00:00:00Z
+        a.progress.positionMs = 1260000;
+        a.progress.durationMs = 3600000;
+        a.progress.lastWatchedAt = 1798400000;
+        BackupEntry b;              // nur Fortschritt, gesehen, nicht markiert
+        b.guid = QStringLiteral("e-dnr");
+        b.progress.positionMs = 1000;
+        b.progress.durationMs = 2000;
+        b.progress.watchedAt = 1798390000;
+        b.progress.lastWatchedAt = 1798390000;
+        in << a << b;
+        const QByteArray json = Backup::toJson(in, 1798410000, QStringLiteral("40c3"));
+        QVERIFY(json.contains("\"chaosfish-backup\""));
+        QVERIFY(json.contains("2026-12-27T00:00:00Z"));
+
+        QVector<BackupEntry> out;
+        QString err;
+        QVERIFY2(Backup::parse(json, &out, &err), qPrintable(err));
+        QCOMPARE(out.size(), 2);
+        QCOMPARE(out.at(0).guid, a.guid);
+        QCOMPARE(out.at(0).title, a.title);
+        QCOMPARE(out.at(0).markedAt, a.markedAt);
+        QCOMPARE(out.at(0).progress.positionMs, a.progress.positionMs);
+        QCOMPARE(out.at(0).progress.durationMs, a.progress.durationMs);
+        QCOMPARE(out.at(0).progress.watchedAt, qint64(0));
+        QCOMPARE(out.at(0).progress.lastWatchedAt, a.progress.lastWatchedAt);
+        QCOMPARE(out.at(1).markedAt, qint64(0));
+        QCOMPARE(out.at(1).progress.watchedAt, b.progress.watchedAt);
+
+        QVERIFY(!Backup::parse("kein json", &out, &err));
+        QVERIFY(!Backup::parse("{\"format\": \"c3media-backup\", \"version\": 1, \"sessions\": []}", &out, &err));
+        QVERIFY(!Backup::parse("{\"format\": \"chaosfish-backup\", \"version\": 2, \"sessions\": []}", &out, &err));
+        QVERIFY(err.contains(QStringLiteral("neueren")));
+        QVERIFY(!Backup::parse("{\"format\": \"chaosfish-backup\", \"version\": 1}", &out, &err));
+        QVERIFY(Backup::parse("{\"format\": \"chaosfish-backup\", \"version\": 1, \"sessions\": [{\"title\": \"ohne guid\"}]}", &out, &err));
+        QCOMPARE(out.size(), 0);
+    }
+
+    void backupMergeRules()
+    {
+        ProgressEntry local;
+        local.positionMs = 100000;
+        local.durationMs = 1000000;
+        local.lastWatchedAt = 200;
+        ProgressEntry incoming;
+        incoming.positionMs = 500000;
+        incoming.durationMs = 1000000;
+        incoming.lastWatchedAt = 300;
+
+        // neuerer Stand gewinnt
+        QCOMPARE(Backup::mergeProgress(local, incoming).positionMs, qint64(500000));
+        QCOMPARE(Backup::mergeProgress(incoming, local).positionMs, qint64(500000));
+        // Gleichstand: vorhandener bleibt
+        incoming.lastWatchedAt = 200;
+        QCOMPARE(Backup::mergeProgress(local, incoming).positionMs, qint64(100000));
+        // leere Seite
+        QCOMPARE(Backup::mergeProgress(local, ProgressEntry()).positionMs, qint64(100000));
+        QCOMPARE(Backup::mergeProgress(ProgressEntry(), incoming).positionMs, qint64(500000));
+
+        // gesehen geht nie verloren, auch wenn der Gewinner keinen Vermerk hat
+        ProgressEntry seenOld;
+        seenOld.positionMs = 1000000;
+        seenOld.durationMs = 1000000;
+        seenOld.watchedAt = 150;
+        seenOld.lastWatchedAt = 150;
+        ProgressEntry newer = local;   // last 200, ohne Vermerk
+        const ProgressEntry m = Backup::mergeProgress(seenOld, newer);
+        QCOMPARE(m.watchedAt, qint64(150));
+        QCOMPARE(m.positionMs, qint64(100000));
+        QCOMPARE(Progress::state(m), Progress::InProgress);   // erneut angesehen
+        // beide gesehen: das frühere Datum zählt
+        newer.watchedAt = 190;
+        QCOMPARE(Backup::mergeProgress(seenOld, newer).watchedAt, qint64(150));
+        // Dauer fehlt beim Gewinner: vom anderen übernehmen
+        ProgressEntry noDuration;
+        noDuration.positionMs = 60000;
+        noDuration.lastWatchedAt = 999;
+        QCOMPARE(Backup::mergeProgress(local, noDuration).durationMs, qint64(1000000));
     }
 
     // Seite „Aufzeichnungen“: nur Sessions mit Aufzeichnung, meistgesehen zuerst bzw. neueste zuerst

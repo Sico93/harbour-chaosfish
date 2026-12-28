@@ -2,6 +2,12 @@
 
 Jeder Abschnitt heißt genau wie der Release-Tag; der Release-Workflow übernimmt ihn als Release-Notes.
 
+## 0.9.0
+
+- Sicherung von Watchlist und Abspielstatus (Einstellungen, „Sichern“): erstellt eine Datei im Ordner Dokumente und liest sie auf einem anderen Gerät wieder ein. Beim Einlesen wird zusammengeführt: Markierungen kommen dazu, beim Abspielstatus gewinnt der neuere Stand, „gesehen“ geht nie verloren. Vorher legt die App eine eigene Sicherung an (ADR-010)
+- Neue Berechtigung „Dokumente“ für die Sicherung; Sailfish OS fragt nach dem Update einmal danach
+- Die Schwelle „Gilt als gesehen ab“ gilt jetzt auch für das erneute Ansehen und für das Ende beim ersten Ansehen; bisher blieb eine Aufzeichnung zwischen Schwelle und 97,5 % als angefangen stehen. Eine geänderte Schwelle ordnet die Listen sofort neu
+
 ## 0.8.0
 
 - Neue Seite „Aufzeichnungen“ (Fahrplan, Menü oben): alle bisher veröffentlichten Aufzeichnungen der Veranstaltung, meistgesehen zuerst nach den Aufrufen auf media.ccc.de; im Menü umschaltbar auf „Neueste zuerst“. Zeilen mit Aufrufen, Fortschritt und Markierung wie in Fahrplan und Watchlist

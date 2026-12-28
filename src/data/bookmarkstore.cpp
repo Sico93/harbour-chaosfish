@@ -239,7 +239,7 @@ ProgressEntry BookmarkStore::progress(const QString &guid) const
     return e;
 }
 
-bool BookmarkStore::writeProgress(const QString &guid, const ProgressEntry &e)
+bool BookmarkStore::writeProgress(const QString &guid, const ProgressEntry &e, bool notify)
 {
     QSqlQuery q(QSqlDatabase::database(m_connection));
     q.prepare(QStringLiteral("INSERT OR REPLACE INTO progress (guid, position_ms, duration_ms, watched_at, last_watched_at)"
@@ -253,8 +253,108 @@ bool BookmarkStore::writeProgress(const QString &guid, const ProgressEntry &e)
         m_lastError = q.lastError().text();
         return false;
     }
-    emit progressChanged(guid, e);
+    if (notify)
+        emit progressChanged(guid, e);
     return true;
+}
+
+QVector<BackupEntry> BookmarkStore::backupEntries() const
+{
+    QHash<QString, BackupEntry> byGuid;
+    QSqlQuery q(QSqlDatabase::database(m_connection));
+    if (q.exec(QStringLiteral("SELECT guid, marked_at FROM bookmark"))) {
+        while (q.next()) {
+            BackupEntry &e = byGuid[q.value(0).toString()];
+            e.guid = q.value(0).toString();
+            e.markedAt = qMax<qint64>(1, q.value(1).toLongLong());
+        }
+    }
+    const QHash<QString, ProgressEntry> progress = progressAll();
+    for (auto it = progress.constBegin(); it != progress.constEnd(); ++it) {
+        if (!it.value().isValid())
+            continue;
+        BackupEntry &e = byGuid[it.key()];
+        e.guid = it.key();
+        e.progress = it.value();
+    }
+    QStringList guids = byGuid.keys();
+    guids.sort();
+    QVector<BackupEntry> out;
+    for (const QString &g : guids)
+        out.append(byGuid.value(g));
+    return out;
+}
+
+BookmarkStore::ImportResult BookmarkStore::importBackup(const QVector<BackupEntry> &entries,
+                                                        const QSet<QString> &knownGuids)
+{
+    ImportResult r;
+    QSqlDatabase db = QSqlDatabase::database(m_connection);
+    if (!db.isOpen() || !db.transaction()) {
+        m_lastError = db.lastError().text();
+        return r;
+    }
+    QStringList newMarks;
+    QHash<QString, ProgressEntry> changed;
+    const QHash<QString, ProgressEntry> before = progressAll();
+    bool ok = true;
+    for (const BackupEntry &e : entries) {
+        if (e.markedAt > 0) {
+            QSqlQuery q(db);
+            if (!knownGuids.contains(e.guid)) {
+                if (!m_marked.contains(e.guid))
+                    ++r.skippedMarks;
+            } else if (!m_marked.contains(e.guid)) {
+                q.prepare(QStringLiteral("INSERT OR IGNORE INTO bookmark (guid, marked_at) VALUES (?, ?)"));
+                q.addBindValue(e.guid);
+                q.addBindValue(e.markedAt);
+                ok = q.exec();
+                if (ok && !newMarks.contains(e.guid))
+                    newMarks << e.guid;
+            } else {
+                // schon markiert: das frühere Datum behalten
+                q.prepare(QStringLiteral("UPDATE bookmark SET marked_at = ? WHERE guid = ? AND marked_at > ?"));
+                q.addBindValue(e.markedAt);
+                q.addBindValue(e.guid);
+                q.addBindValue(e.markedAt);
+                ok = q.exec();
+            }
+            if (!ok) {
+                m_lastError = q.lastError().text();
+                break;
+            }
+        }
+        if (e.progress.isValid()) {
+            const ProgressEntry local = changed.contains(e.guid) ? changed.value(e.guid) : before.value(e.guid);
+            const ProgressEntry merged = Backup::mergeProgress(local, e.progress);
+            if (merged.positionMs != local.positionMs || merged.durationMs != local.durationMs
+                || merged.watchedAt != local.watchedAt || merged.lastWatchedAt != local.lastWatchedAt) {
+                if (!writeProgress(e.guid, merged, false)) {
+                    ok = false;
+                    break;
+                }
+                changed.insert(e.guid, merged);
+            }
+        }
+    }
+    if (!ok || !db.commit()) {
+        if (ok)
+            m_lastError = db.lastError().text();
+        db.rollback();
+        return r;
+    }
+    r.ok = true;
+    r.newMarks = newMarks.size();
+    r.progressChanged = changed.size();
+    for (const QString &guid : newMarks) {
+        m_marked.insert(guid);
+        emit markedChanged(guid, true);
+    }
+    if (!newMarks.isEmpty())
+        emit countChanged();
+    for (auto it = changed.constBegin(); it != changed.constEnd(); ++it)
+        emit progressChanged(it.key(), it.value());
+    return r;
 }
 
 void BookmarkStore::saveProgress(const QString &guid, double positionMs, double durationMs)

@@ -12,6 +12,54 @@ class TestBookmarkStore : public QObject
     Q_OBJECT
 
 private slots:
+    // Sicherung (ADR-010): Export aus einem Gerät, Import in ein anderes, Zusammenführen
+    void backupExportImport()
+    {
+        QTemporaryDir dir;
+        BookmarkStore source;
+        QVERIFY(source.open(dir.filePath(QStringLiteral("a.sqlite"))));
+        QVERIFY(source.setMarked(QStringLiteral("known"), true));
+        QVERIFY(source.setMarked(QStringLiteral("gone"), true));
+        source.saveProgress(QStringLiteral("known"), 600000, 1200000);
+        source.saveProgress(QStringLiteral("other"), 1200000, 1200000);   // gesehen, nicht markiert
+        const QVector<BackupEntry> exported = source.backupEntries();
+        QCOMPARE(exported.size(), 3);
+
+        BookmarkStore target;
+        QVERIFY(target.open(dir.filePath(QStringLiteral("b.sqlite"))));
+        target.saveProgress(QStringLiteral("other"), 60000, 1200000);     // lokal weniger weit, aber neuer
+        QSignalSpy marked(&target, &BookmarkStore::markedChanged);
+        QSignalSpy progress(&target, &BookmarkStore::progressChanged);
+
+        QSet<QString> known;
+        known << QStringLiteral("known") << QStringLiteral("other");
+        const BookmarkStore::ImportResult r = target.importBackup(exported, known);
+        QVERIFY2(r.ok, qPrintable(target.lastError()));
+        QCOMPARE(r.newMarks, 1);
+        QCOMPARE(r.skippedMarks, 1);          // "gone" steht nicht im Fahrplan
+        QCOMPARE(marked.count(), 1);
+        QVERIFY(target.isMarked(QStringLiteral("known")));
+        QVERIFY(!target.isMarked(QStringLiteral("gone")));
+        QCOMPARE(target.progress(QStringLiteral("known")).positionMs, qint64(600000));
+        // "other": Zeitstempel gleich oder lokal neuer -> lokale Stelle bleibt, aber gesehen kommt dazu
+        const ProgressEntry other = target.progress(QStringLiteral("other"));
+        QVERIFY(other.watchedAt > 0);
+        QCOMPARE(r.progressChanged, 2);
+        QCOMPARE(progress.count(), 2);
+
+        // Zweiter Import ändert nichts mehr
+        const BookmarkStore::ImportResult again = target.importBackup(exported, known);
+        QVERIFY(again.ok);
+        QCOMPARE(again.newMarks, 0);
+        QCOMPARE(again.progressChanged, 0);
+
+        // Über JSON hin und zurück
+        QVector<BackupEntry> parsed;
+        QString err;
+        QVERIFY(Backup::parse(Backup::toJson(target.backupEntries(), 1, QString()), &parsed, &err));
+        QCOMPARE(parsed.size(), target.backupEntries().size());
+    }
+
     void marksSurviveReopen()
     {
         QTemporaryDir dir;
