@@ -42,7 +42,8 @@ public:
 signals:
     void busyChanged();
     void statusTextChanged();
-    void scheduleReady(const Schedule &schedule);
+    // fromNetwork: frisch geladen; false beim Stand aus dem Cache (zählt nicht als neuer Abruf).
+    void scheduleReady(const Schedule &schedule, bool fromNetwork);
     void refreshStarted();
     void requestParse(const QByteArray &data, bool fromNetwork);
 

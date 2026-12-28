@@ -79,7 +79,7 @@ void ReminderService::emitNotice(const Notice &n)
     emit notify(kind, n.guid, n.summary, n.body, n.openLive, n.roomGuid);
 }
 
-void ReminderService::setSchedule(const Schedule &schedule)
+void ReminderService::setSchedule(const Schedule &schedule, bool fromNetwork)
 {
     m_schedule = schedule;
     m_zone = QTimeZone(schedule.timeZone.toUtf8());
@@ -94,7 +94,12 @@ void ReminderService::setSchedule(const Schedule &schedule)
     const QHash<QString, SeenState> states = m_store->states();
     QVector<Session> ghosts;
     for (auto it = states.constBegin(); it != states.constEnd(); ++it) {
-        const ChangeDetector::Result r = ChangeDetector::compare(it.key(), byGuid.value(it.key()), it.value(),
+        const Session *current = byGuid.value(it.key());
+        // Derselbe Stand aus dem Cache darf das Fehlen nicht ein zweites Mal zählen.
+        if (!current && !fromNetwork && it.value().state != QLatin1String("REMOVED")) {
+            continue;
+        }
+        const ChangeDetector::Result r = ChangeDetector::compare(it.key(), current, it.value(),
                                                                  m_schedule, mode(), now, m_zone);
         m_store->updateSeen(it.key(), r.next);
         if (r.hasNotice && m_changesEnabled)
@@ -126,8 +131,13 @@ void ReminderService::check()
             emitNotice(n);
         next = r.nextDueUtc;
     }
-    if (next != m_nextDueUtc) {
-        m_nextDueUtc = next;
+    // Auch melden, wenn nur die Zeit vergangen ist und „bald fällig“ umkippt,
+    // sonst weckt BackgroundJob weiter nur alle 15 Minuten.
+    m_nextDueUtc = next;
+    const bool soon = dueSoon();
+    if (next != m_lastReportedDue || soon != m_dueSoon) {
+        m_lastReportedDue = next;
+        m_dueSoon = soon;
         emit nextDueChanged();
     }
 }

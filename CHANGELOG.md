@@ -7,7 +7,7 @@ Jeder Abschnitt heißt genau wie der Release-Tag; der Release-Workflow übernimm
 - Erinnerungen an markierte Sessions: Vorwarnung vor Beginn (Standard 10 min, einstellbar 0–60), in den Modi Remote und Alle zusätzlich „Jetzt live“ zum Beginn, wenn der Raum einen Livestream hat. Antippen öffnet den Livestream bzw. die Details.
 - Änderungsmeldungen für markierte Sessions: neue Zeit (ab 5 min), Ausfall, „(moved event)“, nicht mehr im Fahrplan. Raumänderungen nur im Modus On Event.
 - Watchlist: Markierte Sessions, die aus dem Fahrplan verschwinden, bleiben mit „Nicht mehr im Fahrplan“ stehen.
-- Während der Veranstaltung wird der Fahrplan alle 15 Minuten aktualisiert, auch im Ruhezustand des Telefons (BackgroundJob).
+- Während der Veranstaltung wird der Fahrplan alle 15 Minuten aktualisiert, solange die App läuft; im Ruhezustand des Telefons nur, wenn Sessions markiert sind (BackgroundJob).
 - Neue Seite „Einstellungen“ (Pulley-Menü): Erinnerungen, Vorlaufzeit, Änderungsmeldungen
 - Medienanzeige auf dem Sperrbildschirm (MPRIS): Titel, Sprecher und Raum, Abspielen und Pause; bei Aufzeichnungen auch Spulen
 - Meldungen kommen nur, solange die App geöffnet oder minimiert ist (ADR-007).

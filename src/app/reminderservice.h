@@ -39,7 +39,8 @@ public:
     Q_INVOKABLE void wake();
 
 public slots:
-    void setSchedule(const Schedule &schedule);
+    // fromNetwork = false (Cache): Fehlende guids nicht als weiteren Abruf zählen (ADR-008).
+    void setSchedule(const Schedule &schedule, bool fromNetwork);
     void check();
 
 signals:
@@ -64,6 +65,8 @@ private:
     bool m_changesEnabled = true;
     int m_leadMinutes = 10;
     qint64 m_nextDueUtc = -1;
+    bool m_dueSoon = false;
+    qint64 m_lastReportedDue = -1;
     qint64 m_lastRefreshWanted = 0;
     QTimer m_timer;
 };

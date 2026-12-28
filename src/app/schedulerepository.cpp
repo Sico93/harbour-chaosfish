@@ -82,7 +82,7 @@ void ScheduleRepository::onParsed(bool ok, const Schedule &schedule, const QStri
         return;
     }
     m_lastCount = schedule.sessions.size();
-    emit scheduleReady(schedule);
+    emit scheduleReady(schedule, fromNetwork);
     if (fromNetwork) {
         m_download->commit();
         setStatusText(tr("Aktualisiert %1").arg(QLocale().toString(QTime::currentTime(), QStringLiteral("HH:mm"))));
