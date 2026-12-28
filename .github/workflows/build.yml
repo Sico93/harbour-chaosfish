@@ -10,7 +10,7 @@ jobs:
     name: Kernlogik testen
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Qt 5 installieren
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends qtbase5-dev cmake g++ tzdata
       - name: Bauen und testen
@@ -33,13 +33,13 @@ jobs:
         # Jolla Phone (2026) ist aarch64; armv7hl und i486 für ältere Geräte.
         arch: [aarch64, armv7hl, i486]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       # Community-Image coderus/sailfishos-platform-sdk (Tag 5.1.0.11 vom 25.07.2026).
       - uses: coderus/github-sfos-build@sfos5
         with:
           release: 5.1.0.11
           arch: ${{ matrix.arch }}
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: harbour-chaosfish-${{ matrix.arch }}
           # ohne -debuginfo/-debugsource
