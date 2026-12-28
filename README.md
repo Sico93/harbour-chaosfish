@@ -6,7 +6,7 @@ Fahrplan des Chaos Communication Congress für Sailfish OS, mit Filter nach Aufz
 
 ## Installieren mit Harpoon
 
-[Harpoon](https://github.com/JuhaniLehtimaeki/Harpoon) installiert und aktualisiert Apps direkt aus den GitHub-Releases. In Harpoon die App mit der Adresse `https://github.com/Sico93/harbour-chaosfish` hinzufügen; Harpoon wählt das Paket für Gerät und Sailfish-Version. Testversionen (`0.1.0-alpha.1` usw.) sind Prereleases und erscheinen nur, wenn Prereleases in Harpoon eingeschaltet sind.
+[Harpoon](https://github.com/JuhaniLehtimaeki/Harpoon) installiert und aktualisiert Apps direkt aus den GitHub-Releases. In Harpoon die App mit der Adresse `https://github.com/Sico93/harbour-chaosfish` hinzufügen; Harpoon wählt das Paket für Gerät und Sailfish-Version. Ab 0.2.0 sind Releases reguläre Releases mit reiner Versionsnummer; bis 1.0 gilt die App insgesamt als Vorabversion. Die alten Testversionen `0.1.0-alpha.*` sind Prereleases.
 
 ## Installieren (Direktinstallation)
 
