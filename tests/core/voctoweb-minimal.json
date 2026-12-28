@@ -1,8 +1,8 @@
 {
   "acronym": "40c3",
   "events": [
-    {"guid": "e-hall", "frontend_link": "https://media.ccc.de/v/40c3-1-hauptsaal", "slug": "40c3-1-hauptsaal"},
-    {"guid": "e-dnr", "slug": "40c3-2-ohne-frontend-link"},
+    {"guid": "e-hall", "frontend_link": "https://media.ccc.de/v/40c3-1-hauptsaal", "slug": "40c3-1-hauptsaal", "view_count": 120},
+    {"guid": "e-dnr", "slug": "40c3-2-ohne-frontend-link", "view_count": 4500},
     {"guid": "", "frontend_link": "https://media.ccc.de/v/ohne-guid"},
     {"title": "ohne alles"}
   ]

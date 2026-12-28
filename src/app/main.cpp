@@ -8,6 +8,7 @@
 #include "reminderservice.h"
 #include "recordingrepository.h"
 #include "schedulemodel.h"
+#include "recordinglistmodel.h"
 #include "schedulerepository.h"
 
 #include <sailfishapp.h>
@@ -46,6 +47,10 @@ int main(int argc, char *argv[])
 
     ScheduleModel scheduleModel;
     ScheduleModel watchlistModel(true);
+    // Seite „Aufzeichnungen“: ungefilterter Fahrplan, davor Filter und Sortierung nach Klickzahl
+    ScheduleModel recordedSource;
+    RecordingListModel recordingListModel;
+    recordingListModel.setSourceModel(&recordedSource);
     LivestreamModel livestreamModel;
 
     // Sailjail gibt nur ~/.config/<Org>/<App>/ frei, nicht die Standarddatei daneben.
@@ -61,6 +66,10 @@ int main(int argc, char *argv[])
     QObject::connect(&scheduleModel, &ScheduleModel::hideUnknownChanged, [&settings, &scheduleModel]() {
         settings.setValue(QStringLiteral("hide_unknown_remote"), scheduleModel.hideUnknown());
     });
+    recordingListModel.setSortOrder(settings.value(QStringLiteral("recordings_sort"), QStringLiteral("views")).toString());
+    QObject::connect(&recordingListModel, &RecordingListModel::sortOrderChanged, [&settings, &recordingListModel]() {
+        settings.setValue(QStringLiteral("recordings_sort"), recordingListModel.sortOrder());
+    });
     scheduleModel.setHiddenTracks(settings.value(QStringLiteral("hidden_tracks")).toStringList());
     QObject::connect(&scheduleModel, &ScheduleModel::hiddenTracksChanged, [&settings, &scheduleModel]() {
         settings.setValue(QStringLiteral("hidden_tracks"), scheduleModel.hiddenTracks());
@@ -71,6 +80,7 @@ int main(int argc, char *argv[])
         qWarning() << "Datenbank nicht verfügbar:" << bookmarks.lastError();
     scheduleModel.setMarkedGuids(bookmarks.all());
     watchlistModel.setMarkedGuids(bookmarks.all());
+    recordedSource.setMarkedGuids(bookmarks.all());
     livestreamModel.setMarkedGuids(bookmarks.all());
     // Abspielfortschritt (ADR-005)
     bookmarks.setWatchedThreshold(settings.value(QStringLiteral("watched_threshold"), Progress::DefaultThreshold).toDouble());
@@ -79,11 +89,14 @@ int main(int argc, char *argv[])
     });
     scheduleModel.setProgress(bookmarks.progressAll());
     watchlistModel.setProgress(bookmarks.progressAll());
+    recordedSource.setProgress(bookmarks.progressAll());
     QObject::connect(&bookmarks, &BookmarkStore::progressChanged, &scheduleModel, &ScheduleModel::updateProgress);
     QObject::connect(&bookmarks, &BookmarkStore::progressChanged, &watchlistModel, &ScheduleModel::updateProgress);
+    QObject::connect(&bookmarks, &BookmarkStore::progressChanged, &recordedSource, &ScheduleModel::updateProgress);
     QObject::connect(&bookmarks, &BookmarkStore::markedChanged, &livestreamModel, &LivestreamModel::setMarked);
     QObject::connect(&bookmarks, &BookmarkStore::markedChanged, &scheduleModel, &ScheduleModel::setMarked);
     QObject::connect(&bookmarks, &BookmarkStore::markedChanged, &watchlistModel, &ScheduleModel::setMarked);
+    QObject::connect(&bookmarks, &BookmarkStore::markedChanged, &recordedSource, &ScheduleModel::setMarked);
     // Beim Markieren den aktuellen Stand festhalten: Vergleichsbasis für spätere Änderungsmeldungen (ADR-008).
     // Absichtlich nicht bei jedem Abruf aktualisieren, sonst gingen Änderungen unbemerkt verloren.
     QObject::connect(&bookmarks, &BookmarkStore::markedChanged, [&bookmarks, &scheduleModel](const QString &guid, bool marked) {
@@ -105,6 +118,7 @@ int main(int argc, char *argv[])
     RecordingRepository recordingRepository(&nam, cacheDir, conference);
     QObject::connect(&scheduleRepository, &ScheduleRepository::scheduleReady, &scheduleModel, &ScheduleModel::setSchedule);
     QObject::connect(&scheduleRepository, &ScheduleRepository::scheduleReady, &watchlistModel, &ScheduleModel::setSchedule);
+    QObject::connect(&scheduleRepository, &ScheduleRepository::scheduleReady, &recordedSource, &ScheduleModel::setSchedule);
     QObject::connect(&scheduleRepository, &ScheduleRepository::scheduleReady, &livestreamModel, &LivestreamModel::setSchedule);
     LivestreamRepository livestreamRepository(&nam, cacheDir, conference);
 
@@ -123,6 +137,8 @@ int main(int argc, char *argv[])
     QObject::connect(&livestreamRepository, &LivestreamRepository::conferenceReady, &livestreamModel, &LivestreamModel::setConference);
     QObject::connect(&recordingRepository, &RecordingRepository::recordingsReady, &scheduleModel, &ScheduleModel::setRecordings);
     QObject::connect(&recordingRepository, &RecordingRepository::recordingsReady, &watchlistModel, &ScheduleModel::setRecordings);
+    QObject::connect(&recordingRepository, &RecordingRepository::viewCountsReady, &recordedSource, &ScheduleModel::setViewCounts);
+    QObject::connect(&recordingRepository, &RecordingRepository::recordingsReady, &recordedSource, &ScheduleModel::setRecordings);
     // Mit dem Fahrplan wird auch der Stand der Aufzeichnungen aktualisiert (ADR-009).
     QObject::connect(&scheduleRepository, &ScheduleRepository::refreshStarted, &recordingRepository, &RecordingRepository::refresh);
 
@@ -143,6 +159,7 @@ int main(int argc, char *argv[])
     QQmlContext *ctx = view->rootContext();
     ctx->setContextProperty(QStringLiteral("scheduleModel"), &scheduleModel);
     ctx->setContextProperty(QStringLiteral("watchlistModel"), &watchlistModel);
+    ctx->setContextProperty(QStringLiteral("recordingListModel"), &recordingListModel);
     ctx->setContextProperty(QStringLiteral("scheduleRepository"), &scheduleRepository);
     ctx->setContextProperty(QStringLiteral("recordingRepository"), &recordingRepository);
     ctx->setContextProperty(QStringLiteral("bookmarkStore"), &bookmarks);

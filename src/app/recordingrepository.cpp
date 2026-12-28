@@ -35,12 +35,14 @@ RecordingRepository::RecordingRepository(QNetworkAccessManager *nam, const QStri
 bool RecordingRepository::apply(const QByteArray &data)
 {
     QHash<QString, QString> links;
+    QHash<QString, int> views;
     QString error;
-    if (!VoctowebParser::parseConference(data, &links, &error)) {
+    if (!VoctowebParser::parseConference(data, &links, &error, &views)) {
         qWarning() << "media.ccc.de-Antwort nicht lesbar:" << error;
         return false;
     }
     m_links = links;
+    emit viewCountsReady(views);
     emit recordingsReady(m_links);
     return true;
 }

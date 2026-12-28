@@ -14,6 +14,8 @@ ListItem {
     property bool running: clock.now >= model.startUtc && clock.now < model.endUtc
     // Watchlist: Bereiche statt Tage, deshalb den Wochentag unter der Uhrzeit zeigen
     property bool showDay: false
+    // Seite „Aufzeichnungen“: Klickzahl statt Aufzeichnungsstatus zeigen
+    property bool showViews: false
     // generation als Abhängigkeit: neu prüfen, sobald neue Livestream-Daten da sind
     property bool live: running && livestreamRepository.generation >= 0 && Playback.liveRow(model.roomGuid) >= 0
 
@@ -139,8 +141,9 @@ ListItem {
         Label {
             width: parent.width
             text: model.state === "REMOVED" ? qsTr("Nicht mehr im Fahrplan") : [item.running ? (item.live ? qsTr("● Läuft · Livestream") : qsTr("● Läuft")) : "",
+                   item.showViews ? qsTr("%1 Aufrufe").arg(Number(model.viewCount || 0).toLocaleString(Qt.locale(), "f", 0)) : "",
                    model.room, model.track,
-                   RecordingText.shortLabel(model.recordingStatus, model.mediaUrl)]
+                   item.showViews ? "" : RecordingText.shortLabel(model.recordingStatus, model.mediaUrl)]
                   .filter(function (s) { return s !== "" }).join(" · ")
             font.pixelSize: Theme.fontSizeExtraSmall
             color: item.running ? Theme.highlightColor

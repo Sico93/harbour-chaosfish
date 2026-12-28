@@ -8,6 +8,7 @@
 #include "notices.h"
 #include "progress.h"
 #include "languages.h"
+#include "recordinglistmodel.h"
 
 #include <QElapsedTimer>
 #include <QFile>
@@ -106,6 +107,68 @@ private slots:
         QCOMPARE(links.value("e-hall"), QStringLiteral("https://media.ccc.de/v/40c3-1-hauptsaal"));
         QCOMPARE(links.value("e-dnr"), QStringLiteral("https://media.ccc.de/v/40c3-2-ohne-frontend-link"));
         QVERIFY(!VoctowebParser::parseConference("{\"conferences\": []}", &links, &err));
+
+        f.seek(0);
+        QHash<QString, int> views;
+        QVERIFY(VoctowebParser::parseConference(f.readAll(), &links, &err, &views));
+        QCOMPARE(views.size(), 2);
+        QCOMPARE(views.value("e-hall"), 120);
+        QCOMPARE(views.value("e-dnr"), 4500);
+    }
+
+    // Seite „Aufzeichnungen“: nur Sessions mit Aufzeichnung, meistgesehen zuerst bzw. neueste zuerst
+    void recordingListSortsByViews()
+    {
+        ScheduleModel source;
+        source.setSchedule(load());
+        RecordingListModel list;
+        list.setSourceModel(&source);
+        QCOMPARE(list.rowCount(), 0);
+
+        QSignalSpy count(&list, &RecordingListModel::countChanged);
+        QHash<QString, QString> links;
+        links.insert(QStringLiteral("e-hall"), QStringLiteral("https://media.ccc.de/v/a"));
+        links.insert(QStringLiteral("e-dnr"), QStringLiteral("https://media.ccc.de/v/b"));
+        links.insert(QStringLiteral("e-sos"), QStringLiteral("https://media.ccc.de/v/c"));
+        source.setRecordings(links);
+        QCOMPARE(list.rowCount(), 3);
+        QVERIFY(count.count() > 0);
+
+        auto guids = [&list]() {
+            QStringList out;
+            for (int row = 0; row < list.rowCount(); ++row)
+                out << list.index(row, 0).data(ScheduleModel::GuidRole).toString();
+            return out;
+        };
+        auto start = [&source](const char *guid) {
+            return source.sessionByGuid(QString::fromLatin1(guid))->startUtc;
+        };
+
+        QHash<QString, int> views;
+        views.insert(QStringLiteral("e-hall"), 10);
+        views.insert(QStringLiteral("e-dnr"), 900);
+        views.insert(QStringLiteral("e-sos"), 50);
+        source.setViewCounts(views);
+        QCOMPARE(guids(), QStringList() << "e-dnr" << "e-sos" << "e-hall");
+        QCOMPARE(list.index(0, 0).data(ScheduleModel::ViewCountRole).toInt(), 900);
+
+        // Neue Klickzahlen sortieren um
+        views.insert(QStringLiteral("e-hall"), 5000);
+        source.setViewCounts(views);
+        QCOMPARE(guids().first(), QStringLiteral("e-hall"));
+
+        // Neueste zuerst: nach Beginn absteigend
+        list.setSortOrder(QStringLiteral("newest"));
+        QCOMPARE(list.sortOrder(), QStringLiteral("newest"));
+        const QStringList newest = guids();
+        for (int i = 1; i < newest.size(); ++i)
+            QVERIFY(start(qPrintable(newest.at(i - 1))) >= start(qPrintable(newest.at(i))));
+
+        // Aufzeichnung verschwindet wieder
+        links.remove(QStringLiteral("e-sos"));
+        source.setRecordings(links);
+        QCOMPARE(list.rowCount(), 2);
+        QVERIFY(!guids().contains(QStringLiteral("e-sos")));
     }
 
     void parserRejectsOtherFormats()
@@ -969,6 +1032,41 @@ private slots:
         QCOMPARE(changed.count(), 1);
         QCOMPARE(m.data(m.index(m.rowForGuid("e-sos")), ScheduleModel::RecordingStatusRole).toString(), QStringLiteral("YES"));
     }
+    // Optional: Seite „Aufzeichnungen“ mit echten Daten, z. B.
+    // CHAOSFISH_REAL_SCHEDULE=<schedule.v2.json> CHAOSFISH_REAL_VOCTOWEB=<conferences/40c3> ./tst_core
+    void realRecordingListIfAvailable()
+    {
+        const QByteArray schedulePath = qgetenv("CHAOSFISH_REAL_SCHEDULE");
+        const QByteArray voctowebPath = qgetenv("CHAOSFISH_REAL_VOCTOWEB");
+        if (schedulePath.isEmpty() || voctowebPath.isEmpty())
+            QSKIP("CHAOSFISH_REAL_SCHEDULE oder CHAOSFISH_REAL_VOCTOWEB nicht gesetzt");
+        QFile sf(QString::fromLocal8Bit(schedulePath));
+        QFile vf(QString::fromLocal8Bit(voctowebPath));
+        QVERIFY(sf.open(QIODevice::ReadOnly));
+        QVERIFY(vf.open(QIODevice::ReadOnly));
+        Schedule s;
+        QString err;
+        QVERIFY2(ScheduleParser::parseV2(sf.readAll(), &s, &err), qPrintable(err));
+        QHash<QString, QString> links;
+        QHash<QString, int> views;
+        QVERIFY2(VoctowebParser::parseConference(vf.readAll(), &links, &err, &views), qPrintable(err));
+
+        ScheduleModel source;
+        source.setSchedule(s);
+        RecordingListModel list;
+        list.setSourceModel(&source);
+        source.setViewCounts(views);
+        source.setRecordings(links);
+        qInfo("%d Aufzeichnungen bei media.ccc.de, %d in der Liste", links.size(), list.rowCount());
+        for (int row = 0; row < qMin(3, list.rowCount()); ++row)
+            qInfo("  %d  %s", list.index(row, 0).data(ScheduleModel::ViewCountRole).toInt(),
+                  qPrintable(list.index(row, 0).data(ScheduleModel::TitleRole).toString()));
+        QVERIFY(list.rowCount() > 0);
+        for (int row = 1; row < list.rowCount(); ++row)
+            QVERIFY(list.index(row - 1, 0).data(ScheduleModel::ViewCountRole).toInt()
+                    >= list.index(row, 0).data(ScheduleModel::ViewCountRole).toInt());
+    }
+
     // Optional: echte Daten, z. B.
     // CHAOSFISH_REAL_SCHEDULE=<entpackte schedule.v2.json> ./tst_core
     void realScheduleIfAvailable()

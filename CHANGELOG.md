@@ -2,6 +2,10 @@
 
 Jeder Abschnitt heißt genau wie der Release-Tag; der Release-Workflow übernimmt ihn als Release-Notes.
 
+## 0.8.0
+
+- Neue Seite „Aufzeichnungen“ (Fahrplan, Menü oben): alle bisher veröffentlichten Aufzeichnungen der Veranstaltung, meistgesehen zuerst nach den Aufrufen auf media.ccc.de; im Menü umschaltbar auf „Neueste zuerst“. Zeilen mit Aufrufen, Fortschritt und Markierung wie in Fahrplan und Watchlist
+
 ## 0.7.0
 
 - Erneutes Ansehen: Auch bei bereits gesehenen Aufzeichnungen merkt sich die App die Stelle wieder („Weiterschauen“, Balken), bis das Ende erneut erreicht ist

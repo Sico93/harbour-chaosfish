@@ -6,7 +6,8 @@
 #include <QJsonObject>
 #include <QJsonParseError>
 
-bool VoctowebParser::parseConference(const QByteArray &json, QHash<QString, QString> *links, QString *error)
+bool VoctowebParser::parseConference(const QByteArray &json, QHash<QString, QString> *links, QString *error,
+                                     QHash<QString, int> *viewCounts)
 {
     QJsonParseError pe;
     const QJsonDocument doc = QJsonDocument::fromJson(json, &pe);
@@ -22,6 +23,7 @@ bool VoctowebParser::parseConference(const QByteArray &json, QHash<QString, QStr
         return false;
     }
     QHash<QString, QString> out;
+    QHash<QString, int> views;
     for (const QJsonValue &ev : events.toArray()) {
         const QJsonObject e = ev.toObject();
         const QString guid = e.value(QLatin1String("guid")).toString();
@@ -31,10 +33,14 @@ bool VoctowebParser::parseConference(const QByteArray &json, QHash<QString, QStr
             if (!slug.isEmpty())
                 link = QStringLiteral("https://media.ccc.de/v/") + slug;
         }
-        if (!guid.isEmpty() && !link.isEmpty())
+        if (!guid.isEmpty() && !link.isEmpty()) {
             out.insert(guid, link);
+            views.insert(guid, e.value(QLatin1String("view_count")).toInt());
+        }
     }
     *links = out;
+    if (viewCounts)
+        *viewCounts = views;
     return true;
 }
 

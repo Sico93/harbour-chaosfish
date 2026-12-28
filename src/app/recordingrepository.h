@@ -42,6 +42,8 @@ public:
 
 signals:
     void recordingsReady(const QHash<QString, QString> &links);
+    // guid -> Klickzahl auf media.ccc.de; kommt vor recordingsReady
+    void viewCountsReady(const QHash<QString, int> &viewCounts);
     // url leer = keine abspielbare Datei; error beschreibt den Grund.
     // note: Hinweis für den Player, z. B. dass die Wunschsprache fehlt und das Original läuft.
     void resolved(const QString &guid, const QString &url, int duration, const QString &error, const QString &note);

@@ -66,6 +66,7 @@ QHash<int, QByteArray> ScheduleModel::roleNames() const
     r[WatchSectionRole] = "watchSection";
     r[WeekdayRole] = "weekday";
     r[MovedToGuidRole] = "movedToGuid";
+    r[ViewCountRole] = "viewCount";
     return r;
 }
 
@@ -143,6 +144,7 @@ QVariant ScheduleModel::valueFor(int si, int role) const
         const Session *target = m_schedule.sessionBySlug(s.movedToSlug);
         return target ? target->guid : QString();
     }
+    case ViewCountRole: return m_viewCounts.value(s.guid);
     case WeekdayRole: return s.startUtc < 0 ? QString() : QLocale().toString(local(s.startUtc), QStringLiteral("ddd"));
     }
     return QVariant();
@@ -286,6 +288,15 @@ void ScheduleModel::setRecordings(const QHash<QString, QString> &links)
     beginResetModel();
     endResetModel();
     emit countChanged();
+}
+
+void ScheduleModel::setViewCounts(const QHash<QString, int> &viewCounts)
+{
+    if (viewCounts == m_viewCounts)
+        return;
+    m_viewCounts = viewCounts;
+    if (!m_visible.isEmpty())
+        emit dataChanged(index(0), index(m_visible.size() - 1), QVector<int>() << ViewCountRole);
 }
 
 void ScheduleModel::setMarkedGuids(const QSet<QString> &guids)

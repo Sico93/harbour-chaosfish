@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 cmake_minimum_required(VERSION 3.10)
-project(harbour-chaosfish VERSION 0.7.0 LANGUAGES CXX)
+project(harbour-chaosfish VERSION 0.8.0 LANGUAGES CXX)
 
 # Gerät: Qt 5.6 (Sailfish OS 5.1). Keine APIs neuer als Qt 5.6 verwenden.
 set(CMAKE_CXX_STANDARD 14)
@@ -25,6 +25,7 @@ add_library(chaosfish-core STATIC
     src/core/notices.cpp
     src/core/progress.cpp
     src/core/languages.cpp
+    src/core/recordinglistmodel.cpp
 )
 target_include_directories(chaosfish-core PUBLIC src/core)
 target_link_libraries(chaosfish-core PUBLIC Qt5::Core)

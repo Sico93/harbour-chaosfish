@@ -68,6 +68,7 @@ public:
         WatchSectionRole,      // Watchlist: Name des Bereichs (ADR-004)
         WeekdayRole,           // kurzer Wochentag des Beginns, z. B. „Sa“
         MovedToGuidRole,       // „(moved event)“: guid der neu angelegten Session, sonst leer
+        ViewCountRole,         // Klickzahl der Aufzeichnung auf media.ccc.de, 0 = unbekannt
     };
 
     // Bereiche der Watchlist in Anzeigereihenfolge (ADR-004)
@@ -85,6 +86,8 @@ public:
 
     // guid -> Seite auf media.ccc.de; eine vorhandene Aufzeichnung ist Regel 1 in ADR-003.
     void setRecordings(const QHash<QString, QString> &links);
+    // guid -> Klickzahl auf media.ccc.de (Seite „Aufzeichnungen“)
+    void setViewCounts(const QHash<QString, int> &viewCounts);
     void setMarkedGuids(const QSet<QString> &guids);
     // Watchlist: markierte Sessions, die nicht mehr im Fahrplan stehen, mit dem zuletzt bekannten
     // Stand weiter zeigen (state "REMOVED", ADR-008).
@@ -173,6 +176,7 @@ private:
     void updateSummary();
     QTimeZone m_zone;
     QHash<QString, QString> m_recordings;
+    QHash<QString, int> m_viewCounts;
     QSet<QString> m_marked;
     RecordingStatus::Mode m_mode = RecordingStatus::All;
     bool m_hideUnknown = false;

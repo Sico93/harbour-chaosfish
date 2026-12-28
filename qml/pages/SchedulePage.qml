@@ -118,6 +118,10 @@ Page {
                 onClicked: pageStack.push(Qt.resolvedUrl("LivestreamsPage.qml"))
             }
             MenuItem {
+                text: qsTr("Aufzeichnungen")
+                onClicked: pageStack.push(Qt.resolvedUrl("RecordingsPage.qml"))
+            }
+            MenuItem {
                 text: qsTr("Watchlist (%1)").arg(bookmarkStore.count)
                 onClicked: pageStack.push(Qt.resolvedUrl("WatchlistPage.qml"))
             }

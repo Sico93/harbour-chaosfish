@@ -32,10 +32,12 @@ struct EventRecordings {
 };
 
 // Liest GET https://api.media.ccc.de/public/conferences/<acronym> (ADR-009).
-// Ergebnis: guid -> Link auf die Seite der Aufzeichnung (frontend_link).
+// Ergebnis: guid -> Link auf die Seite der Aufzeichnung (frontend_link),
+// optional guid -> Klickzahl (view_count) für die Seite „Aufzeichnungen“.
 class VoctowebParser
 {
 public:
-    static bool parseConference(const QByteArray &json, QHash<QString, QString> *links, QString *error);
+    static bool parseConference(const QByteArray &json, QHash<QString, QString> *links, QString *error,
+                                QHash<QString, int> *viewCounts = nullptr);
     static bool parseEvent(const QByteArray &json, EventRecordings *out, QString *error);
 };
