@@ -46,7 +46,8 @@ public slots:
 signals:
     // kind: "warning", "start", "change"
     void notify(const QString &kind, const QString &guid, const QString &summary, const QString &body,
-                bool openLive, const QString &roomGuid);
+                bool openLive, const QString &roomGuid,
+                const QString &targetGuid);
     void ghostsChanged(const QVector<Session> &ghosts);
     void refreshWanted();
     void settingsChanged();

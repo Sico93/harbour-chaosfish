@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "recordingrepository.h"
 
+#include "languages.h"
+
 #include "cacheddownload.h"
 #include "voctowebparser.h"
 
@@ -66,7 +68,8 @@ void RecordingRepository::resolve(const QString &guid, const QString &language)
     req.setAttribute(QNetworkRequest::FollowRedirectsAttribute, true);
     req.setRawHeader("User-Agent", "harbour-chaosfish/" APP_VERSION);
     QNetworkReply *reply = m_nam->get(req);
-    const QString wanted = language.isEmpty() ? m_language : language;
+    const QString wanted = language.isEmpty() ? m_language
+                         : (language == QLatin1String("original") ? QString() : language);
     connect(reply, &QNetworkReply::finished, this, [this, reply, guid, wanted]() {
         reply->deleteLater();
         const int code = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
@@ -89,4 +92,9 @@ void RecordingRepository::resolve(const QString &guid, const QString &language)
         emit resolved(guid, url, e.duration, url.isEmpty() ? tr("Kein abspielbares Video") : QString(),
                       usedOriginal ? tr("Nicht in der Wunschsprache verfügbar, es läuft das Original") : QString());
     });
+}
+
+bool RecordingRepository::wantsTranslation(const QString &sessionLanguages) const
+{
+    return Languages::wantsTranslation(m_language, sessionLanguages.split(QLatin1Char(',')));
 }

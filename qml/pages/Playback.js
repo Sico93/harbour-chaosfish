@@ -19,13 +19,22 @@ function hasLive(startUtc, endUtc, roomGuid, now) {
     return now >= startUtc && now < endUtc && liveRow(roomGuid) >= 0
 }
 
+// Übersetzten Livestream nehmen? Nach der Spracheinstellung und der Sprache der laufenden Session (ADR-012).
+function wantsTranslation(r) {
+    if (!r.translatedVideoUrl || !r.currentGuid)
+        return false
+    var s = scheduleModel.sessionDetails(r.currentGuid)
+    return recordingRepository.wantsTranslation(s.languages || "")
+}
+
 function playLive(roomGuid) {
     var row = liveRow(roomGuid)
     if (row < 0)
         return
     var r = livestreamModel.get(row)
     pageStack.push(Qt.resolvedUrl("PlayerPage.qml"), {
-        source: r.videoUrl,
+        source: wantsTranslation(r) ? r.translatedVideoUrl : r.videoUrl,
+        translated: wantsTranslation(r),
         roomSlug: r.slug,
         poster: r.poster
     })

@@ -61,7 +61,8 @@ Nano: Raumänderungen werden nur im Modus On Event gemeldet, auch „Raum erstma
 - „Nicht mehr im Fahrplan“ erst, wenn die guid in zwei Abrufen nacheinander fehlt (`bookmark.missing_count`, Schema 2) oder `DELETED` ist. Die Session bleibt in der Watchlist mit dem zuletzt bekannten Titel.
 - Gegenprobe mit den Schnappschüssen 27.12. 22:59 → 28.12. 08:11 UTC, alle Sessions als markiert: 7 Meldungen in „Alle“ (die 7 Zeitänderungen), 12 in On Event (dazu 7 Raumänderungen, 2 Sessions mit beidem).
 - Abruf alle 15 Minuten während der Veranstaltung, solange die App läuft; im Ruhezustand weckt `BackgroundJob` (Nemo.KeepAlive).
-- Noch nicht: „Nur im WLAN aktualisieren“, der Link aus der Beschreibung bei `(moved event)`.
+- Noch nicht: „Nur im WLAN aktualisieren“.
+- Umsetzung 0.7.0: Der Parser liest bei `(moved event)` den Hub-Link `…/event/<slug>/` aus der Beschreibung, die App sucht die Session mit diesem Slug. Gefunden: Die Meldung nennt sie, Antippen öffnet sie. Gegenprobe 40C3 vom 28.12.: 1 von 1 gefunden.
 
 ## Offene Punkte
 

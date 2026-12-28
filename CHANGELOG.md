@@ -2,6 +2,12 @@
 
 Jeder Abschnitt heißt genau wie der Release-Tag; der Release-Workflow übernimmt ihn als Release-Notes.
 
+## 0.7.0
+
+- Livestream startet nach der Spracheinstellung: Ist Deutsch oder Englisch gewählt und spricht die laufende Session eine andere Sprache, läuft gleich die Übersetzung, falls es eine gibt
+- Sprache im Player wechseln, nur für diese Wiedergabe: live zwischen Original und Übersetzung, bei Aufzeichnungen Original/Deutsch/Englisch an derselben Stelle
+- „(moved event)“: Die Meldung nennt die neu angelegte Session mit Zeit, Antippen öffnet sie; in den Details führt „Neu angelegt: zur neuen Session“ dorthin
+
 ## 0.6.0
 
 - Watchlist nach Bereichen (ADR-004): Läuft jetzt, Demnächst, Weiterschauen, Bereit zum Ansehen, Wartet auf Aufzeichnung, Vorbei, Gesehen; ordnet sich mit der Uhr neu, mit Wochentag in jeder Zeile

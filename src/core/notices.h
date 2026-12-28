@@ -31,6 +31,7 @@ struct Notice {
     bool openLive = false;     // Antippen öffnet den Livestream statt der Details
     QString roomGuid;
     qint64 startUtc = -1;
+    QString targetGuid;        // Antippen öffnet diese Session (z. B. die neu angelegte bei „moved event“)
 };
 
 // Änderungsmeldungen (ADR-008). Raumänderungen nur im Modus On Event (Nano, 28.12.2026).

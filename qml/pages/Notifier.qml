@@ -17,7 +17,7 @@ Item {
     // Änderungen stehen daneben.
     property var notifications: ({})
 
-    function show(kind, guid, summary, body, openLive, roomGuid) {
+    function show(kind, guid, summary, body, openLive, roomGuid, targetGuid) {
         var key = (kind === "change" ? "c:" : "r:") + guid
         var n = notifications[key]
         if (!n) {
@@ -27,6 +27,7 @@ Item {
         n.guid = guid
         n.openLive = openLive
         n.roomGuid = roomGuid
+        n.targetGuid = targetGuid || ""
         n.summary = summary
         n.body = body
         n.previewSummary = summary
@@ -40,12 +41,12 @@ Item {
         if (n.openLive && Playback.liveRow(n.roomGuid) >= 0)
             Playback.playLive(n.roomGuid)
         else
-            Playback.openSession(n.guid)
+            Playback.openSession(n.targetGuid !== "" ? n.targetGuid : n.guid)   // moved event: neue Session
     }
 
     Connections {
         target: reminderService
-        onNotify: notifier.show(kind, guid, summary, body, openLive, roomGuid)
+        onNotify: notifier.show(kind, guid, summary, body, openLive, roomGuid, targetGuid)
     }
 
     Component {
@@ -54,6 +55,7 @@ Item {
             property string guid
             property bool openLive
             property string roomGuid
+            property string targetGuid
 
             appName: "Chaosfish"
             appIcon: "harbour-chaosfish"

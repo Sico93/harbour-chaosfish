@@ -7,6 +7,7 @@
 #include "livestreams.h"
 #include "notices.h"
 #include "progress.h"
+#include "languages.h"
 
 #include <QElapsedTimer>
 #include <QFile>
@@ -456,6 +457,20 @@ private slots:
         r = ChangeDetector::compare("e-hall", &movedSession, base, s, All, before, zone);
         QVERIFY(r.hasNotice);
         QCOMPARE(r.notice.summary, QStringLiteral("Verschoben: ") + hall->title);
+        QVERIFY(r.notice.targetGuid.isEmpty());   // kein Ziel bekannt
+        // Ziel per Slug gefunden: Meldung nennt die neue Session, Antippen öffnet sie
+        Schedule withSlug = s;
+        QString day2Title;
+        for (Session &x : withSlug.sessions) {
+            if (x.guid == QLatin1String("e-day2")) {
+                x.slug = QStringLiteral("zweiter-tag");
+                day2Title = x.title;
+            }
+        }
+        movedSession.movedToSlug = QStringLiteral("zweiter-tag");
+        r = ChangeDetector::compare("e-hall", &movedSession, base, withSlug, All, before, zone);
+        QCOMPARE(r.notice.targetGuid, QStringLiteral("e-day2"));
+        QVERIFY(r.notice.body.contains(day2Title));
 
         // Verschwunden: erst beim zweiten fehlenden Abruf, dann nie wieder
         r = ChangeDetector::compare("e-hall", nullptr, base, s, All, before, zone);
@@ -506,6 +521,14 @@ private slots:
             removedFirst += (!cur && r1.next.missingCount == 1) ? 1 : 0;
         }
         qInfo("Änderungsmeldungen: Alle %d, On Event %d, fehlend (1. Abruf) %d", all, onEvent, removedFirst);
+        int moved = 0, movedFound = 0;
+        for (const Session &x : b.sessions) {
+            if (x.title.contains(QLatin1String("(moved event)"))) {
+                ++moved;
+                movedFound += b.sessionBySlug(x.movedToSlug) ? 1 : 0;
+            }
+        }
+        qInfo("moved event: %d, davon neue Session gefunden: %d", moved, movedFound);
         QVERIFY(onEvent >= all);
     }
 
@@ -681,6 +704,34 @@ private slots:
         w.updateProgress(QStringLiteral("e-hall"), seen);
         QCOMPARE(w.guidAt(w.rowCount() - 1), QStringLiteral("e-hall"));
         QCOMPARE(w.data(w.index(w.rowCount() - 1), ScheduleModel::WatchSectionRole).toString(), QStringLiteral("Gesehen"));
+    }
+
+    void movedTargetFromDescription()
+    {
+        QFile f(QStringLiteral(FIXTURE_DIR "/schedule2-moved.json"));
+        QVERIFY(f.open(QIODevice::ReadOnly));
+        const QByteArray json = f.readAll();
+        Schedule s;
+        QString err;
+        QVERIFY2(ScheduleParser::parseV2(json, &s, &err), qPrintable(err));
+        QCOMPARE(s.sessions.at(0).movedToSlug, QStringLiteral("neues-treffen"));
+        QVERIFY(s.sessions.at(1).movedToSlug.isEmpty());   // nur bei „(moved event)“
+        QCOMPARE(s.sessionBySlug(QStringLiteral("neues-treffen"))->guid, QStringLiteral("new"));
+        ScheduleModel m;
+        m.setSchedule(s);
+        QCOMPARE(m.sessionDetails(QStringLiteral("old")).value("movedToGuid").toString(), QStringLiteral("new"));
+    }
+
+    void translationChoice()
+    {
+        QCOMPARE(Languages::toShort("deu"), QStringLiteral("de"));
+        QCOMPARE(Languages::toShort("eng"), QStringLiteral("en"));
+        QVERIFY(!Languages::wantsTranslation(QString(), {"de"}));            // Original gewünscht
+        QVERIFY(Languages::wantsTranslation("eng", {"de"}));                // deutsche Session, Englisch gewünscht
+        QVERIFY(!Languages::wantsTranslation("eng", {"en"}));
+        QVERIFY(!Languages::wantsTranslation("eng", {"de", " en"}));        // zweisprachig: Original reicht
+        QVERIFY(!Languages::wantsTranslation("deu", {}));                   // Sprache unbekannt
+        QVERIFY(Languages::wantsTranslation("deu", {"en"}));
     }
 
     void trackFilter()

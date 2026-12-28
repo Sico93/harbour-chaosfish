@@ -65,6 +65,7 @@ QHash<int, QByteArray> ScheduleModel::roleNames() const
     r[ResumeMsRole] = "resumeMs";
     r[WatchSectionRole] = "watchSection";
     r[WeekdayRole] = "weekday";
+    r[MovedToGuidRole] = "movedToGuid";
     return r;
 }
 
@@ -138,6 +139,10 @@ QVariant ScheduleModel::valueFor(int si, int role) const
     case RemainingMinutesRole: return Progress::remainingMinutes(m_progress.value(s.guid));
     case ResumeMsRole: return double(Progress::resumePosition(m_progress.value(s.guid)));
     case WatchSectionRole: return watchSectionName(watchSection(si));
+    case MovedToGuidRole: {
+        const Session *target = m_schedule.sessionBySlug(s.movedToSlug);
+        return target ? target->guid : QString();
+    }
     case WeekdayRole: return s.startUtc < 0 ? QString() : QLocale().toString(local(s.startUtc), QStringLiteral("ddd"));
     }
     return QVariant();

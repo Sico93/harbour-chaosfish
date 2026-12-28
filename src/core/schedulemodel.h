@@ -67,6 +67,7 @@ public:
         ResumeMsRole,          // Startposition für den Player
         WatchSectionRole,      // Watchlist: Name des Bereichs (ADR-004)
         WeekdayRole,           // kurzer Wochentag des Beginns, z. B. „Sa“
+        MovedToGuidRole,       // „(moved event)“: guid der neu angelegten Session, sonst leer
     };
 
     // Bereiche der Watchlist in Anzeigereihenfolge (ADR-004)

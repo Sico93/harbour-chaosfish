@@ -130,6 +130,14 @@ Page {
                 color: Theme.errorColor
             }
 
+            // „(moved event)“: Die Session wurde neu angelegt (ADR-008)
+            Button {
+                anchors.horizontalCenter: parent.horizontalCenter
+                visible: (page.s.movedToGuid || "") !== ""
+                text: qsTr("Neu angelegt: zur neuen Session")
+                onClicked: Playback.openSession(page.s.movedToGuid)
+            }
+
             Label {
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin

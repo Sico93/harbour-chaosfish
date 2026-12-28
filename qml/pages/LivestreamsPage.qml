@@ -91,7 +91,8 @@ Page {
                                                               / (model.currentEndUtc - model.currentStartUtc)))
                                     : 0
 
-            onClicked: page.play(index, false, false)
+            // Antippen: nach der Spracheinstellung, ggf. gleich die Übersetzung (ADR-012)
+            onClicked: page.play(index, false, Playback.wantsTranslation(livestreamModel.get(index)))
 
             menu: Component {
                 ContextMenu {

@@ -48,6 +48,8 @@ struct Session
     QString url;
     QStringList persons;
     QStringList languages;
+    // Bei „(moved event)“: Slug der neu angelegten Session aus dem Link in der Beschreibung (ADR-008)
+    QString movedToSlug;
     qint64 startUtc = -1;
     qint64 endUtc = -1;
     bool doNotRecord = false;
@@ -67,6 +69,7 @@ struct Schedule
 
     const Room *roomByGuid(const QString &guid) const;
     const Track *trackBySlug(const QString &slug) const;
+    const Session *sessionBySlug(const QString &slug) const;
     // Index des Congress-Tags, in dem utc liegt; 0 = keiner.
     int dayIndexFor(qint64 utc) const;
 };

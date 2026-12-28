@@ -35,8 +35,10 @@ public:
     Q_INVOKABLE void refresh();
 
     // Videodatei einer Session für den Player suchen (/public/events/<guid>, ADR-012).
-    // Antwort kommt über resolved(); language leer = preferredLanguage.
+    // Antwort kommt über resolved(); language leer = preferredLanguage, "original" = Originalsprache.
     Q_INVOKABLE void resolve(const QString &guid, const QString &language = QString());
+    // Livestream: Übersetzung starten? sessionLanguages wie im Model, z. B. "de, en" (ADR-012)
+    Q_INVOKABLE bool wantsTranslation(const QString &sessionLanguages) const;
 
 signals:
     void recordingsReady(const QHash<QString, QString> &links);

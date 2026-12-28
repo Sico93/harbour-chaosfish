@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "scheduleparser.h"
 
+#include <QRegularExpression>
+
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -99,6 +101,30 @@ qint64 ScheduleParser::parseIsoUtc(const QString &s)
     return daysFromCivil(y, mo, d) * 86400 + h * 3600 + mi * 60 + sec - offsetSec;
 }
 
+namespace {
+// Link auf die neu angelegte Session aus der Beschreibung, z. B.
+// „…/hub/de/event/search-engine-creator-meetup-2nd-winter-edition/“. Die Beschreibung ist
+// ein Text oder ein Objekt je Sprache.
+QString movedTarget(const QJsonValue &description)
+{
+    QStringList texts;
+    if (description.isString()) {
+        texts << description.toString();
+    } else if (description.isObject()) {
+        const QJsonObject o = description.toObject();
+        for (auto it = o.constBegin(); it != o.constEnd(); ++it)
+            texts << it.value().toString();
+    }
+    static const QRegularExpression re(QStringLiteral("/event/([A-Za-z0-9_-]+)/?"));
+    for (const QString &text : texts) {
+        const QRegularExpressionMatch m = re.match(text);
+        if (m.hasMatch())
+            return m.captured(1);
+    }
+    return QString();
+}
+}
+
 bool ScheduleParser::parseV2(const QByteArray &json, Schedule *out, QString *error)
 {
     QJsonParseError pe;
@@ -189,6 +215,8 @@ bool ScheduleParser::parseV2(const QByteArray &json, Schedule *out, QString *err
         t.startUtc = parseIsoUtc(str(e, "start"));
         t.endUtc = parseIsoUtc(str(e, "end"));
         t.languages = stringList(e.value(QLatin1String("languages")));
+        if (t.title.contains(QLatin1String("(moved event)"), Qt::CaseInsensitive))
+            t.movedToSlug = movedTarget(e.value(QLatin1String("description")));
 
         const QJsonValue track = e.value(QLatin1String("track"));
         if (track.isObject()) {

@@ -31,6 +31,39 @@ Page {
     // Zurückgehen darf die gespeicherte Stelle nicht mit 0 überschreiben (ADR-005).
     property bool played: false
     property string languageNote   // z. B. Wunschsprache fehlt, Original läuft
+    // Aufzeichnung: Sprache dieser Wiedergabe; "" = Einstellung, sonst "original", "deu", "eng"
+    property string recordingLanguage: ""
+
+    function languageName(code) {
+        if (code === "deu") return qsTr("Deutsch")
+        if (code === "eng") return qsTr("Englisch")
+        return qsTr("Original")
+    }
+
+    // Sprache nur für diese Session wechseln (ADR-012); die Einstellung bleibt.
+    function switchLanguage() {
+        if (live) {
+            translated = !translated
+            source = audioOnly ? (translated ? room.translatedAudioUrl : room.audioUrl)
+                               : (translated ? room.translatedVideoUrl : room.videoUrl)
+            return
+        }
+        var order = ["original", "deu", "eng"]
+        var current = recordingLanguage !== "" ? recordingLanguage
+                                               : (recordingRepository.preferredLanguage || "original")
+        var next = order[(order.indexOf(current) + 1) % order.length]
+        saveProgress()
+        // An derselben Stelle weitermachen
+        if (player.position > 0) {
+            resumeTarget = player.position
+            resumeAttempts = 0
+            resumePending = true
+        }
+        recordingLanguage = next
+        resolveError = ""
+        source = ""
+        recordingRepository.resolve(guid, next)
+    }
 
     // Fortsetzen: Ziel beim Öffnen einmal lesen. Solange der Sprung nicht angekommen ist,
     // wird nichts gespeichert, sonst überschriebe 0:10 die alte Stelle.
@@ -278,6 +311,20 @@ Page {
                 visible: text !== ""
                 color: Theme.secondaryColor
                 font.pixelSize: Theme.fontSizeExtraSmall
+            }
+
+            // Sprache dieser Wiedergabe wechseln
+            Button {
+                visible: page.live ? ((page.audioOnly ? page.room.translatedAudioUrl : page.room.translatedVideoUrl) || "") !== ""
+                                   : page.source !== "" || page.resolveError !== ""
+                width: Theme.buttonWidthMedium
+                text: page.live ? (page.translated ? qsTr("Zum Original") : qsTr("Zur Übersetzung"))
+                                : qsTr("Sprache: %1").arg(page.languageName(page.recordingLanguage !== "" ? page.recordingLanguage
+                                                                                                 : recordingRepository.preferredLanguage))
+                onClicked: {
+                    page.switchLanguage()
+                    hideTimer.restart()
+                }
             }
         }
 

@@ -93,7 +93,13 @@ ChangeDetector::Result ChangeDetector::compare(const QString &guid, const Sessio
         r.notice.summary = tr("Fällt aus: %1").arg(s.title);
     }
     if (isMoved(s.title) && !isMoved(seen.title)) {
-        lines << tr("Neu angelegt, Details in der Beschreibung");
+        const Session *target = schedule.sessionBySlug(s.movedToSlug);
+        if (target && target->guid != guid) {
+            lines << tr("Neu angelegt: %1, %2").arg(target->title, timeText(target->startUtc, -1, zone));
+            r.notice.targetGuid = target->guid;
+        } else {
+            lines << tr("Neu angelegt, Details in der Beschreibung");
+        }
         if (!r.hasNotice)
             r.notice.summary = tr("Verschoben: %1").arg(seen.title);
         r.hasNotice = true;

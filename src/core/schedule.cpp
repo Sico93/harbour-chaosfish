@@ -33,3 +33,14 @@ int Schedule::dayIndexFor(qint64 utc) const
     }
     return 0;
 }
+
+const Session *Schedule::sessionBySlug(const QString &slug) const
+{
+    if (slug.isEmpty())
+        return nullptr;
+    for (const Session &s : sessions) {
+        if (s.slug == slug)
+            return &s;
+    }
+    return nullptr;
+}

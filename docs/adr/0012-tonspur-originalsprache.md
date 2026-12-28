@@ -36,7 +36,7 @@ In HD lässt sich die Sprache damit Harbour-konform wählen, ohne eigene GStream
 
 ## Umsetzung (0.6.0)
 
-Einstellung Original/Deutsch/Englisch (`recording_language`, ISO 639-2). Es zählt nur eine eigene Datei in der Sprache; eine Mehrspur-Datei nicht, weil QtMultimedia die Tonspur nicht wählen kann. Sonst läuft das Original, und der Player zeigt einen Hinweis. Ein Wechsel pro Session im Player fehlt noch, ebenso übersetzte Livestreams als Einstellung.
+Einstellung Original/Deutsch/Englisch (`recording_language`, ISO 639-2). Es zählt nur eine eigene Datei in der Sprache; eine Mehrspur-Datei nicht, weil QtMultimedia die Tonspur nicht wählen kann. Sonst läuft das Original, und der Player zeigt einen Hinweis. **0.7.0:** Wechsel pro Wiedergabe im Player. Livestreams: Die Übersetzung startet, wenn eine Wunschsprache gesetzt ist, die laufende Session eine Sprache angibt und die Wunschsprache nicht darunter ist (zweisprachige Sessions laufen im Original).
 
 ## Folgen
 

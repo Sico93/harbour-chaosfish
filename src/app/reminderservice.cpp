@@ -76,7 +76,7 @@ void ReminderService::emitNotice(const Notice &n)
     const QString kind = n.kind == Notice::Warning ? QStringLiteral("warning")
                        : n.kind == Notice::Start   ? QStringLiteral("start")
                                                    : QStringLiteral("change");
-    emit notify(kind, n.guid, n.summary, n.body, n.openLive, n.roomGuid);
+    emit notify(kind, n.guid, n.summary, n.body, n.openLive, n.roomGuid, n.targetGuid);
 }
 
 void ReminderService::setSchedule(const Schedule &schedule, bool fromNetwork)
