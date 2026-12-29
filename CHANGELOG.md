@@ -2,6 +2,11 @@
 
 Jeder Abschnitt heißt genau wie der Release-Tag; der Release-Workflow übernimmt ihn als Release-Notes.
 
+## 0.13.0
+
+- Neue Einstellung „Matrix im Querformat“ (Abschnitt „Ansicht“): Hochkant zeigt der Fahrplan die Liste, quer die Matrix; Drehen wechselt die Ansicht. Startet die App quer, öffnet sie gleich die Matrix. Ein Wisch zurück zur Liste bleibt möglich und schaltet nicht sofort wieder um
+- Session-Details: Lange Titel und Untertitel brechen jetzt um, statt abgeschnitten zu werden
+
 ## 0.12.0
 
 - Teilen: In den Details einer Session teilt das neue Symbol neben dem Stern den Link, über den Teilen-Dialog von Sailfish OS. Geteilt wird die Seite der Aufzeichnung auf media.ccc.de; solange es sie noch nicht gibt, der Eintrag im Fahrplan. Im Menü oben gibt es dazu „Teilen“ und „Link kopieren“

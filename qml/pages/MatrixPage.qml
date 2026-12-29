@@ -59,6 +59,12 @@ Page {
         scrollTimer.restart()
     }
 
+    // Einstellung „Matrix im Querformat“: hochkant gedreht zurück zur Liste
+    onIsLandscapeChanged: {
+        if (uiSettings.matrixInLandscape && page.status === PageStatus.Active && !page.isLandscape)
+            pageStack.navigateBack()
+    }
+
     onStatusChanged: {
         if (status !== PageStatus.Activating)
             return

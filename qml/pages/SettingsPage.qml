@@ -46,6 +46,15 @@ Page {
                 onCheckedChanged: if (checked !== reminderService.changesEnabled) reminderService.changesEnabled = checked
             }
 
+            SectionHeader { text: qsTr("Ansicht") }
+
+            TextSwitch {
+                text: qsTr("Matrix im Querformat")
+                description: qsTr("Hochkant zeigt der Fahrplan die Liste, quer die Matrix. Drehen wechselt die Ansicht.")
+                checked: uiSettings.matrixInLandscape
+                onCheckedChanged: if (checked !== uiSettings.matrixInLandscape) uiSettings.matrixInLandscape = checked
+            }
+
             SectionHeader { text: qsTr("Sprache und Aufzeichnungen") }
 
             ComboBox {

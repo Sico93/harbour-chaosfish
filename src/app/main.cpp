@@ -11,6 +11,7 @@
 #include "schedulemodel.h"
 #include "recordinglistmodel.h"
 #include "schedulerepository.h"
+#include "uisettings.h"
 
 #include <sailfishapp.h>
 
@@ -75,6 +76,8 @@ int main(int argc, char *argv[])
     QObject::connect(&scheduleModel, &ScheduleModel::hiddenTracksChanged, [&settings, &scheduleModel]() {
         settings.setValue(QStringLiteral("hidden_tracks"), scheduleModel.hiddenTracks());
     });
+
+    UiSettings uiSettings(&settings);
 
     BookmarkStore bookmarks;
     if (!bookmarks.open(dataDir + QStringLiteral("/chaosfish.sqlite")))
@@ -168,6 +171,7 @@ int main(int argc, char *argv[])
     view->engine()->setNetworkAccessManagerFactory(&networkFactory);
     QQmlContext *ctx = view->rootContext();
     ctx->setContextProperty(QStringLiteral("scheduleModel"), &scheduleModel);
+    ctx->setContextProperty(QStringLiteral("uiSettings"), &uiSettings);
     ctx->setContextProperty(QStringLiteral("watchlistModel"), &watchlistModel);
     ctx->setContextProperty(QStringLiteral("recordingListModel"), &recordingListModel);
     ctx->setContextProperty(QStringLiteral("scheduleRepository"), &scheduleRepository);

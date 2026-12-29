@@ -84,7 +84,22 @@ Page {
     onStatusChanged: {
         if (status === PageStatus.Active && pageStack.nextPage(page) === null)
             pageStack.pushAttached(Qt.resolvedUrl("MatrixPage.qml"))
+        // Start im Querformat: gleich in die Matrix, aber nur einmal, damit
+        // ein Wisch zurück zur Liste nicht sofort wieder umschaltet.
+        if (status === PageStatus.Active && !startChecked) {
+            startChecked = true
+            followOrientation()
+        }
     }
+
+    // Einstellung „Matrix im Querformat“: Nur das Drehen wechselt, nicht der Wisch zurück.
+    property bool startChecked: false
+    function followOrientation() {
+        if (uiSettings.matrixInLandscape && page.status === PageStatus.Active
+                && page.isLandscape && pageStack.nextPage(page) !== null)
+            pageStack.navigateForward()
+    }
+    onIsLandscapeChanged: followOrientation()
 
     Component.onCompleted: {
         if (scheduleModel.totalCount > 0) {

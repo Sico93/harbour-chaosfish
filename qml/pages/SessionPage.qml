@@ -117,9 +117,35 @@ Page {
             id: column
             width: parent.width
 
-            PageHeader {
-                title: page.s.title || ""
-                description: page.s.subtitle || ""
+            // Wie PageHeader, aber lange Titel brechen um statt abgeschnitten zu werden
+            Column {
+                width: parent.width
+                spacing: Theme.paddingSmall
+
+                Item { width: 1; height: Theme.paddingLarge + Theme.paddingSmall }
+
+                Label {
+                    x: Theme.horizontalPageMargin
+                    width: parent.width - 2 * Theme.horizontalPageMargin
+                    text: page.s.title || ""
+                    wrapMode: Text.Wrap
+                    horizontalAlignment: Text.AlignRight
+                    color: Theme.highlightColor
+                    font.pixelSize: Theme.fontSizeLarge
+                    font.family: Theme.fontFamilyHeading
+                }
+                Label {
+                    x: Theme.horizontalPageMargin
+                    width: parent.width - 2 * Theme.horizontalPageMargin
+                    visible: text !== ""
+                    text: page.s.subtitle || ""
+                    wrapMode: Text.Wrap
+                    horizontalAlignment: Text.AlignRight
+                    color: Theme.secondaryHighlightColor
+                    font.pixelSize: Theme.fontSizeSmall
+                }
+
+                Item { width: 1; height: Theme.paddingMedium }
             }
 
             Item {
