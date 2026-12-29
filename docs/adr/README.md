@@ -18,3 +18,4 @@
 | [012](0012-tonspur-originalsprache.md) | Tonspur einstellbar, Standard Originalsprache | angenommen, Umsetzung vorgeschlagen |
 | [013](0013-downloads-nach-1-0.md) | Downloads erst nach Version 1.0 | angenommen (zurückgestellt) |
 | [014](0014-prerelease-version-mit-tilde.md) | Releases nur mit Versionsnummer; Zusatz notfalls mit Tilde | angenommen |
+| [015](0015-mehrere-listen-austauschformat.md) | Mehrere Listen, Watchlist als Vereinigung, Austauschformat Version 2 | angenommen |

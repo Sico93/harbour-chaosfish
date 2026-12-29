@@ -4,7 +4,7 @@ status: angenommen (Markieren, Bereich „Gesehen“); übrige Bereiche vorgesch
 
 # ADR-004: Eine Markierung, eine Watchlist mit Bereichen
 
-**Status:** Angenommen sind das Markieren und der Bereich „Gesehen“, die übrigen Bereiche sind ein Vorschlag.
+**Status:** Angenommen sind das Markieren und der Bereich „Gesehen“, die übrigen Bereiche sind ein Vorschlag. **Abgelöst (0.14.0) durch ADR-015, soweit es um „eine Watchlist“ geht:** Es gibt mehrere Listen, die Watchlist ist ihre Vereinigung. Die Bereiche gelten weiter.
 
 **Umsetzung (0.1.0-alpha.2):** Markieren und eine Watchlist ohne Bereiche, sortiert nach Beginn.
 

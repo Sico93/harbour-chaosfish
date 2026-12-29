@@ -4,7 +4,7 @@ status: angenommen; umgesetzt in 0.9.0
 
 # ADR-010: Lokale Daten mit Export und Import
 
-**Status:** Angenommen, umgesetzt in 0.9.0 (siehe „Umsetzung“).
+**Status:** Angenommen, umgesetzt in 0.9.0 (siehe „Umsetzung“). **Ergänzt durch ADR-015 (0.14.0):** neues Format Version 2 mit Listen; beim Fortschritt gilt statt „der neuere gewinnt“ eine Wahl, Standard „weitester Stand“.
 
 ## Kontext
 

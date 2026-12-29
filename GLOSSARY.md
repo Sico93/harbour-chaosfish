@@ -38,13 +38,21 @@ _Avoid_: Filter, Ansicht, Präsenzmodus (gemeint ist On Event)
 
 ## Watchlist und Wiedergabe
 
+**Liste**:
+Eine benannte, selbst angelegte oder eingelesene Auswahl von Sessions; lässt sich einzeln teilen.
+_Avoid_: Sammlung, Playlist, Ordner
+
+**Standardliste**:
+Die Liste, auf die ein Tipp auf den Stern eine Session legt; es gibt immer genau eine.
+_Avoid_: Hauptliste, Favoriten
+
 **Markierung**:
-Die einmalige Auswahl einer Session durch den Nutzer; Grundlage für Watchlist und Erinnerungen.
+Dass eine Session auf mindestens einer Liste steht; Grundlage für Watchlist und Erinnerungen.
 _Avoid_: Favorit, Bookmark, Merker
 
 **Watchlist**:
-Alle markierten Sessions, automatisch in Bereiche gegliedert.
-_Avoid_: Merkliste, Favoritenliste
+Alle Sessions, die auf mindestens einer Liste stehen, jede nur einmal, automatisch in Bereiche gegliedert.
+_Avoid_: Merkliste, Favoritenliste, Gesamtliste
 
 **Bereich**:
 Ein berechneter Abschnitt der Watchlist, zum Beispiel „Demnächst“ oder „Weiterschauen“.
@@ -67,8 +75,12 @@ Zustand einer Session, deren Fortschritt einmal den Schwellwert erreicht hat ode
 _Avoid_: fertig, abgeschlossen
 
 **Sicherung**:
-Eine Datei mit Watchlist und Fortschritt, die auf ein anderes Gerät mitgenommen und dort eingelesen werden kann.
+Eine Datei mit allen Listen und dem gesamten Fortschritt, die auf ein anderes Gerät mitgenommen und dort eingelesen werden kann.
 _Avoid_: Backup (in der Oberfläche), Export-Datei
+
+**Weitester Stand**:
+Beim Einlesen der Fortschritt, der weiter reicht: „gesehen“ vor jeder Position, sonst die größere Position.
+_Avoid_: neuester Stand, Maximum
 
 ## Meldungen
 
