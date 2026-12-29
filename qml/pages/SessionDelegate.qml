@@ -23,6 +23,8 @@ ListItem {
 
     onClicked: Playback.openSession(model.guid)
 
+    // Was die Liste neu aufbaut, läuft per onDelayedClick erst nach dem Zuklappen des Menüs,
+    // sonst verschwindet die Zeile samt offenem Menü mitten in der Animation.
     menu: Component {
         ContextMenu {
             MenuItem {
@@ -38,17 +40,17 @@ ListItem {
             MenuItem {
                 visible: model.progress > 0
                 text: qsTr("Abspielstatus zurücksetzen")
-                onClicked: bookmarkStore.resetProgress(model.guid)
+                onDelayedClick: bookmarkStore.resetProgress(model.guid)
             }
             MenuItem {
                 visible: item.listId === ""
                 text: model.marked ? qsTr("Markierung entfernen") : qsTr("Markieren")
-                onClicked: Playback.tapStar(model.guid)
+                onDelayedClick: Playback.tapStar(model.guid)
             }
             MenuItem {
                 visible: item.listId !== ""
                 text: qsTr("Von dieser Liste nehmen")
-                onClicked: bookmarkStore.setOnList(model.guid, item.listId, false)
+                onDelayedClick: bookmarkStore.setOnList(model.guid, item.listId, false)
             }
             MenuItem {
                 text: qsTr("Auf Listen …")

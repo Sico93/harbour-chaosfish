@@ -15,6 +15,10 @@ Page {
         d.accepted.connect(function () { done(d.name) })
     }
 
+    function rename(listId, current) {
+        askName(qsTr("Liste umbenennen"), current, function (name) { bookmarkStore.renameList(listId, name) })
+    }
+
     function share(listId, name, saveOnly) {
         var d = pageStack.push(Qt.resolvedUrl("ShareListDialog.qml"), { listName: name, saveOnly: saveOnly })
         d.accepted.connect(function () {
@@ -71,25 +75,21 @@ Page {
                 ContextMenu {
                     MenuItem {
                         text: qsTr("Teilen …")
-                        onClicked: page.share(modelData.id, modelData.name, false)
+                        onDelayedClick: page.share(modelData.id, modelData.name, false)
                     }
                     MenuItem {
                         text: qsTr("Speichern …")
-                        onClicked: page.share(modelData.id, modelData.name, true)
+                        onDelayedClick: page.share(modelData.id, modelData.name, true)
                     }
                     MenuItem {
                         text: qsTr("Umbenennen …")
-                        onClicked: {
-                            var id = modelData.id
-                            page.askName(qsTr("Liste umbenennen"), modelData.name, function (name) {
-                                bookmarkStore.renameList(id, name)
-                            })
-                        }
+                        onDelayedClick: page.rename(modelData.id, modelData.name)
                     }
                     MenuItem {
                         visible: !modelData.isDefault
                         text: qsTr("Als Standardliste")
-                        onClicked: bookmarkStore.setDefaultList(modelData.id)
+                        // Erst nach dem Zuklappen: Die Änderung baut die Zeilen neu auf, auch die mit dem Menü
+                        onDelayedClick: bookmarkStore.setDefaultList(modelData.id)
                     }
                     MenuItem {
                         visible: !modelData.isDefault
