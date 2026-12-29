@@ -1,8 +1,16 @@
 # Chaosfish (harbour-chaosfish)
 
-Fahrplan des Chaos Communication Congress für Sailfish OS, mit Filter nach Aufzeichnungsstatus. Geplant sind Watchlist, Erinnerungen mit Livestream-Link und Wiedergabe der Aufzeichnungen von media.ccc.de mit Fortschritt (siehe `c3media-app-entwurf.md` und `docs/adr/`).
+Fahrplan des Chaos Communication Congress für Sailfish OS, mit Livestreams und den Aufzeichnungen von media.ccc.de (Hintergründe in `c3media-app-entwurf.md` und `docs/adr/`).
 
-**Stand 0.1 (in Arbeit):** Fahrplan laden (`schedule.v2.json`), offline aus dem gespeicherten Stand anzeigen, Modus Alle/Remote/On Event, Tagesauswahl und Suche, Track-Farben, Sessions markieren mit Watchlist, Links auf veröffentlichte Aufzeichnungen bei media.ccc.de, Livestreams mit Wiedergabe in der App. Wiedergabe der Aufzeichnungen in der App und Erinnerungen folgen.
+**Funktionen:**
+
+- Fahrplan (`schedule.v2.json`) mit Offline-Stand, Modus Alle/Remote/On Event, Tagesauswahl, Suche, Track-Farben und Filter nach Aufzeichnungsstatus
+- Matrix-Ansicht aller Räume (vom Fahrplan nach links wischen)
+- Watchlist mit Erinnerungen und Meldungen bei geändertem Beginn, Absagen und (On Event) Raumwechseln
+- Livestreams und Aufzeichnungen in HD in der App, mit Fortschritt, Weiterschauen, Steuerung auf dem Sperrbildschirm und Cover
+- Liste der veröffentlichten Aufzeichnungen, sortiert nach Aufrufen oder Datum
+- Beschreibung der Sessions, Teilen und Kopieren des Links
+- Sicherung von Watchlist und Abspielstatus in den Ordner Dokumente
 
 ## Installieren mit Harpoon
 

@@ -2,6 +2,10 @@
 
 Jeder Abschnitt heißt genau wie der Release-Tag; der Release-Workflow übernimmt ihn als Release-Notes.
 
+## 0.12.0
+
+- Teilen: In den Details einer Session teilt das neue Symbol neben dem Stern den Link, über den Teilen-Dialog von Sailfish OS. Geteilt wird die Seite der Aufzeichnung auf media.ccc.de; solange es sie noch nicht gibt, der Eintrag im Fahrplan. Im Menü oben gibt es dazu „Teilen“ und „Link kopieren“
+
 ## 0.11.0
 
 - Session-Details zeigen jetzt Kurzfassung und Beschreibung aus dem Fahrplan, in der Sprache des Telefons, sonst in der Sprache der Session oder auf Englisch. Formatierungen (Absätze, Listen, fett, kursiv) und Links werden dargestellt, Links öffnen im Browser

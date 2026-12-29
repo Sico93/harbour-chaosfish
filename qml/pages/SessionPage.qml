@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import QtQuick 2.0
 import Sailfish.Silica 1.0
+import Sailfish.Share 1.0
 import "RecordingText.js" as RecordingText
 import "Playback.js" as Playback
 
@@ -44,12 +45,48 @@ Page {
     property bool running: clock.now >= (s.startUtc || 0) && clock.now < (s.endUtc || 0)
     property bool live: running && livestreamRepository.generation >= 0 && Playback.liveRow(s.roomGuid || "") >= 0
     property string mediaUrl: s.mediaUrl || ""
+    // Geteilt wird die Aufzeichnung, sobald es sie gibt, sonst der Eintrag im Fahrplan.
+    property string shareUrl: mediaUrl !== "" ? mediaUrl : (s.url || "")
+
+    // Links als „text/x-url“ wie der Browser; „data“ zusätzlich für Ziele,
+    // die nur die dokumentierten Schlüssel lesen (Forum: E-Mail zeigt den Link im Text).
+    ShareAction {
+        id: shareAction
+        mimeType: "text/x-url"
+        title: qsTr("Link teilen")
+    }
+
+    function shareLink() {
+        shareAction.resources = [{
+            "type": "text/x-url",
+            "data": page.shareUrl,
+            "status": page.shareUrl,
+            "linkTitle": page.s.title || page.shareUrl
+        }]
+        shareAction.trigger()
+    }
+
+    function copyLink() {
+        Clipboard.text = page.shareUrl
+        if (typeof Notices !== "undefined")
+            Notices.show(qsTr("Link kopiert"), Notice.Short)
+    }
 
     SilicaFlickable {
         anchors.fill: parent
         contentHeight: column.height + Theme.paddingLarge
 
         PullDownMenu {
+            MenuItem {
+                visible: page.shareUrl !== ""
+                text: qsTr("Link kopieren")
+                onClicked: page.copyLink()
+            }
+            MenuItem {
+                visible: page.shareUrl !== ""
+                text: qsTr("Teilen")
+                onClicked: page.shareLink()
+            }
             MenuItem {
                 visible: (page.s.url || "") !== ""
                 text: qsTr("Im Fahrplan öffnen")
@@ -108,6 +145,17 @@ Page {
                         color: Theme.highlightColor
                         font.pixelSize: Theme.fontSizeSmall
                     }
+                }
+
+                IconButton {
+                    id: shareButton
+                    visible: page.shareUrl !== ""
+                    anchors {
+                        right: markButton.left
+                        verticalCenter: parent.verticalCenter
+                    }
+                    icon.source: "image://theme/icon-m-share"
+                    onClicked: page.shareLink()
                 }
 
                 IconButton {
