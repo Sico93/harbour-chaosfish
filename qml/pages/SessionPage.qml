@@ -108,8 +108,8 @@ Page {
                 onClicked: bookmarkStore.setWatched(page.guid, !page.s.watched)
             }
             MenuItem {
-                text: page.s.marked ? qsTr("Markierung entfernen") : qsTr("Markieren")
-                onClicked: bookmarkStore.toggle(page.guid)
+                text: qsTr("Auf Listen …")
+                onClicked: Playback.chooseLists(page.guid)
             }
         }
 
@@ -192,7 +192,9 @@ Page {
                         verticalCenter: parent.verticalCenter
                     }
                     icon.source: page.s.marked ? "image://theme/icon-m-favorite-selected" : "image://theme/icon-m-favorite"
-                    onClicked: bookmarkStore.toggle(page.guid)
+                    // Tipp: Standardliste; lange drücken: Auswahl der Listen (ADR-015)
+                    onClicked: Playback.tapStar(page.guid)
+                    onPressAndHold: Playback.chooseLists(page.guid)
                 }
             }
 

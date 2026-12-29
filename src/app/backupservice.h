@@ -7,9 +7,10 @@
 
 class BookmarkStore;
 class ScheduleModel;
+struct ExchangeFile;
 
-// Sicherung von Watchlist und Fortschritt als Datei in ~/Documents (ADR-010).
-// Sailjail: Berechtigung Documents. Import nur aus diesem Ordner.
+// Sicherung und geteilte Listen als Datei in ~/Documents (ADR-010, ADR-015).
+// Sailjail: Berechtigung Documents. Eingelesen wird nur aus diesem Ordner.
 class BackupService : public QObject
 {
     Q_OBJECT
@@ -21,19 +22,30 @@ public:
 
     QString folder() const;
 
-    // Schreibt eine neue Sicherung; {ok, path, count, error}
+    // Sicherung aller Listen und des Fortschritts: {ok, path, count, error}
     Q_INVOKABLE QVariantMap exportBackup();
-    // Sicherungen im Ordner, neueste zuerst: [{path, name, modified}]
+    // Eine Liste als Datei zum Teilen: {ok, path, count, error}
+    Q_INVOKABLE QVariantMap exportList(const QString &listId, bool withProgress);
+    // Dateien chaosfish*.json im Ordner, neueste zuerst: [{path, name, modified}]
     Q_INVOKABLE QVariantList listBackups() const;
-    // Inhalt einer Datei vor dem Import: {ok, error, marks, progress, exportedAt}
+    // Inhalt vor dem Einlesen: {ok, error, kind, exportedAt, lists: [{id, name, count, exists, localName}],
+    //  sessions, progress, notInSchedule, differing: [{guid, title, localText, fileText, fileIsFurther}]}
     Q_INVOKABLE QVariantMap inspect(const QString &path) const;
-    // Führt zusammen, vorher automatische Sicherung im App-Ordner:
-    // {ok, error, newMarks, skippedMarks, progressChanged}
-    Q_INVOKABLE QVariantMap importBackup(const QString &path);
+    // Liest ein; listActions: id -> 0 Zusammenführen, 1 Ersetzen, 2 Kopie; progressMode: 0 weitester Stand,
+    // 1 alle aus der Datei, 2 einzeln (takeFromFile: guids mit Stand aus der Datei).
+    // Vorher automatische Sicherung im App-Ordner. {ok, error, newLists, newMarks, lostMarks, notInSchedule, progressChanged}
+    Q_INVOKABLE QVariantMap importFile(const QString &path, const QVariantMap &listActions, int progressMode,
+                                       const QStringList &takeFromFile);
+
+signals:
+    void imported();
 
 private:
-    QByteArray currentJson() const;
+    bool readFile(const QString &path, ExchangeFile *file, QString *error) const;
+    QByteArray backupJson() const;
+    QString progressText(double positionMs, double durationMs, bool watched) const;
     static bool writeFile(const QString &path, const QByteArray &data, QString *error);
+    QVariantMap writeExport(const QString &name, const ExchangeFile &file);
 
     BookmarkStore *m_store;
     const ScheduleModel *m_schedule;

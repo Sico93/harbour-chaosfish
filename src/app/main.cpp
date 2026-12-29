@@ -12,6 +12,7 @@
 #include "recordinglistmodel.h"
 #include "schedulerepository.h"
 #include "uisettings.h"
+#include "listselection.h"
 
 #include <sailfishapp.h>
 
@@ -49,6 +50,8 @@ int main(int argc, char *argv[])
 
     ScheduleModel scheduleModel;
     ScheduleModel watchlistModel(true);
+    // Ansicht einer einzelnen Liste (ADR-015), gleiche Bereiche wie die Watchlist
+    ScheduleModel listModel(true);
     // Seite „Aufzeichnungen“: ungefilterter Fahrplan, davor Filter und Sortierung nach Klickzahl
     ScheduleModel recordedSource;
     RecordingListModel recordingListModel;
@@ -91,18 +94,21 @@ int main(int argc, char *argv[])
     QObject::connect(&bookmarks, &BookmarkStore::watchedThresholdChanged, [&settings, &bookmarks]() {
         settings.setValue(QStringLiteral("watched_threshold"), bookmarks.watchedThreshold());
     });
-    for (ScheduleModel *m : { &scheduleModel, &watchlistModel, &recordedSource })
+    for (ScheduleModel *m : { &scheduleModel, &watchlistModel, &listModel, &recordedSource })
         m->setWatchedThreshold(bookmarks.watchedThreshold());
     QObject::connect(&bookmarks, &BookmarkStore::watchedThresholdChanged,
-                     [&bookmarks, &scheduleModel, &watchlistModel, &recordedSource]() {
-        for (ScheduleModel *m : { &scheduleModel, &watchlistModel, &recordedSource })
+                     [&bookmarks, &scheduleModel, &watchlistModel, &listModel, &recordedSource]() {
+        for (ScheduleModel *m : { &scheduleModel, &watchlistModel, &listModel, &recordedSource })
             m->setWatchedThreshold(bookmarks.watchedThreshold());
     });
     scheduleModel.setProgress(bookmarks.progressAll());
     watchlistModel.setProgress(bookmarks.progressAll());
+    listModel.setProgress(bookmarks.progressAll());
+    ListSelection listSelection(&bookmarks, &listModel);
     recordedSource.setProgress(bookmarks.progressAll());
     QObject::connect(&bookmarks, &BookmarkStore::progressChanged, &scheduleModel, &ScheduleModel::updateProgress);
     QObject::connect(&bookmarks, &BookmarkStore::progressChanged, &watchlistModel, &ScheduleModel::updateProgress);
+    QObject::connect(&bookmarks, &BookmarkStore::progressChanged, &listModel, &ScheduleModel::updateProgress);
     QObject::connect(&bookmarks, &BookmarkStore::progressChanged, &recordedSource, &ScheduleModel::updateProgress);
     QObject::connect(&bookmarks, &BookmarkStore::markedChanged, &livestreamModel, &LivestreamModel::setMarked);
     QObject::connect(&bookmarks, &BookmarkStore::markedChanged, &scheduleModel, &ScheduleModel::setMarked);
@@ -129,6 +135,7 @@ int main(int argc, char *argv[])
     RecordingRepository recordingRepository(&nam, cacheDir, conference);
     QObject::connect(&scheduleRepository, &ScheduleRepository::scheduleReady, &scheduleModel, &ScheduleModel::setSchedule);
     QObject::connect(&scheduleRepository, &ScheduleRepository::scheduleReady, &watchlistModel, &ScheduleModel::setSchedule);
+    QObject::connect(&scheduleRepository, &ScheduleRepository::scheduleReady, &listModel, &ScheduleModel::setSchedule);
     QObject::connect(&scheduleRepository, &ScheduleRepository::scheduleReady, &recordedSource, &ScheduleModel::setSchedule);
     QObject::connect(&scheduleRepository, &ScheduleRepository::scheduleReady, &livestreamModel, &LivestreamModel::setSchedule);
     LivestreamRepository livestreamRepository(&nam, cacheDir, conference);
@@ -144,10 +151,12 @@ int main(int argc, char *argv[])
     });
     QObject::connect(&scheduleRepository, &ScheduleRepository::scheduleReady, &reminders, &ReminderService::setSchedule);
     QObject::connect(&reminders, &ReminderService::ghostsChanged, &watchlistModel, &ScheduleModel::setGhosts);
+    QObject::connect(&reminders, &ReminderService::ghostsChanged, &listModel, &ScheduleModel::setGhosts);
     QObject::connect(&reminders, &ReminderService::refreshWanted, &scheduleRepository, &ScheduleRepository::refresh);
     QObject::connect(&livestreamRepository, &LivestreamRepository::conferenceReady, &livestreamModel, &LivestreamModel::setConference);
     QObject::connect(&recordingRepository, &RecordingRepository::recordingsReady, &scheduleModel, &ScheduleModel::setRecordings);
     QObject::connect(&recordingRepository, &RecordingRepository::recordingsReady, &watchlistModel, &ScheduleModel::setRecordings);
+    QObject::connect(&recordingRepository, &RecordingRepository::recordingsReady, &listModel, &ScheduleModel::setRecordings);
     QObject::connect(&recordingRepository, &RecordingRepository::viewCountsReady, &recordedSource, &ScheduleModel::setViewCounts);
     QObject::connect(&recordingRepository, &RecordingRepository::recordingsReady, &recordedSource, &ScheduleModel::setRecordings);
     // Mit dem Fahrplan wird auch der Stand der Aufzeichnungen aktualisiert (ADR-009).
@@ -157,7 +166,11 @@ int main(int argc, char *argv[])
     Clock clock;
     // Watchlist-Bereiche „Läuft jetzt“/„Demnächst“ folgen der Uhr (ADR-004)
     watchlistModel.setNow(clock.now());
-    QObject::connect(&clock, &Clock::tick, [&clock, &watchlistModel]() { watchlistModel.setNow(clock.now()); });
+    listModel.setNow(clock.now());
+    QObject::connect(&clock, &Clock::tick, [&clock, &watchlistModel, &listModel]() {
+        watchlistModel.setNow(clock.now());
+        listModel.setNow(clock.now());
+    });
     NowPlaying nowPlaying;
     // Wunschsprache der Aufzeichnungen (ADR-012), leer = Original
     recordingRepository.setPreferredLanguage(settings.value(QStringLiteral("recording_language")).toString());
@@ -166,6 +179,7 @@ int main(int argc, char *argv[])
     });
     // Sicherung nach ~/Documents (ADR-010)
     BackupService backupService(&bookmarks, &scheduleModel, dataDir, conference.value(QStringLiteral("id")).toString());
+    QObject::connect(&backupService, &BackupService::imported, &reminders, &ReminderService::recheck);
     ChaosfishNetworkFactory networkFactory;
     QScopedPointer<QQuickView> view(SailfishApp::createView());
     view->engine()->setNetworkAccessManagerFactory(&networkFactory);
@@ -173,6 +187,8 @@ int main(int argc, char *argv[])
     ctx->setContextProperty(QStringLiteral("scheduleModel"), &scheduleModel);
     ctx->setContextProperty(QStringLiteral("uiSettings"), &uiSettings);
     ctx->setContextProperty(QStringLiteral("watchlistModel"), &watchlistModel);
+    ctx->setContextProperty(QStringLiteral("listModel"), &listModel);
+    ctx->setContextProperty(QStringLiteral("listSelection"), &listSelection);
     ctx->setContextProperty(QStringLiteral("recordingListModel"), &recordingListModel);
     ctx->setContextProperty(QStringLiteral("scheduleRepository"), &scheduleRepository);
     ctx->setContextProperty(QStringLiteral("recordingRepository"), &recordingRepository);

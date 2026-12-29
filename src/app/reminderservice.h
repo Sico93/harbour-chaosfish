@@ -41,6 +41,9 @@ public:
 public slots:
     // fromNetwork = false (Cache): Fehlende guids nicht als weiteren Abruf zählen (ADR-008).
     void setSchedule(const Schedule &schedule, bool fromNetwork);
+    // Nach dem Einlesen: Vergleichsstände neu auswerten, damit Sessions außerhalb des
+    // Fahrplans gleich in der Watchlist stehen (ADR-015)
+    void recheck() { const Schedule s = m_schedule; setSchedule(s, false); }
     void check();
 
 signals:

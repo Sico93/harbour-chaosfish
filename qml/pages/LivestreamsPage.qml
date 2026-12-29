@@ -114,7 +114,7 @@ Page {
                     MenuItem {
                         visible: item.isSession
                         text: model.currentMarked ? qsTr("Markierung entfernen") : qsTr("Laufende Session markieren")
-                        onClicked: bookmarkStore.toggle(model.currentGuid)
+                        onClicked: Playback.tapStar(model.currentGuid)
                     }
                     MenuItem {
                         visible: model.link !== ""

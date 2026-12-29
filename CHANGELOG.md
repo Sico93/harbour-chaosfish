@@ -2,6 +2,14 @@
 
 Jeder Abschnitt heißt genau wie der Release-Tag; der Release-Workflow übernimmt ihn als Release-Notes.
 
+## 0.14.0
+
+- Mehrere Listen (ADR-015): Unter Watchlist → Listen eigene Listen anlegen, umbenennen, löschen und eine davon zur Standardliste machen. Die Watchlist zeigt alle Listen zusammen, jede Session nur einmal; Erinnerungen und Meldungen gelten für alles auf der Watchlist. Der Fortschritt gehört zur Session, nicht zur Liste
+- Stern: Ein Tipp legt eine Session auf die Standardliste bzw. nimmt sie dort herunter. Steht sie noch auf anderen Listen, öffnet sich die Auswahl „Auf Listen“. Lange drücken auf den Stern oder „Auf Listen …“ im Menü wählt die Listen direkt
+- Listen teilen: Eine Liste wird als Datei im Ordner Dokumente gespeichert und über den Teilen-Dialog verschickt; vorher fragt die App, ob der Fortschritt mitgeht
+- Einlesen von Listen und Sicherungen: Gibt es eine Liste schon, wählst du Zusammenführen, Ersetzen oder Als Kopie anlegen. Beim Fortschritt wählst du „Weitester Stand“ (Standard), „Alle aus der Datei“ oder einzeln je Session; „gesehen“ geht nie verloren. Sessions, die nicht im aktuellen Fahrplan stehen, kommen mit auf die Liste, ohne Meldungen
+- Neues Dateiformat (Version 2) für Sicherung und Listen; ältere Sicherungen lassen sich weiter einlesen. Beim Update landen alle bisherigen Markierungen auf der Liste „Meine Watchlist“
+
 ## 0.13.0
 
 - Neue Einstellung „Matrix im Querformat“ (Abschnitt „Ansicht“): Hochkant zeigt der Fahrplan die Liste, quer die Matrix; Drehen wechselt die Ansicht. Startet die App quer, öffnet sie gleich die Matrix. Ein Wisch zurück zur Liste bleibt möglich und schaltet nicht sofort wieder um

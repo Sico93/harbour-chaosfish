@@ -91,7 +91,7 @@ Page {
                 wrapMode: Text.Wrap
                 font.pixelSize: Theme.fontSizeExtraSmall
                 color: Theme.secondaryHighlightColor
-                text: qsTr("Watchlist und Abspielstatus als Datei im Ordner Dokumente, etwa für ein neues Gerät. Die Datei zeigt, welche Sessions du markiert und angesehen hast: Gib sie nur weiter, wenn das in Ordnung ist.")
+                text: qsTr("Alle Listen und der Abspielstatus als Datei im Ordner Dokumente, etwa für ein neues Gerät. Die Datei zeigt, welche Sessions du markiert und angesehen hast: Gib sie nur weiter, wenn das in Ordnung ist. Einzelne Listen teilst du unter Watchlist → Listen.")
             }
 
             Item { width: 1; height: Theme.paddingMedium }
@@ -114,7 +114,7 @@ Page {
                 width: Theme.buttonWidthMedium
                 // Markierungen gelten nur für Sessions im Fahrplan: erst nach dem Laden einlesen
                 enabled: scheduleModel.totalCount > 0
-                text: qsTr("Sicherung einlesen …")
+                text: qsTr("Einlesen …")
                 onClicked: {
                     var dialog = pageStack.push(Qt.resolvedUrl("BackupImportPage.qml"))
                     dialog.imported.connect(function (text) { backupResult.text = text })

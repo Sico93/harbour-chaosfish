@@ -48,3 +48,14 @@ function playRecording(guid, title, mediaUrl) {
         fallbackLink: mediaUrl
     })
 }
+
+// Stern (ADR-015): nicht markiert -> Standardliste; nur auf der Standardliste -> herunter;
+// sonst von der Standardliste nehmen und die Auswahl „Auf Listen“ öffnen.
+function tapStar(guid) {
+    if (bookmarkStore.starTapped(guid) === "choose")
+        chooseLists(guid)
+}
+
+function chooseLists(guid) {
+    pageStack.push(Qt.resolvedUrl("ListChooserPage.qml"), { guid: guid })
+}

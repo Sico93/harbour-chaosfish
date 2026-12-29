@@ -40,7 +40,11 @@ ListItem {
             }
             MenuItem {
                 text: model.marked ? qsTr("Markierung entfernen") : qsTr("Markieren")
-                onClicked: bookmarkStore.toggle(model.guid)
+                onClicked: Playback.tapStar(model.guid)
+            }
+            MenuItem {
+                text: qsTr("Auf Listen …")
+                onClicked: Playback.chooseLists(model.guid)
             }
             MenuItem {
                 visible: model.mediaUrl !== ""

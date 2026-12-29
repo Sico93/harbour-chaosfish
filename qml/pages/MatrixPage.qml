@@ -220,7 +220,7 @@ Page {
                     property color baseColor: modelData.trackColor !== "" ? modelData.trackColor : Theme.highlightBackgroundColor
 
                     onClicked: Playback.openSession(modelData.guid)
-                    onPressAndHold: bookmarkStore.toggle(modelData.guid)
+                    onPressAndHold: Playback.tapStar(modelData.guid)
 
                     Rectangle {
                         anchors.fill: parent
