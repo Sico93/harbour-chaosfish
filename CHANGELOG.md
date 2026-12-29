@@ -2,6 +2,13 @@
 
 Jeder Abschnitt heißt genau wie der Release-Tag; der Release-Workflow übernimmt ihn als Release-Notes.
 
+## 1.0.0
+
+Erstes volles Release.
+
+- Neues App-Symbol: die Voctocat mit Segelfisch auf der Sailfish-Blattform. Es basiert auf „Voctocat“ von blinry und steht unter CC BY-SA 4.0 (Namensnennung unter „Über Chaosfish“ und in `icons/LICENSE.md`). Der Code bleibt unter GPLv3
+- Listen speichern: In der Ansicht einer Liste und im Menü unter „Listen“ schreibt „Speichern …“ die Liste in den Ordner Dokumente, ohne den Teilen-Dialog zu öffnen; wahlweise mit Fortschritt
+
 ## 0.14.0
 
 - Mehrere Listen (ADR-015): Unter Watchlist → Listen eigene Listen anlegen, umbenennen, löschen und eine davon zur Standardliste machen. Die Watchlist zeigt alle Listen zusammen, jede Session nur einmal; Erinnerungen und Meldungen gelten für alles auf der Watchlist. Der Fortschritt gehört zur Session, nicht zur Liste
