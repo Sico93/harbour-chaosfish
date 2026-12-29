@@ -46,3 +46,5 @@ Dieses Projekt wird überwiegend mit Claude Code (Anthropic) geschrieben und von
 ## Lizenz
 
 GPL-3.0-or-later, siehe `LICENSE`. Inhalte (Fahrplan, Aufzeichnungen) gehören den jeweiligen Rechteinhabern; die App lädt sie direkt von events.ccc.de und media.ccc.de.
+
+Das App-Symbol steht unter CC BY-SA 4.0 und basiert auf „Voctocat“ von blinry (https://blinry.org/voctocat/), verändert. Details und Namensnennung: `icons/LICENSE.md`.

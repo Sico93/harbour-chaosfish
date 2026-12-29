@@ -86,6 +86,18 @@ Page {
                 text: qsTr("Fahrplan: fahrplan.events.ccc.de · Aufzeichnungen: media.ccc.de · Livestreams: streaming.media.ccc.de (C3VOC). Chaosfish ist kein offizielles Projekt des CCC.")
             }
 
+            Label {
+                x: Theme.horizontalPageMargin
+                width: parent.width - 2 * Theme.horizontalPageMargin
+                wrapMode: Text.Wrap
+                textFormat: Text.StyledText
+                linkColor: Theme.highlightColor
+                font.pixelSize: Theme.fontSizeExtraSmall
+                color: Theme.secondaryColor
+                text: qsTr("App-Symbol: basiert auf <a href=\"https://blinry.org/voctocat/\">„Voctocat“</a> von blinry, verändert, <a href=\"https://creativecommons.org/licenses/by-sa/4.0/\">CC BY-SA 4.0</a>. Keine Unterstützung durch blinry, C3VOC oder CCC.")
+                onLinkActivated: Qt.openUrlExternally(link)
+            }
+
             SectionHeader { text: qsTr("Technik") }
 
             DetailItem { label: "Qt"; value: qtVersion }

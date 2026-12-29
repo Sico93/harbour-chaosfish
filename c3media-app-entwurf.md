@@ -312,7 +312,7 @@ Regeln: `status = 'watched'`, wenn Position ≥ 95 % der Dauer (Chaos TV nutzt 9
 
 - Eigener Code: GPLv3 empfohlen (kompatibel mit FOSDEM Org/voctoweb-Umfeld; nötig, falls FOSDEM-Org-Code übernommen wird).
 - SailPipe-Code ist laut Maintainer flypig GPLv3 und damit bei einer GPLv3-App übernehmbar; die LICENSE-Datei vor Übernahme gegenprüfen.
-- Inhalte: Lizenz der Talks pro Event anzeigen; Logos/Voctocat: cccTV nennt für das Voctocat-Logo CC BY-NC-SA 4.0 [21] → nicht als App-Icon im Store verwenden, ohne zu klären.
+- Inhalte: Lizenz der Talks pro Event anzeigen; Logos/Voctocat: cccTV nennt für das Voctocat-Logo CC BY-NC-SA 4.0 [21] → nicht als App-Icon im Store verwenden, ohne zu klären. *Geklärt am 29.12.2026: Der Urheber nennt CC BY-SA 4.0, das App-Symbol baut darauf auf, siehe `icons/LICENSE.md`.*
 - KI-Anteil: im README offen deklarieren; bei Chum die Opt-in-Kennzeichnung nutzen.
 
 ### 6.7 Risiken
