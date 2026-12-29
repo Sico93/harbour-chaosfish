@@ -2,6 +2,12 @@
 
 Jeder Abschnitt heißt genau wie der Release-Tag; der Release-Workflow übernimmt ihn als Release-Notes.
 
+## 1.0.1
+
+- „Jetzt“ sprang an den Listenanfang: Das Menü federte nach dem Sprung zurück an den Anfang. Jetzt springt die Liste erst, wenn das Menü zu ist
+- Sprungmarke im Fahrplan: Über der Zeile, zu der „Jetzt“ springt, steht „Jetzt läuft …“, solange dort etwas läuft, sonst „Als Nächstes“. Die Marke erscheint nur während des Congress und nur am laufenden Tag
+- Listen: „Umbenennen“ öffnet wieder den Namensdialog, und eine neue Standardliste ist sofort zu sehen, nicht erst nach einem Neustart. Ursache: Das Menü einer Zeile war noch nicht zu, als die Liste neu aufgebaut wurde. Das konnte die App auch abstürzen lassen. Dasselbe gilt jetzt auch für „Markierung entfernen“, „Von dieser Liste nehmen“ und „Abspielstatus zurücksetzen“ in der Watchlist
+
 ## 1.0.0
 
 Erstes volles Release.
