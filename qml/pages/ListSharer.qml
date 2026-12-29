@@ -13,6 +13,12 @@ Item {
         title: qsTr("Liste teilen")
     }
 
+    // Nur in Dokumente schreiben, ohne Teilen-Dialog. Liefert den Text für die Rückmeldung
+    function save(listId, withProgress) {
+        var r = backupService.exportList(listId, withProgress)
+        return r.ok ? qsTr("Gespeichert: %1").arg(r.path) : qsTr("Nicht gespeichert: %1").arg(r.error)
+    }
+
     // Liefert den Text für die Rückmeldung
     function share(listId, withProgress) {
         var r = backupService.exportList(listId, withProgress)

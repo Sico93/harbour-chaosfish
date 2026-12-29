@@ -72,6 +72,14 @@ Page {
                     d.accepted.connect(function () { page.resultText = sharer.share(page.listId, d.withProgress) })
                 }
             }
+            MenuItem {
+                visible: page.listId !== ""
+                text: qsTr("Speichern …")
+                onClicked: {
+                    var d = pageStack.push(Qt.resolvedUrl("ShareListDialog.qml"), { listName: page.listName, saveOnly: true })
+                    d.accepted.connect(function () { page.resultText = sharer.save(page.listId, d.withProgress) })
+                }
+            }
         }
 
         header: Column {

@@ -15,9 +15,11 @@ Page {
         d.accepted.connect(function () { done(d.name) })
     }
 
-    function share(listId, name) {
-        var d = pageStack.push(Qt.resolvedUrl("ShareListDialog.qml"), { listName: name })
-        d.accepted.connect(function () { page.resultText = sharer.share(listId, d.withProgress) })
+    function share(listId, name, saveOnly) {
+        var d = pageStack.push(Qt.resolvedUrl("ShareListDialog.qml"), { listName: name, saveOnly: saveOnly })
+        d.accepted.connect(function () {
+            page.resultText = saveOnly ? sharer.save(listId, d.withProgress) : sharer.share(listId, d.withProgress)
+        })
     }
 
     ListSharer { id: sharer }
@@ -69,7 +71,11 @@ Page {
                 ContextMenu {
                     MenuItem {
                         text: qsTr("Teilen …")
-                        onClicked: page.share(modelData.id, modelData.name)
+                        onClicked: page.share(modelData.id, modelData.name, false)
+                    }
+                    MenuItem {
+                        text: qsTr("Speichern …")
+                        onClicked: page.share(modelData.id, modelData.name, true)
                     }
                     MenuItem {
                         text: qsTr("Umbenennen …")
