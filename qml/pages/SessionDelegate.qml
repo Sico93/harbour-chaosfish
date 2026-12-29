@@ -16,6 +16,8 @@ ListItem {
     property bool showDay: false
     // Seite „Aufzeichnungen“: Klickzahl statt Aufzeichnungsstatus zeigen
     property bool showViews: false
+    // Ansicht einer einzelnen Liste (ADR-015): Menü nimmt die Session von dieser Liste
+    property string listId: ""
     // generation als Abhängigkeit: neu prüfen, sobald neue Livestream-Daten da sind
     property bool live: running && livestreamRepository.generation >= 0 && Playback.liveRow(model.roomGuid) >= 0
 
@@ -39,8 +41,14 @@ ListItem {
                 onClicked: bookmarkStore.resetProgress(model.guid)
             }
             MenuItem {
+                visible: item.listId === ""
                 text: model.marked ? qsTr("Markierung entfernen") : qsTr("Markieren")
                 onClicked: Playback.tapStar(model.guid)
+            }
+            MenuItem {
+                visible: item.listId !== ""
+                text: qsTr("Von dieser Liste nehmen")
+                onClicked: bookmarkStore.setOnList(model.guid, item.listId, false)
             }
             MenuItem {
                 text: qsTr("Auf Listen …")

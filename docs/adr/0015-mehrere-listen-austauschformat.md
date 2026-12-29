@@ -31,6 +31,7 @@ Gewünscht sind mehrere eigene Listen von Sessions, die sich einzeln teilen lass
   - Steht sie zusätzlich auf anderen Listen, nimmt ein Tipp sie von der Standardliste. Danach öffnet sich die Auswahl „Auf Listen“, um sie auch von anderen Listen zu nehmen.
   - Steht sie nicht auf der Standardliste, öffnet ein Tipp sofort die Auswahl.
 - **„Auf Listen …“** (langer Druck auf den Stern in den Details, Eintrag im Kontextmenü einer Zeile): Schalter je Liste.
+- **In der Ansicht einer einzelnen Liste** steht im Kontextmenü einer Zeile „Von dieser Liste nehmen“ statt „Markierung entfernen“. Es wirkt nur auf die gezeigte Liste.
 - **Standardliste löschen ist gesperrt.** Zuerst muss eine andere Liste Standard werden. Damit gibt es immer mindestens eine Liste.
 - Beim Löschen einer Liste verlieren nur die Sessions ihre Markierung, die auf keiner anderen Liste stehen. Ihr Fortschritt bleibt.
 

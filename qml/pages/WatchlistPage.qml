@@ -111,7 +111,7 @@ Page {
         section.property: "watchSection"
         section.delegate: SectionHeader { text: section }
 
-        delegate: SessionDelegate { showDay: true }
+        delegate: SessionDelegate { showDay: true; listId: page.listId }
 
         ViewPlaceholder {
             enabled: list.count === 0
