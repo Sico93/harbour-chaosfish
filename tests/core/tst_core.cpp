@@ -1176,6 +1176,29 @@ private slots:
         QVERIFY(lastRow >= 0);
     }
 
+    void nowGuidMarksJumpTarget()
+    {
+        ScheduleModel m;
+        m.setSchedule(load());
+        const qint64 at1230 = ScheduleParser::parseIsoUtc(QStringLiteral("2026-12-27T12:30:00+01:00"));
+        const QString guid = m.nowGuid(at1230);
+        QCOMPARE(guid, m.guidAt(m.rowForTime(at1230)));
+        QVERIFY(!guid.isEmpty());
+        // Nach dem Congress und vor dem ersten Tag: keine Marke
+        QCOMPARE(m.nowGuid(ScheduleParser::parseIsoUtc(QStringLiteral("2027-01-05T12:00:00Z"))), QString());
+        QCOMPARE(m.nowGuid(ScheduleParser::parseIsoUtc(QStringLiteral("2026-12-01T12:00:00Z"))), QString());
+        // Ein anderer Tag gewählt: keine Marke
+        if (m.days().size() > 1) {
+            m.setDayIndex(2);
+            QCOMPARE(m.nowGuid(at1230), QString());
+        }
+        // Watchlist: keine Marke
+        ScheduleModel w(true);
+        w.setSchedule(load());
+        w.setMarked(guid, true);
+        QCOMPARE(w.nowGuid(at1230), QString());
+    }
+
     void markingAndWatchlist()
     {
         const Schedule s = load();

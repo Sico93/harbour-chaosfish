@@ -129,6 +129,10 @@ public:
     // Erste sichtbare Zeile, die zum Zeitpunkt utc noch nicht vorbei ist; -1 = keine Zeilen.
     static constexpr qint64 NowLookbackSeconds = 2 * 3600;
     Q_INVOKABLE int rowForTime(qint64 utc) const;
+    // Sprungmarke „Jetzt läuft …“ bzw. „Als Nächstes“: guid der Zeile von rowForTime, aber nur,
+    // wenn sie zum Zeitpunkt utc noch nicht vorbei ist und am selben Congress-Tag liegt.
+    // Leer außerhalb des Congress, in der Watchlist und wenn der gewählte Tag ein anderer ist.
+    Q_INVOKABLE QString nowGuid(qint64 utc) const;
     // Alle Werte einer Session per guid, unabhängig vom Filter (Detailseite, Matrix, Livestream).
     // Schlüssel wie die Rollennamen; leer, wenn es die Session nicht gibt.
     Q_INVOKABLE QVariantMap sessionDetails(const QString &guid) const;

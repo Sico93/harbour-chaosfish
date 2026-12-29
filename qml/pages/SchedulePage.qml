@@ -11,6 +11,11 @@ Page {
     property string anchorGuid: ""    // sonst: diese Session wieder oben zeigen
     property bool skipAnchor: false   // Suche: Treffer von oben zeigen statt Position halten
 
+    // Sprungmarke „Jetzt läuft …“ über der Zeile, zu der „Jetzt“ springt.
+    // modelGeneration zählt Resets (Tag, Filter, Suche), clock.now tickt alle 30 s.
+    property int modelGeneration: 0
+    property string nowGuid: modelGeneration >= 0 && clock.now > 0 ? scheduleModel.nowGuid(clock.now) : ""
+
     function nowUtc() {
         return Math.floor(Date.now() / 1000)
     }
@@ -70,7 +75,10 @@ Page {
                 page.anchorGuid = page.topGuid()
             page.skipAnchor = false
         }
-        onModelReset: positionTimer.restart()
+        onModelReset: {
+            page.modelGeneration++
+            positionTimer.restart()
+        }
         onScheduleChanged: {
             if (!page.positioned && scheduleModel.totalCount > 0) {
                 page.positioned = true
@@ -121,7 +129,9 @@ Page {
             }
             MenuItem {
                 text: qsTr("Jetzt")
-                onClicked: page.goToNow()
+                // Erst nach dem Zuklappen springen: Das Zurückfedern des Menüs setzt
+                // die Liste sonst wieder an den Anfang.
+                onDelayedClick: page.goToNow()
             }
             MenuItem {
                 text: qsTr("Livestreams")
@@ -233,7 +243,16 @@ Page {
         section.property: "day"
         section.delegate: SectionHeader { text: section }
 
-        delegate: SessionDelegate { }
+        delegate: Column {
+            width: list.width
+
+            SectionHeader {
+                visible: model.guid === page.nowGuid
+                text: clock.now >= model.startUtc ? qsTr("Jetzt läuft …") : qsTr("Als Nächstes")
+            }
+
+            SessionDelegate { }
+        }
 
         ViewPlaceholder {
             enabled: list.count === 0 && !scheduleRepository.busy

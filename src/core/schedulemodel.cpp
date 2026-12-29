@@ -407,6 +407,21 @@ int ScheduleModel::rowForTime(qint64 utc) const
     return m_visible.size() - 1;
 }
 
+QString ScheduleModel::nowGuid(qint64 utc) const
+{
+    if (m_onlyMarked)
+        return QString();
+    const int day = m_schedule.dayIndexFor(utc);
+    const int row = rowForTime(utc);
+    if (day <= 0 || row < 0)
+        return QString();
+    const int i = m_visible.at(row);
+    const Session &s = m_schedule.sessions.at(i);
+    if ((s.endUtc >= 0 ? s.endUtc : s.startUtc) <= utc || m_sessionDay.at(i) != day)
+        return QString();
+    return s.guid;
+}
+
 int ScheduleModel::rowForGuid(const QString &guid) const
 {
     for (int row = 0; row < m_visible.size(); ++row) {
