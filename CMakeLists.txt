@@ -26,7 +26,7 @@ add_library(chaosfish-core STATIC
     src/core/progress.cpp
     src/core/languages.cpp
     src/core/recordinglistmodel.cpp
-    src/core/backup.cpp
+    src/core/exchange.cpp
     src/core/richtext.cpp
 )
 target_include_directories(chaosfish-core PUBLIC src/core)

@@ -9,7 +9,7 @@
 #include "progress.h"
 #include "languages.h"
 #include "recordinglistmodel.h"
-#include "backup.h"
+#include "exchange.h"
 #include "richtext.h"
 
 #include <QElapsedTimer>
@@ -176,91 +176,181 @@ private slots:
         QCOMPARE(Session().descriptionFor(QStringLiteral("de")), QString());
     }
 
-    // Sicherung (ADR-010): Hin und zurück, Ablehnen fremder Dateien
-    void backupRoundTrip()
+    // Austauschformat Version 2 (ADR-015): hin und zurück, jede Session einmal
+    void exchangeRoundTrip()
     {
-        QVector<BackupEntry> in;
-        BackupEntry a;
-        a.guid = QStringLiteral("e-hall");
-        a.title = QStringLiteral("Hauptsaal");
-        a.markedAt = 1798329600;   // 2026-12-27T00:00:00Z
-        a.progress.positionMs = 1260000;
-        a.progress.durationMs = 3600000;
-        a.progress.lastWatchedAt = 1798400000;
-        BackupEntry b;              // nur Fortschritt, gesehen, nicht markiert
-        b.guid = QStringLiteral("e-dnr");
-        b.progress.positionMs = 1000;
-        b.progress.durationMs = 2000;
-        b.progress.watchedAt = 1798390000;
-        b.progress.lastWatchedAt = 1798390000;
-        in << a << b;
-        const QByteArray json = Backup::toJson(in, 1798410000, QStringLiteral("40c3"));
-        QVERIFY(json.contains("\"chaosfish-backup\""));
+        ExchangeFile in;
+        in.kind = QString::fromLatin1(Exchange::KindList);
+        in.exportedAt = 1798410000;
+        ExchangeList hw;
+        hw.id = Exchange::newId();
+        hw.name = QStringLiteral("Hardware");
+        hw.createdAt = 1798329600;   // 2026-12-27T00:00:00Z
+        ExchangeEntry e1;
+        e1.guid = QStringLiteral("e-hall");
+        e1.addedAt = 1798330000;
+        hw.entries << e1;
+        ExchangeList fun = hw;
+        fun.id = Exchange::newId();
+        fun.name = QStringLiteral("Spaß");
+        in.lists << hw << fun;
+        ExchangeSession s;
+        s.guid = QStringLiteral("e-hall");
+        s.conference = QStringLiteral("40c3");
+        s.title = QStringLiteral("Hauptsaal");
+        s.startUtc = 1798362000;
+        s.progress.positionMs = 1260000;
+        s.progress.durationMs = 3600000;
+        s.progress.lastWatchedAt = 1798400000;
+        ExchangeSession bare;
+        bare.guid = QStringLiteral("e-dnr");
+        in.sessions << s << bare;
+
+        const QByteArray json = Exchange::toJson(in);
+        QVERIFY(json.contains("\"format\": \"chaosfish\""));
         QVERIFY(json.contains("2026-12-27T00:00:00Z"));
+        QCOMPARE(json.count("\"position_ms\""), 1);   // e-hall steht auf zwei Listen, Fortschritt einmal
+        QVERIFY(!json.contains("\"default\""));
 
-        QVector<BackupEntry> out;
+        ExchangeFile out;
         QString err;
-        QVERIFY2(Backup::parse(json, &out, &err), qPrintable(err));
-        QCOMPARE(out.size(), 2);
-        QCOMPARE(out.at(0).guid, a.guid);
-        QCOMPARE(out.at(0).title, a.title);
-        QCOMPARE(out.at(0).markedAt, a.markedAt);
-        QCOMPARE(out.at(0).progress.positionMs, a.progress.positionMs);
-        QCOMPARE(out.at(0).progress.durationMs, a.progress.durationMs);
-        QCOMPARE(out.at(0).progress.watchedAt, qint64(0));
-        QCOMPARE(out.at(0).progress.lastWatchedAt, a.progress.lastWatchedAt);
-        QCOMPARE(out.at(1).markedAt, qint64(0));
-        QCOMPARE(out.at(1).progress.watchedAt, b.progress.watchedAt);
+        QVERIFY2(Exchange::parse(json, &out, &err), qPrintable(err));
+        QCOMPARE(out.version, 2);
+        QCOMPARE(out.kind, QStringLiteral("list"));
+        QCOMPARE(out.lists.size(), 2);
+        QCOMPARE(out.lists.at(0).id, hw.id);
+        QVERIFY(!hw.id.contains(QLatin1Char('{')));
+        QCOMPARE(out.lists.at(1).name, QStringLiteral("Spaß"));
+        QCOMPARE(out.lists.at(0).createdAt, hw.createdAt);
+        QCOMPARE(out.lists.at(0).entries.size(), 1);
+        QCOMPARE(out.lists.at(0).entries.at(0).addedAt, e1.addedAt);
+        QCOMPARE(out.sessions.size(), 2);
+        const ExchangeSession *hall = out.session(QStringLiteral("e-hall"));
+        QVERIFY(hall);
+        QCOMPARE(hall->title, s.title);
+        QCOMPARE(hall->conference, s.conference);
+        QCOMPARE(hall->startUtc, s.startUtc);
+        QCOMPARE(hall->progress.positionMs, s.progress.positionMs);
+        QCOMPARE(hall->progress.lastWatchedAt, s.progress.lastWatchedAt);
+        QCOMPARE(out.session(QStringLiteral("e-dnr"))->startUtc, qint64(-1));
+        QVERIFY(!out.session(QStringLiteral("e-dnr"))->progress.isValid());
+        QCOMPARE(out.progressCount(), 1);
 
-        QVERIFY(!Backup::parse("kein json", &out, &err));
-        QVERIFY(!Backup::parse("{\"format\": \"c3media-backup\", \"version\": 1, \"sessions\": []}", &out, &err));
-        QVERIFY(!Backup::parse("{\"format\": \"chaosfish-backup\", \"version\": 2, \"sessions\": []}", &out, &err));
+        QVERIFY(!Exchange::parse("kein json", &out, &err));
+        QVERIFY(!Exchange::parse("{\"format\": \"c3media-backup\", \"version\": 1, \"sessions\": []}", &out, &err));
+        QVERIFY(!Exchange::parse("{\"format\": \"chaosfish\", \"version\": 3, \"lists\": [], \"sessions\": []}", &out, &err));
         QVERIFY(err.contains(QStringLiteral("neueren")));
-        QVERIFY(!Backup::parse("{\"format\": \"chaosfish-backup\", \"version\": 1}", &out, &err));
-        QVERIFY(Backup::parse("{\"format\": \"chaosfish-backup\", \"version\": 1, \"sessions\": [{\"title\": \"ohne guid\"}]}", &out, &err));
-        QCOMPARE(out.size(), 0);
+        QVERIFY(!Exchange::parse("{\"format\": \"chaosfish\", \"version\": 2, \"sessions\": []}", &out, &err));
+        // Listen ohne id und doppelte Einträge fallen weg
+        QVERIFY(Exchange::parse("{\"format\": \"chaosfish\", \"version\": 2, \"lists\": [{\"name\": \"x\"},"
+                                " {\"id\": \"a\", \"sessions\": [{\"guid\": \"g\"}, {\"guid\": \"g\"}]}], \"sessions\": []}",
+                                &out, &err));
+        QCOMPARE(out.lists.size(), 1);
+        QCOMPARE(out.lists.at(0).entries.size(), 1);
+        QCOMPARE(out.lists.at(0).name, QStringLiteral("Liste"));
     }
 
-    void backupMergeRules()
+    // Alte Sicherung (ADR-010, Version 1) wird weiter gelesen: Markierungen auf die Standardliste
+    void exchangeReadsVersion1()
+    {
+        const QByteArray v1 =
+            "{\"format\": \"chaosfish-backup\", \"version\": 1, \"exported_at\": \"2026-12-29T00:00:00Z\","
+            " \"conference\": \"40c3\", \"sessions\": ["
+            " {\"guid\": \"a\", \"title\": \"A\", \"marked_at\": \"2026-12-27T00:00:00Z\","
+            "  \"position_ms\": 1000, \"duration_ms\": 2000, \"watched_at\": null, \"last_watched_at\": \"2026-12-28T00:00:00Z\"},"
+            " {\"guid\": \"b\", \"marked_at\": null, \"position_ms\": 2000, \"duration_ms\": 2000,"
+            "  \"watched_at\": \"2026-12-28T00:00:00Z\", \"last_watched_at\": \"2026-12-28T00:00:00Z\"},"
+            " {\"title\": \"ohne guid\"}]}";
+        ExchangeFile f;
+        QString err;
+        QVERIFY2(Exchange::parse(v1, &f, &err), qPrintable(err));
+        QCOMPARE(f.version, 1);
+        QCOMPARE(f.kind, QStringLiteral("backup"));
+        QCOMPARE(f.lists.size(), 1);
+        QVERIFY(f.lists.at(0).id.isEmpty());          // = Standardliste
+        QCOMPARE(f.lists.at(0).entries.size(), 1);
+        QCOMPARE(f.lists.at(0).entries.at(0).guid, QStringLiteral("a"));
+        QCOMPARE(f.lists.at(0).entries.at(0).addedAt, qint64(1798329600));
+        QCOMPARE(f.sessions.size(), 2);
+        QCOMPARE(f.session(QStringLiteral("a"))->conference, QStringLiteral("40c3"));
+        QVERIFY(f.session(QStringLiteral("b"))->progress.watchedAt > 0);
+        QVERIFY(!Exchange::parse("{\"format\": \"chaosfish-backup\", \"version\": 2, \"sessions\": []}", &f, &err));
+        QVERIFY(!Exchange::parse("{\"format\": \"chaosfish-backup\", \"version\": 1}", &f, &err));
+    }
+
+    // Fortschritt beim Einlesen (ADR-015): weitester Stand, Stand aus der Datei, gesehen bleibt
+    void exchangeProgressRules()
     {
         ProgressEntry local;
         local.positionMs = 100000;
         local.durationMs = 1000000;
-        local.lastWatchedAt = 200;
+        local.lastWatchedAt = 300;          // lokal neuer, aber weniger weit
         ProgressEntry incoming;
         incoming.positionMs = 500000;
         incoming.durationMs = 1000000;
-        incoming.lastWatchedAt = 300;
-
-        // neuerer Stand gewinnt
-        QCOMPARE(Backup::mergeProgress(local, incoming).positionMs, qint64(500000));
-        QCOMPARE(Backup::mergeProgress(incoming, local).positionMs, qint64(500000));
-        // Gleichstand: vorhandener bleibt
         incoming.lastWatchedAt = 200;
-        QCOMPARE(Backup::mergeProgress(local, incoming).positionMs, qint64(100000));
-        // leere Seite
-        QCOMPARE(Backup::mergeProgress(local, ProgressEntry()).positionMs, qint64(100000));
-        QCOMPARE(Backup::mergeProgress(ProgressEntry(), incoming).positionMs, qint64(500000));
 
-        // gesehen geht nie verloren, auch wenn der Gewinner keinen Vermerk hat
-        ProgressEntry seenOld;
-        seenOld.positionMs = 1000000;
-        seenOld.durationMs = 1000000;
-        seenOld.watchedAt = 150;
-        seenOld.lastWatchedAt = 150;
-        ProgressEntry newer = local;   // last 200, ohne Vermerk
-        const ProgressEntry m = Backup::mergeProgress(seenOld, newer);
+        // weitester Stand gewinnt, egal wie alt
+        QCOMPARE(Exchange::furthest(local, incoming).positionMs, qint64(500000));
+        QCOMPARE(Exchange::furthest(incoming, local).positionMs, qint64(500000));
+        // Gleichstand: lokal bleibt
+        ProgressEntry same = local;
+        same.lastWatchedAt = 999;
+        QCOMPARE(Exchange::furthest(local, same).lastWatchedAt, qint64(300));
+        // leere Seiten
+        QCOMPARE(Exchange::furthest(local, ProgressEntry()).positionMs, qint64(100000));
+        QCOMPARE(Exchange::furthest(ProgressEntry(), incoming).positionMs, qint64(500000));
+        // Anteil statt Millisekunden, wenn die Dauern verschieden sind
+        ProgressEntry shortOne;
+        shortOne.positionMs = 300000;
+        shortOne.durationMs = 400000;       // 75 %
+        QCOMPARE(Exchange::furthest(incoming, shortOne).positionMs, qint64(300000));
+
+        // gesehen schlägt jede Position
+        ProgressEntry seen;
+        seen.positionMs = 50000;            // erneut angefangen
+        seen.durationMs = 1000000;
+        seen.watchedAt = 150;
+        seen.lastWatchedAt = 150;
+        ProgressEntry m = Exchange::furthest(incoming, seen);
+        QCOMPARE(m.positionMs, qint64(50000));
         QCOMPARE(m.watchedAt, qint64(150));
-        QCOMPARE(m.positionMs, qint64(100000));
-        QCOMPARE(Progress::state(m), Progress::InProgress);   // erneut angesehen
+        m = Exchange::furthest(seen, incoming);
+        QCOMPARE(m.positionMs, qint64(50000));
         // beide gesehen: das frühere Datum zählt
-        newer.watchedAt = 190;
-        QCOMPARE(Backup::mergeProgress(seenOld, newer).watchedAt, qint64(150));
-        // Dauer fehlt beim Gewinner: vom anderen übernehmen
+        ProgressEntry seenLater = seen;
+        seenLater.watchedAt = 190;
+        seenLater.positionMs = 900000;
+        QCOMPARE(Exchange::furthest(seenLater, seen).watchedAt, qint64(150));
+
+        // Stand aus der Datei ersetzt auch einen weiteren lokalen Stand, gesehen bleibt
+        ProgressEntry f = Exchange::fromFile(seen, local);
+        QCOMPARE(f.positionMs, qint64(100000));
+        QCOMPARE(f.watchedAt, qint64(150));
+        QCOMPARE(Exchange::fromFile(local, ProgressEntry()).positionMs, qint64(100000));
+        // Dauer fehlt in der Datei: lokale übernehmen
         ProgressEntry noDuration;
         noDuration.positionMs = 60000;
-        noDuration.lastWatchedAt = 999;
-        QCOMPARE(Backup::mergeProgress(local, noDuration).durationMs, qint64(1000000));
+        QCOMPARE(Exchange::fromFile(local, noDuration).durationMs, qint64(1000000));
+        QCOMPARE(Exchange::furthest(ProgressEntry(), noDuration).durationMs, qint64(0));
+
+        // Unterschied nur, wenn die Datei etwas hat und Position oder gesehen abweichen
+        QVERIFY(Exchange::differs(local, incoming));
+        QVERIFY(!Exchange::differs(local, same));
+        QVERIFY(!Exchange::differs(local, ProgressEntry()));
+        QVERIFY(Exchange::differs(ProgressEntry(), incoming));
+        QVERIFY(Exchange::sameProgress(local, local));
+        QVERIFY(!Exchange::sameProgress(local, same));
+    }
+
+    void exchangeFileNames()
+    {
+        QCOMPARE(Exchange::fileSafeName(QStringLiteral("Hardware am Tag 2!")), QStringLiteral("hardware-am-tag-2"));
+        QCOMPARE(Exchange::fileSafeName(QStringLiteral("../../etc")), QStringLiteral("etc"));
+        QCOMPARE(Exchange::fileSafeName(QStringLiteral("  ")), QStringLiteral("liste"));
+        QVERIFY(Exchange::fileSafeName(QString(100, QLatin1Char('x'))).size() <= 40);
+        QVERIFY(Exchange::newId() != Exchange::newId());
+        QCOMPARE(Exchange::newId().size(), 36);
     }
 
     // Seite „Aufzeichnungen“: nur Sessions mit Aufzeichnung, meistgesehen zuerst bzw. neueste zuerst

@@ -55,6 +55,7 @@ Gewünscht sind mehrere eigene Listen von Sessions, die sich einzeln teilen lass
 ```
 
 - `kind`: `"list"` für geteilte Listen, `"backup"` für die vollständige Sicherung (alle Listen, Fortschritt aller Sessions, auch nicht markierter).
+- Nur in der Sicherung trägt die Standardliste `"default": true`. Beim Einlesen auf einem anderen Gerät geht sie in die dortige Standardliste, statt eine zweite „Meine Watchlist“ anzulegen.
 - `sessions` enthält jede Session nur einmal, auch wenn sie auf mehreren Listen steht. `title` und `start` dienen der Orientierung und der Anzeige von Sessions, die nicht im Fahrplan stehen. `progress` fehlt, wenn es keinen gibt oder er nicht mitgeschickt wird.
 - Zeiten in ISO 8601 UTC, Stellen in ms. Neuere Versionen werden abgelehnt.
 - Dateien `chaosfish-backup` Version 1 (ADR-010) werden weiter eingelesen. Ihre Markierungen landen auf der Standardliste.
