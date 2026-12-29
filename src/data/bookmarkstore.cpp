@@ -731,7 +731,7 @@ BookmarkStore::ImportResult BookmarkStore::importExchange(const ExchangeFile &fi
     }
 
     // Neu markierte Sessions, die nicht im Fahrplan stehen: Vergleichsstand aus der Datei,
-    // gleich als „nicht im Fahrplan“, damit keine Änderungsmeldung kommt (ADR-015).
+    // als IMPORTED, damit keine Änderungsmeldung kommt, auch nicht beim Auftauchen (ADR-015).
     for (auto it = changed.constBegin(); ok && it != changed.constEnd(); ++it) {
         if (!it.value()) {
             ++r.lostMarks;
@@ -747,8 +747,7 @@ BookmarkStore::ImportResult BookmarkStore::importExchange(const ExchangeFile &fi
         SeenState seen;
         seen.title = s && !s->title.isEmpty() ? s->title : it.key();
         seen.startUtc = s ? s->startUtc : -1;
-        seen.state = QStringLiteral("REMOVED");
-        seen.missingCount = 2;
+        seen.state = QStringLiteral("IMPORTED");
         ok = updateSeen(it.key(), seen);
     }
 

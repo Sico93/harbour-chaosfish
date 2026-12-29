@@ -699,6 +699,31 @@ private slots:
         QCOMPARE(ReminderPlanner::due(s, m3, All, 10, byGuid(s, "e-canceled")->startUtc - 60, zone).notices.size(), 0);
     }
 
+    // Eingelesen ohne Fahrplaneintrag (ADR-015): nie eine Meldung, auch nicht beim Auftauchen
+    void importedSessionStaysQuiet()
+    {
+        const Schedule s = load();
+        const QTimeZone zone("Europe/Berlin");
+        const Session *hall = byGuid(s, "e-hall");
+        const qint64 before = hall->startUtc - 3600;
+        SeenState imported;
+        imported.title = QStringLiteral("Aus der Datei");
+        imported.state = QStringLiteral("IMPORTED");
+        for (qint64 start : { hall->startUtc, hall->startUtc - 3600, qint64(-1) }) {
+            imported.startUtc = start;
+            // fehlt im Fahrplan: still, Stand bleibt
+            auto r = ChangeDetector::compare("e-hall", nullptr, imported, s, OnEvent, before, zone);
+            QVERIFY(!r.hasNotice);
+            QCOMPARE(r.next.state, QStringLiteral("IMPORTED"));
+            // taucht auf: still, Stand aus dem Fahrplan
+            r = ChangeDetector::compare("e-hall", hall, imported, s, OnEvent, before, zone);
+            QVERIFY(!r.hasNotice);
+            QCOMPARE(r.next.startUtc, hall->startUtc);
+            QCOMPARE(r.next.title, hall->title);
+            QVERIFY(r.next.state != QLatin1String("IMPORTED"));
+        }
+    }
+
     void changeDetector()
     {
         const Schedule s = load();

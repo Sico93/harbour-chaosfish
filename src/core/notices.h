@@ -15,7 +15,7 @@ struct SeenState {
     QString title;
     QString roomGuid;
     qint64 startUtc = -1;      // -1 = noch kein Stand (markiert, bevor der Fahrplan da war)
-    QString state;             // CANCELED, REMOVED …
+    QString state;             // CANCELED, REMOVED …; IMPORTED = eingelesen, stand nicht im Fahrplan (ADR-015)
     int missingCount = 0;      // so viele Abrufe nacheinander fehlte die guid
     qint64 remindedForUtc = -1;       // Vorwarnung schon gemeldet für diese Startzeit
     qint64 startNotifiedForUtc = -1;  // Startmeldung schon gemeldet für diese Startzeit

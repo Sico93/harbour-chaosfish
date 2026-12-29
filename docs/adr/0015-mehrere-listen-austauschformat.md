@@ -80,7 +80,7 @@ Für den Fortschritt gilt eine Wahl für die ganze Datei, bei Listen und Sicheru
 
 Die Regel „der neuere Stand gewinnt“ aus ADR-010 entfällt damit. Fremde Zeitstempel sagen nichts über das eigene Ansehen.
 
-**Sessions, die nicht im Fahrplan stehen**, werden aufgenommen. Die App legt für sie den Vergleichsstand mit Titel und Beginn aus der Datei an, als „nicht im Fahrplan“. Dafür gibt es keine Änderungsmeldung. Taucht die Session später im Fahrplan auf, gilt der Stand aus dem Fahrplan, ebenfalls ohne Meldung. Eingelesen werden kann erst, wenn der Fahrplan geladen ist.
+**Sessions, die nicht im Fahrplan stehen**, werden aufgenommen. Die App legt für sie den Vergleichsstand mit Titel und Beginn aus der Datei an, mit dem eigenen Zustand `IMPORTED`. In der Watchlist erscheinen sie wie „Nicht mehr im Fahrplan“. Dafür gibt es keine Änderungsmeldung. Taucht die Session später im Fahrplan auf, gilt still der Stand aus dem Fahrplan, auch bei anderem Beginn oder Raum. Der Weg aus ADR-008 für Sessions, die wirklich aus dem Fahrplan verschwunden sind, bleibt davon unberührt. Eingelesen werden kann erst, wenn der Fahrplan geladen ist.
 
 Der Import läuft als Ganzes in einer Transaktion. Vorher schreibt die App eine Sicherung im neuen Format nach `sicherung-vor-import.json`.
 

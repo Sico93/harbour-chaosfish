@@ -96,7 +96,8 @@ void ReminderService::setSchedule(const Schedule &schedule, bool fromNetwork)
     for (auto it = states.constBegin(); it != states.constEnd(); ++it) {
         const Session *current = byGuid.value(it.key());
         // Derselbe Stand aus dem Cache darf das Fehlen nicht ein zweites Mal zählen.
-        if (!current && !fromNetwork && it.value().state != QLatin1String("REMOVED")) {
+        if (!current && !fromNetwork && it.value().state != QLatin1String("REMOVED")
+            && it.value().state != QLatin1String("IMPORTED")) {
             continue;
         }
         const ChangeDetector::Result r = ChangeDetector::compare(it.key(), current, it.value(),
@@ -104,7 +105,8 @@ void ReminderService::setSchedule(const Schedule &schedule, bool fromNetwork)
         m_store->updateSeen(it.key(), r.next);
         if (r.hasNotice && m_changesEnabled)
             emitNotice(r.notice);
-        if (r.next.state == QLatin1String("REMOVED") && !r.next.title.isEmpty()) {
+        const bool absent = r.next.state == QLatin1String("REMOVED") || (!current && r.next.state == QLatin1String("IMPORTED"));
+        if (absent && !r.next.title.isEmpty()) {
             Session g;
             g.guid = it.key();
             g.title = r.next.title;

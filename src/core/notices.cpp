@@ -55,9 +55,12 @@ ChangeDetector::Result ChangeDetector::compare(const QString &guid, const Sessio
     r.notice.kind = Notice::Change;
     r.notice.guid = guid;
 
+    // Eingelesen, ohne im Fahrplan zu stehen (ADR-015): nie melden. Taucht die Session auf,
+    // gilt still der Stand aus dem Fahrplan.
+    const bool imported = seen.state == QLatin1String("IMPORTED");
     if (!session || session->state == QLatin1String("DELETED")) {
         r.next = seen;
-        if (seen.state == QLatin1String("REMOVED"))
+        if (seen.state == QLatin1String("REMOVED") || imported)
             return r;
         // Erst nach zwei Abrufen ohne die guid: einzelne fehlerhafte Abrufe kommen vor.
         r.next.missingCount = seen.missingCount + 1;
@@ -80,7 +83,7 @@ ChangeDetector::Result ChangeDetector::compare(const QString &guid, const Sessio
     r.notice.startUtc = s.startUtc;
 
     // Noch kein Vergleichsstand: still anlegen, sonst kämen beim ersten Start falsche Meldungen.
-    if (seen.startUtc < 0 && seen.title.isEmpty())
+    if ((seen.startUtc < 0 && seen.title.isEmpty()) || imported)
         return r;
     // Vergangene Sessions: nichts mehr melden (ADR-008).
     const qint64 end = s.endUtc > s.startUtc ? s.endUtc : s.startUtc;

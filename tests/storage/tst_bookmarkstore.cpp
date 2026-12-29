@@ -189,12 +189,12 @@ private slots:
         QCOMPARE(target.lists().size(), 2);
         QCOMPARE(target.listName(hw), QStringLiteral("Hardware"));   // gleiche id
         QCOMPARE(target.progress(QStringLiteral("known")).positionMs, qint64(600000));   // weitester Stand
-        // nicht im Fahrplan: Vergleichsstand aus der Datei, gleich REMOVED (keine Meldung)
+        // nicht im Fahrplan: Vergleichsstand aus der Datei, als IMPORTED (keine Meldung)
         BookmarkStore::Seen seen;
         QVERIFY(target.seen(QStringLiteral("foreign"), &seen));
         QCOMPARE(seen.title, QStringLiteral("Fremde Session"));
         QCOMPARE(seen.startUtc, qint64(1798362000));
-        QCOMPARE(seen.state, QStringLiteral("REMOVED"));
+        QCOMPARE(seen.state, QStringLiteral("IMPORTED"));
 
         // Zweites Einlesen, Zusammenführen: nichts Neues
         r = target.importExchange(file, opt);
