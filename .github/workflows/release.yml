@@ -29,6 +29,12 @@ jobs:
           - { release: 5.1.0.11, tag: sfos5.1, arch: armv7hl }
           - { release: 5.1.0.11, tag: sfos5.1, arch: i486 }
           - { release: 5.2.0.15, tag: sfos5.2, arch: aarch64 }
+          # Für den Jolla Store (Harbour): Release nur aus Ziffern, ohne sfos-Tag, sonst lehnt
+          # der Validator ab. Nicht als einzelne RPMs ins Release, damit Harpoon sie nicht
+          # sieht, sondern gesammelt in harbour-chaosfish-<version>-harbour.zip.
+          - { release: 5.1.0.11, tag: harbour, arch: aarch64 }
+          - { release: 5.1.0.11, tag: harbour, arch: armv7hl }
+          - { release: 5.1.0.11, tag: harbour, arch: i486 }
     steps:
       - uses: actions/checkout@v7
 
@@ -62,7 +68,12 @@ jobs:
           else
             release="0.test"
           fi
-          release="$release.${{ matrix.tag }}"
+          if [ "${{ matrix.tag }}" = harbour ]; then
+            # Harbour: nur Ziffern und Punkte in Version und Release
+            if [ "$GITHUB_REF_TYPE" != tag ]; then release=0; fi
+          else
+            release="$release.${{ matrix.tag }}"
+          fi
           sed -i "s/^Release:.*/Release:    $release/" "$spec"
           grep -E '^(Version|Release):' "$spec"
           echo "version=$version" >> "$GITHUB_OUTPUT"
@@ -85,6 +96,11 @@ jobs:
           rpm -qp --qf '%{NAME} %{VERSION}-%{RELEASE} %{ARCH}\n' "$want"
           mkdir -p out
           cp "$want" out/
+
+      # Vorabversionen (Tag mit „-“) haben eine Tilde in der Version, die Harbour nicht annimmt
+      - name: Harbour-Validator
+        if: matrix.tag == 'harbour' && !contains(github.ref_name, '-')
+        run: .github/scripts/harbour-check.sh out/*.rpm
 
       - uses: actions/upload-artifact@v7
         with:
@@ -109,6 +125,17 @@ jobs:
           path: RPMS
           merge-multiple: true
 
+      - name: Harbour-Pakete zusammenfassen
+        run: |
+          # RPMs ohne sfos-Tag sind die für den Jolla Store; als ein Zip ins Release,
+          # damit Harpoon nur die sfos-Pakete als Kandidaten sieht.
+          mkdir -p harbour
+          for f in RPMS/*.rpm; do
+            case "$f" in *.sfos*) ;; *) mv -v "$f" harbour/ ;; esac
+          done
+          ls harbour/*.rpm > /dev/null
+          (cd harbour && zip -q "../RPMS/harbour-chaosfish-$GITHUB_REF_NAME-harbour.zip" *.rpm)
+
       - name: Prüfsummen
         run: |
           cd RPMS
@@ -117,12 +144,16 @@ jobs:
           for f in *~*.rpm; do
             if [ -e "$f" ]; then mv -v "$f" "$(printf '%s' "$f" | tr '~' '.')"; fi
           done
-          sha256sum *.rpm > SHA256SUMS
+          sha256sum *.rpm *.zip > SHA256SUMS
+          (cd ../harbour && sha256sum *.rpm) >> SHA256SUMS
           cat SHA256SUMS
 
       - uses: actions/attest-build-provenance@v4
         with:
-          subject-path: RPMS/*.rpm
+          subject-path: |
+            RPMS/*.rpm
+            RPMS/*.zip
+            harbour/*.rpm
 
       - name: Release-Notes
         run: |
@@ -144,6 +175,9 @@ jobs:
             echo '| 5.1 oder neuer | 32-Bit-ARM | `*.sfos5.1.armv7hl.rpm` |'
             echo '| 5.1 oder neuer | Intel-Tablets, Emulator | `*.sfos5.1.i486.rpm` |'
             echo
+            echo
+            echo '`harbour-chaosfish-*-harbour.zip` enthält die Pakete für den Jolla Store (Harbour), geprüft mit dem Harbour-Validator; zum Installieren die Pakete oben nehmen.'
+            echo
             echo 'Die Pakete tragen eine GitHub-Build-Attestation; `SHA256SUMS` enthält die Prüfsummen.'
           } > notes.md
           cat notes.md
@@ -158,9 +192,9 @@ jobs:
             # Ein erneuter Lauf ersetzt die Dateien des Releases.
             gh release view "$GITHUB_REF_NAME" --json assets --jq '.assets[].name' |
               while read -r asset; do gh release delete-asset "$GITHUB_REF_NAME" "$asset" -y; done
-            gh release upload "$GITHUB_REF_NAME" RPMS/*.rpm RPMS/SHA256SUMS
+            gh release upload "$GITHUB_REF_NAME" RPMS/*.rpm RPMS/*.zip RPMS/SHA256SUMS
             gh release edit "$GITHUB_REF_NAME" --notes-file notes.md
           else
-            gh release create "$GITHUB_REF_NAME" RPMS/*.rpm RPMS/SHA256SUMS \
+            gh release create "$GITHUB_REF_NAME" RPMS/*.rpm RPMS/*.zip RPMS/SHA256SUMS \
               --title "Chaosfish $GITHUB_REF_NAME" --notes-file notes.md --verify-tag $prerelease
           fi

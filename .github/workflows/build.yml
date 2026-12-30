@@ -45,6 +45,8 @@ jobs:
         with:
           release: ${{ matrix.release }}
           arch: ${{ matrix.arch }}
+      - name: Harbour-Validator
+        run: .github/scripts/harbour-check.sh RPMS/harbour-chaosfish-[0-9]*.rpm
       - uses: actions/upload-artifact@v7
         with:
           name: harbour-chaosfish-${{ matrix.arch }}-sfos${{ matrix.release }}

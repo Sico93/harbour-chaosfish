@@ -30,7 +30,7 @@
 #include <QSettings>
 #include <QStandardPaths>
 
-int main(int argc, char *argv[])
+Q_DECL_EXPORT int main(int argc, char *argv[]) // Export für den Booster (Harbour-Validator)
 {
     QScopedPointer<QGuiApplication> app(SailfishApp::application(argc, argv));
     // Müssen zu [X-Sailjail] in harbour-chaosfish.desktop passen: bestimmen die Datenpfade.

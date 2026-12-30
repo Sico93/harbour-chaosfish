@@ -43,4 +43,4 @@ Die App selbst baut nur im Sailfish SDK, hier über GitHub Actions (`.github/wor
 
 1. `Version:` in `rpm/harbour-chaosfish.spec` setzen und einen Abschnitt `## <tag>` in `CHANGELOG.md` schreiben.
 2. Tag pushen, z. B. `git tag 0.2.0 && git push origin 0.2.0`. Der Tag muss `Version:` entsprechen; jedes Release braucht eine neue Versionsnummer (ADR-014). Tags mit Zusatz (`0.3.0-rc.1`) gehen auch: Der Zusatz landet als `0.3.0~rc.1` in der RPM-Version.
-3. `.github/workflows/release.yml` baut je SFOS-Version (`sfos5.1`, `sfos5.2`) und Architektur und veröffentlicht das GitHub-Release. Tags mit `-` werden Prereleases. Harpoon liest diese Releases.
+3. `.github/workflows/release.yml` baut je SFOS-Version (`sfos5.1`, `sfos5.2`) und Architektur und veröffentlicht das GitHub-Release. Tags mit `-` werden Prereleases. Harpoon liest diese Releases. Dazu kommt `harbour-chaosfish-<tag>-harbour.zip` mit den Paketen für den Jolla Store (Release-Feld nur Ziffern); der Harbour-Validator (`.github/scripts/harbour-check.sh`) läuft in `build.yml` und für diese Pakete.
