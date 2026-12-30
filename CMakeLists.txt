@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 cmake_minimum_required(VERSION 3.10)
-project(harbour-chaosfish VERSION 1.0.2 LANGUAGES CXX)
+project(harbour-chaosfish VERSION 1.1.0 LANGUAGES CXX)
 
 # Gerät: Qt 5.6 (Sailfish OS 5.1). Keine APIs neuer als Qt 5.6 verwenden.
 set(CMAKE_CXX_STANDARD 14)

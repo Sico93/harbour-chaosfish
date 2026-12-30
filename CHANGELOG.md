@@ -2,6 +2,12 @@
 
 Jeder Abschnitt heißt genau wie der Release-Tag; der Release-Workflow übernimmt ihn als Release-Notes.
 
+## 1.1.0
+
+- Englisch: Die App gibt es jetzt auf Deutsch und Englisch. Unter Einstellungen → Ansicht → „Sprache der App“ wählst du Systemsprache, Deutsch oder English; der Wechsel gilt nach dem Neustart von Chaosfish. Ohne Einstellung folgt die App wie bisher der Sprache des Telefons, bei anderen Sprachen als Deutsch also jetzt Englisch
+- Übersetzungen: Weitere Sprachen lassen sich per Pull Request beisteuern (`CONTRIBUTING.md`); eine neue Übersetzung erscheint automatisch in der Auswahl
+- Die Einstellung für die Sprache von Aufzeichnungen und Livestreams steht jetzt im Abschnitt „Aufzeichnungen und Livestreams“
+
 ## 1.0.2
 
 - Jolla Store: Das Release enthält zusätzlich `harbour-chaosfish-1.0.2-harbour.zip` mit den Paketen für den Store (Harbour verlangt ein Release-Feld nur aus Ziffern). Die Pakete und jeder Build sind mit Jollas Harbour-Validator geprüft
