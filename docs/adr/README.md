@@ -16,7 +16,7 @@
 | [010](0010-lokale-daten-export-import.md) | Lokale Daten mit Export und Import | angenommen, Format vorgeschlagen |
 | [011](0011-c3nav-nach-1-0.md) | c3nav erst nach Version 1.0 | angenommen (zurückgestellt) |
 | [012](0012-tonspur-originalsprache.md) | Tonspur einstellbar, Standard Originalsprache | angenommen, Umsetzung vorgeschlagen |
-| [013](0013-downloads-nach-1-0.md) | Downloads erst nach Version 1.0 | angenommen (zurückgestellt) |
+| [013](0013-downloads-nach-1-0.md) | Downloads erst nach Version 1.0 | angenommen, umgesetzt in 1.2.0 |
 | [014](0014-prerelease-version-mit-tilde.md) | Releases nur mit Versionsnummer; Zusatz notfalls mit Tilde | angenommen |
 | [015](0015-mehrere-listen-austauschformat.md) | Mehrere Listen, Watchlist als Vereinigung, Austauschformat Version 2 | angenommen |
 | [016](0016-englisch-als-quellsprache.md) | Englisch als Quellsprache, Sprache der App einstellbar, Übersetzungen per Pull Request | angenommen |

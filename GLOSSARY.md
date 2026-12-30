@@ -78,6 +78,11 @@ Ein veröffentlichtes Video einer Session auf media.ccc.de, in einer oder mehrer
 _Avoid_: Recording, Video (für die Gesamtheit)
 _English (UI)_: recording
 
+**Download**:
+Die auf dem Gerät gespeicherte Datei einer Aufzeichnung in einer gewählten Qualität (HD, SD oder nur Audio), abspielbar ohne Netz; auch der Vorgang des Herunterladens.
+_Avoid_: Offline-Kopie, Cache
+_English (UI)_: download
+
 **Livestream**:
 Die Live-Übertragung aus einem Raum während der Session.
 _Avoid_: Stream (allein), Relive

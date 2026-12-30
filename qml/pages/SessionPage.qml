@@ -4,6 +4,7 @@ import Sailfish.Silica 1.0
 import Sailfish.Share 1.0
 import "RecordingText.js" as RecordingText
 import "Playback.js" as Playback
+import "Downloads.js" as Downloads
 
 // Details einer Session. Bekommt nur die guid und liest den Rest aus dem Fahrplan,
 // damit Liste, Matrix und Livestream-Seite sie gleich öffnen und neue Daten ankommen.
@@ -22,6 +23,7 @@ Page {
         s = d
     }
 
+    // Fragt über onMediaUrlChanged auch die Größe des Downloads ab
     Component.onCompleted: reload()
 
     // Markieren meldet das Model nur für sichtbare Zeilen; hier also direkt am Speicher horchen.
@@ -45,6 +47,28 @@ Page {
     property bool running: clock.now >= (s.startUtc || 0) && clock.now < (s.endUtc || 0)
     property bool live: running && livestreamRepository.generation >= 0 && Playback.liveRow(s.roomGuid || "") >= 0
     property string mediaUrl: s.mediaUrl || ""
+    // Download dieser Session (ADR-013); revision hält die Bindung aktuell
+    property var dl: downloadService.revision >= 0 ? downloadService.info(guid) : ({})
+    property bool downloaded: dl.state === "done"
+    property bool downloading: dl.state === "loading" || dl.state === "queued"
+    // Größe vorab, in der eingestellten Qualität
+    property int probedMb: 0
+    property bool probedAudio: false
+
+    function probeDownload() {
+        if (mediaUrl !== "" && dl.state !== "done")
+            downloadService.probe(guid)
+    }
+    onMediaUrlChanged: probeDownload()
+
+    Connections {
+        target: downloadService
+        onProbed: if (guid === page.guid) { page.probedMb = sizeMb; page.probedAudio = audio }
+        onQualityChanged: page.probeDownload()
+    }
+
+    RemorsePopup { id: remorse }
+
     // Geteilt wird die Aufzeichnung, sobald es sie gibt, sonst der Eintrag im Fahrplan.
     property string shareUrl: mediaUrl !== "" ? mediaUrl : (s.url || "")
 
@@ -106,6 +130,16 @@ Page {
                 visible: page.mediaUrl !== ""
                 text: page.s.watched ? qsTr("Mark as not watched") : qsTr("Mark as watched")
                 onClicked: bookmarkStore.setWatched(page.guid, !page.s.watched)
+            }
+            MenuItem {
+                visible: page.downloading
+                text: qsTr("Cancel download")
+                onDelayedClick: downloadService.cancel(page.guid)
+            }
+            MenuItem {
+                visible: page.downloaded
+                text: qsTr("Delete download")
+                onDelayedClick: remorse.execute(qsTr("Deleting download"), function() { downloadService.remove(page.guid) })
             }
             MenuItem {
                 text: qsTr("On lists …")
@@ -250,10 +284,34 @@ Page {
                 }
                 Button {
                     anchors.horizontalCenter: parent.horizontalCenter
-                    visible: page.mediaUrl !== ""
+                    visible: page.mediaUrl !== "" || page.downloaded
                     text: page.s.resumeMs > 0 ? qsTr("Continue watching") : qsTr("Play recording")
                     onClicked: Playback.playRecording(page.guid, page.s.title, page.mediaUrl)
                 }
+                Button {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    visible: page.mediaUrl !== "" && !page.downloaded && !page.downloading
+                    text: page.probedMb > 0
+                          ? qsTr("Download (%1)").arg(Downloads.qualityName(page.probedAudio ? "audio" : downloadService.quality)
+                                                      + ", " + Downloads.sizeText(page.probedMb))
+                          : qsTr("Download")
+                    onClicked: downloadService.start(page.guid, page.s.title || "")
+                }
+            }
+
+            ProgressBar {
+                width: parent.width
+                visible: page.downloading
+                minimumValue: 0
+                maximumValue: 1
+                value: page.dl.progress || 0
+                label: Downloads.statusText(page.dl)
+            }
+
+            DetailItem {
+                label: qsTr("Download")
+                visible: page.downloaded || page.dl.state === "failed"
+                value: Downloads.statusText(page.dl)
             }
 
             // Kurzfassung und Beschreibung aus dem Fahrplan, Markdown als StyledText (src/core/richtext)

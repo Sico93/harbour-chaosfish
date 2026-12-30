@@ -9,6 +9,7 @@ Fahrplan des Chaos Communication Congress für Sailfish OS, mit Livestreams und 
 - Mehrere Listen, die Watchlist zeigt sie zusammen; Listen lassen sich mit Fortschritt teilen und einlesen
 - Erinnerungen und Meldungen bei geändertem Beginn, Absagen und (On Event) Raumwechseln
 - Livestreams und Aufzeichnungen in HD in der App, mit Fortschritt, Weiterschauen, Steuerung auf dem Sperrbildschirm und Cover
+- Downloads von Aufzeichnungen in HD, SD oder als Audio, zum Ansehen ohne Netz
 - Liste der veröffentlichten Aufzeichnungen, sortiert nach Aufrufen oder Datum
 - Beschreibung der Sessions, Teilen und Kopieren des Links
 - Sicherung von Watchlist und Abspielstatus in den Ordner Dokumente

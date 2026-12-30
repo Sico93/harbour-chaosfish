@@ -18,7 +18,7 @@ Item {
     property var notifications: ({})
 
     function show(kind, guid, summary, body, openLive, roomGuid, targetGuid) {
-        var key = (kind === "change" ? "c:" : "r:") + guid
+        var key = (kind === "change" ? "c:" : (kind === "download" ? "d:" : "r:")) + guid
         var n = notifications[key]
         if (!n) {
             n = notificationComponent.createObject(notifier)
@@ -47,6 +47,18 @@ Item {
     Connections {
         target: reminderService
         onNotify: notifier.show(kind, guid, summary, body, openLive, roomGuid, targetGuid)
+    }
+
+    // Downloads (ADR-013): Meldung, wenn eine Datei fertig ist oder scheitert
+    Connections {
+        target: downloadService
+        onFinished: notifier.show("download", guid, qsTr("Download finished"), title, false, "", "")
+        onFailed: notifier.show("download", guid, qsTr("Download failed"), title + " · " + error, false, "", "")
+    }
+
+    // Gerät wach halten, solange heruntergeladen wird; sonst hält der Ruhezustand den Download an.
+    KeepAlive {
+        enabled: downloadService.active
     }
 
     Component {

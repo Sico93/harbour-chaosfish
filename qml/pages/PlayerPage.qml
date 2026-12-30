@@ -34,6 +34,7 @@ Page {
     // Aufzeichnung: Sprache dieser Wiedergabe; "" = Einstellung, sonst "original", "deu", "eng"
     property string recordingLanguage: ""
     property bool languageFellBack: false   // Wunschsprache fehlte, es läuft das Original
+    property bool offline: false   // heruntergeladene Datei statt Stream (ADR-013)
 
     function languageName(code) {
         if (code === "deu") return qsTr("German")
@@ -119,7 +120,18 @@ Page {
             updateRoom()
         else {
             resumeTarget = bookmarkStore.resumePosition(guid)
-            recordingRepository.resolve(guid)
+            var local = downloadService.localUrl(guid)
+            if (local !== "") {
+                // Heruntergeladen: ohne Netz abspielen, Sprache steht mit der Datei fest
+                var d = downloadService.info(guid)
+                offline = true
+                audioOnly = d.audio === true
+                recordingLanguage = d.language || "original"
+                languageFellBack = d.usedOriginal === true
+                source = local
+            } else {
+                recordingRepository.resolve(guid)
+            }
         }
     }
 
@@ -293,7 +305,7 @@ Page {
                 width: parent.width
                 text: page.live ? (page.room.name || page.roomSlug) + (page.translated ? " · " + qsTr("Translation") : "")
                                   + (page.audioOnly ? " · " + qsTr("audio only") : "") + " · " + qsTr("live")
-                                : qsTr("Recording")
+                                : (page.offline ? qsTr("Recording · downloaded") : qsTr("Recording"))
                 color: Theme.highlightColor
                 font.pixelSize: Theme.fontSizeSmall
             }
@@ -318,7 +330,7 @@ Page {
             // Sprache dieser Wiedergabe wechseln
             Button {
                 visible: page.live ? ((page.audioOnly ? page.room.translatedAudioUrl : page.room.translatedVideoUrl) || "") !== ""
-                                   : page.source !== "" || page.resolveError !== ""
+                                   : !page.offline && (page.source !== "" || page.resolveError !== "")
                 width: Theme.buttonWidthMedium
                 text: page.live ? (page.translated ? qsTr("To the original") : qsTr("To the translation"))
                                 : qsTr("Language: %1").arg(page.languageFellBack ? page.languageName("original")

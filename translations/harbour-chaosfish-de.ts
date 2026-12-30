@@ -217,6 +217,111 @@
     </message>
 </context>
 <context>
+    <name>DownloadService</name>
+    <message>
+        <source>No recording published yet</source>
+        <translation>Noch keine Aufzeichnung veröffentlicht</translation>
+    </message>
+    <message>
+        <source>Connection stalled</source>
+        <translation>Verbindung hängt</translation>
+    </message>
+    <message>
+        <source>No file to download</source>
+        <translation>Keine Datei zum Herunterladen</translation>
+    </message>
+    <message>
+        <source>Not enough free storage (%1 MB needed)</source>
+        <translation>Nicht genug freier Speicher (%1 MB nötig)</translation>
+    </message>
+    <message>
+        <source>Too many redirects</source>
+        <translation>Zu viele Weiterleitungen</translation>
+    </message>
+    <message>
+        <source>Could not save the file</source>
+        <translation>Datei konnte nicht gespeichert werden</translation>
+    </message>
+</context>
+<context>
+    <name>Downloads</name>
+    <message>
+        <source>SD</source>
+        <translation>SD</translation>
+    </message>
+    <message>
+        <source>Audio only</source>
+        <translation>Nur Audio</translation>
+    </message>
+    <message>
+        <source>HD</source>
+        <translation>HD</translation>
+    </message>
+    <message>
+        <source>%1 MB</source>
+        <translation>%1 MB</translation>
+    </message>
+    <message>
+        <source>%1 GB</source>
+        <translation>%1 GB</translation>
+    </message>
+    <message>
+        <source>Waiting</source>
+        <translation>Wartet</translation>
+    </message>
+    <message>
+        <source>Downloading … %1 %</source>
+        <translation>Lädt herunter … %1 %</translation>
+    </message>
+    <message>
+        <source>Failed: %1</source>
+        <translation>Gescheitert: %1</translation>
+    </message>
+    <message>
+        <source>original language</source>
+        <translation>Originalsprache</translation>
+    </message>
+</context>
+<context>
+    <name>DownloadsPage</name>
+    <message>
+        <source>%1 GB used · %2 GB free</source>
+        <translation>%1 GB belegt · %2 GB frei</translation>
+    </message>
+    <message>
+        <source>Downloads</source>
+        <translation>Downloads</translation>
+    </message>
+    <message>
+        <source>No downloads</source>
+        <translation>Keine Downloads</translation>
+    </message>
+    <message>
+        <source>Download a recording from its session page, for example for the trip home.</source>
+        <translation>Lade eine Aufzeichnung auf der Seite ihrer Session herunter, zum Beispiel für die Heimfahrt.</translation>
+    </message>
+    <message>
+        <source>Play</source>
+        <translation>Abspielen</translation>
+    </message>
+    <message>
+        <source>Session details</source>
+        <translation>Details der Session</translation>
+    </message>
+    <message>
+        <source>Cancel download</source>
+        <translation>Download abbrechen</translation>
+    </message>
+    <message>
+        <source>Delete download</source>
+        <translation>Download löschen</translation>
+    </message>
+    <message>
+        <source>Deleting download</source>
+        <translation>Download wird gelöscht</translation>
+    </message>
+</context>
+<context>
     <name>Exchange</name>
     <message>
         <source>Backup without sessions</source>
@@ -648,6 +753,14 @@
         <source>Open</source>
         <translation>Öffnen</translation>
     </message>
+    <message>
+        <source>Download finished</source>
+        <translation>Download fertig</translation>
+    </message>
+    <message>
+        <source>Download failed</source>
+        <translation>Download gescheitert</translation>
+    </message>
 </context>
 <context>
     <name>PlayerPage</name>
@@ -702,6 +815,10 @@
     <message>
         <source>Open in browser</source>
         <translation>Im Browser öffnen</translation>
+    </message>
+    <message>
+        <source>Recording · downloaded</source>
+        <translation>Aufzeichnung · heruntergeladen</translation>
     </message>
 </context>
 <context>
@@ -924,6 +1041,10 @@
         <source>Pull down to refresh</source>
         <translation>Zum Aktualisieren nach unten ziehen</translation>
     </message>
+    <message>
+        <source>Downloads (%1)</source>
+        <translation>Downloads (%1)</translation>
+    </message>
 </context>
 <context>
     <name>ScheduleRepository</name>
@@ -1139,6 +1260,26 @@
         <source>Description</source>
         <translation>Beschreibung</translation>
     </message>
+    <message>
+        <source>Cancel download</source>
+        <translation>Download abbrechen</translation>
+    </message>
+    <message>
+        <source>Delete download</source>
+        <translation>Download löschen</translation>
+    </message>
+    <message>
+        <source>Deleting download</source>
+        <translation>Download wird gelöscht</translation>
+    </message>
+    <message>
+        <source>Download (%1)</source>
+        <translation>Herunterladen (%1)</translation>
+    </message>
+    <message>
+        <source>Download</source>
+        <translation>Herunterladen</translation>
+    </message>
 </context>
 <context>
     <name>SettingsPage</name>
@@ -1265,6 +1406,26 @@
     <message>
         <source>Audio language</source>
         <translation>Sprache</translation>
+    </message>
+    <message>
+        <source>Download quality</source>
+        <translation>Qualität der Downloads</translation>
+    </message>
+    <message>
+        <source>Downloads stay inside Chaosfish and are removed when you uninstall it. A one-hour session takes roughly 1 GB in HD, 300 MB in SD and 60 MB as audio. Downloads also run over mobile data.</source>
+        <translation>Downloads bleiben in Chaosfish und verschwinden beim Deinstallieren. Eine einstündige Session braucht etwa 1 GB in HD, 300 MB in SD und 60 MB als Audio. Downloads laufen auch über mobile Daten.</translation>
+    </message>
+    <message>
+        <source>HD</source>
+        <translation>HD</translation>
+    </message>
+    <message>
+        <source>SD</source>
+        <translation>SD</translation>
+    </message>
+    <message>
+        <source>Audio only</source>
+        <translation>Nur Audio</translation>
     </message>
 </context>
 <context>

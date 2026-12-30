@@ -2,6 +2,7 @@
 #include "backupservice.h"
 #include "bookmarkstore.h"
 #include "clock.h"
+#include "downloadservice.h"
 #include "nowplaying.h"
 #include "livestreammodel.h"
 #include "livestreamrepository.h"
@@ -180,6 +181,12 @@ Q_DECL_EXPORT int main(int argc, char *argv[]) // Export für den Booster (Harbo
     QObject::connect(&recordingRepository, &RecordingRepository::preferredLanguageChanged, [&settings, &recordingRepository]() {
         settings.setValue(QStringLiteral("recording_language"), recordingRepository.preferredLanguage());
     });
+    // Downloads privat in der App (ADR-013)
+    DownloadService downloads(&nam, dataDir + QStringLiteral("/downloads"), &recordingRepository);
+    downloads.setQuality(settings.value(QStringLiteral("download_quality"), QStringLiteral("hd")).toString());
+    QObject::connect(&downloads, &DownloadService::qualityChanged, [&settings, &downloads]() {
+        settings.setValue(QStringLiteral("download_quality"), downloads.quality());
+    });
     // Sicherung nach ~/Documents (ADR-010)
     BackupService backupService(&bookmarks, &scheduleModel, dataDir, conference.value(QStringLiteral("id")).toString());
     QObject::connect(&backupService, &BackupService::imported, &reminders, &ReminderService::recheck);
@@ -203,6 +210,7 @@ Q_DECL_EXPORT int main(int argc, char *argv[]) // Export für den Booster (Harbo
     ctx->setContextProperty(QStringLiteral("clock"), &clock);
     ctx->setContextProperty(QStringLiteral("backupService"), &backupService);
     ctx->setContextProperty(QStringLiteral("nowPlaying"), &nowPlaying);
+    ctx->setContextProperty(QStringLiteral("downloadService"), &downloads);
     ctx->setContextProperty(QStringLiteral("qtVersion"), QString::fromLatin1(qVersion()));
     ctx->setContextProperty(QStringLiteral("dataDir"), dataDir);
     view->setSource(SailfishApp::pathToMainQml());

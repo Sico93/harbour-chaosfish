@@ -98,6 +98,19 @@ Page {
                 }
             }
 
+            ComboBox {
+                width: parent.width
+                label: qsTr("Download quality")
+                description: qsTr("Downloads stay inside Chaosfish and are removed when you uninstall it. A one-hour session takes roughly 1 GB in HD, 300 MB in SD and 60 MB as audio. Downloads also run over mobile data.")
+                property var codes: ["hd", "sd", "audio"]
+                currentIndex: Math.max(0, codes.indexOf(downloadService.quality))
+                menu: ContextMenu {
+                    MenuItem { text: qsTr("HD"); onClicked: downloadService.quality = "hd" }
+                    MenuItem { text: qsTr("SD"); onClicked: downloadService.quality = "sd" }
+                    MenuItem { text: qsTr("Audio only"); onClicked: downloadService.quality = "audio" }
+                }
+            }
+
             Slider {
                 width: parent.width
                 label: qsTr("Counts as watched from")

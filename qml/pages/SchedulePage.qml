@@ -142,6 +142,10 @@ Page {
                 onClicked: pageStack.push(Qt.resolvedUrl("RecordingsPage.qml"))
             }
             MenuItem {
+                text: qsTr("Downloads (%1)").arg(downloadService.count)
+                onClicked: pageStack.push(Qt.resolvedUrl("DownloadsPage.qml"))
+            }
+            MenuItem {
                 text: qsTr("Watchlist (%1)").arg(bookmarkStore.count)
                 onClicked: pageStack.push(Qt.resolvedUrl("WatchlistPage.qml"))
             }

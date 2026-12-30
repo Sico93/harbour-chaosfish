@@ -57,6 +57,7 @@ if(CHAOSFISH_BUILD_APP)
         src/app/main.cpp
         src/app/backupservice.cpp
         src/app/cacheddownload.cpp
+        src/app/downloadservice.cpp
         src/app/clock.h
         src/app/uisettings.h
         src/app/language.h
