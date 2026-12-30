@@ -2,6 +2,17 @@
 
 Jeder Abschnitt heißt genau wie der Release-Tag; der Release-Workflow übernimmt ihn als Release-Notes.
 
+## 1.2.0
+
+Bis zum nächsten Event, kommt gut nach Hause und habt einen tollen Jahreswechsel! Für die Heimfahrt bringt Chaosfish nun eine Downloadfunktion mit!
+
+- Downloads: Auf der Seite einer Session lädt „Herunterladen“ die Aufzeichnung aufs Telefon. Die Größe steht vorher auf dem Knopf. Heruntergeladene Aufzeichnungen spielen ohne Netz, auch mit Fortschritt und Weiterschauen
+- Qualität unter Einstellungen → Aufzeichnungen und Livestreams: HD (Standard), SD oder nur Audio. Die Sprache folgt der Einstellung „Sprache“
+- Neue Seite „Downloads“ im Menü des Fahrplans: laufende, wartende und fertige Downloads mit belegtem und freiem Speicher, Abspielen, Abbrechen und Löschen
+- Es lädt immer nur ein Download, weitere warten. Am Ende kommt eine Meldung. Während des Downloads bleibt das Telefon wach, damit der Ruhezustand ihn nicht anhält
+- Downloads liegen privat in Chaosfish und verschwinden beim Deinstallieren. Ein abgebrochener Download beginnt von vorn
+- Achtung: Downloads laufen auch über mobile Daten
+
 ## 1.1.0
 
 - Englisch: Die App gibt es jetzt auf Deutsch und Englisch. Unter Einstellungen → Ansicht → „Sprache der App“ wählst du Systemsprache, Deutsch oder English; der Wechsel gilt nach dem Neustart von Chaosfish. Ohne Einstellung folgt die App wie bisher der Sprache des Telefons, bei anderen Sprachen als Deutsch also jetzt Englisch
