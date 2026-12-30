@@ -8,11 +8,6 @@
 
 namespace {
 
-QString tr(const char *text)
-{
-    return QCoreApplication::translate("Notices", text);
-}
-
 QString roomName(const Schedule &schedule, const QString &guid)
 {
     const Room *room = schedule.roomByGuid(guid);
@@ -70,7 +65,7 @@ ChangeDetector::Result ChangeDetector::compare(const QString &guid, const Sessio
         const bool past = seen.startUtc >= 0 && seen.startUtc < now;
         if (!past && !seen.title.isEmpty()) {
             r.hasNotice = true;
-            r.notice.summary = tr("Nicht mehr im Fahrplan");
+            r.notice.summary = QCoreApplication::translate("Notices", "No longer in the schedule");
             r.notice.body = seen.title;
             r.notice.startUtc = seen.startUtc;
         }
@@ -93,36 +88,36 @@ ChangeDetector::Result ChangeDetector::compare(const QString &guid, const Sessio
     QStringList lines;
     if (s.state == QLatin1String("CANCELED") && seen.state != QLatin1String("CANCELED")) {
         r.hasNotice = true;
-        r.notice.summary = tr("Fällt aus: %1").arg(s.title);
+        r.notice.summary = QCoreApplication::translate("Notices", "Cancelled: %1").arg(s.title);
     }
     if (isMoved(s.title) && !isMoved(seen.title)) {
         const Session *target = schedule.sessionBySlug(s.movedToSlug);
         if (target && target->guid != guid) {
-            lines << tr("Neu angelegt: %1, %2").arg(target->title, timeText(target->startUtc, -1, zone));
+            lines << QCoreApplication::translate("Notices", "Re-created: %1, %2").arg(target->title, timeText(target->startUtc, -1, zone));
             r.notice.targetGuid = target->guid;
         } else {
-            lines << tr("Neu angelegt, Details in der Beschreibung");
+            lines << QCoreApplication::translate("Notices", "Re-created, details in the description");
         }
         if (!r.hasNotice)
-            r.notice.summary = tr("Verschoben: %1").arg(seen.title);
+            r.notice.summary = QCoreApplication::translate("Notices", "Moved: %1").arg(seen.title);
         r.hasNotice = true;
     }
     if (seen.startUtc >= 0 && s.startUtc >= 0 && qAbs(s.startUtc - seen.startUtc) >= 5 * 60) {
-        lines << tr("Neue Zeit: %1 → %2").arg(timeText(seen.startUtc, s.startUtc, zone),
+        lines << QCoreApplication::translate("Notices", "New time: %1 → %2").arg(timeText(seen.startUtc, s.startUtc, zone),
                                                timeText(s.startUtc, seen.startUtc, zone));
         r.hasNotice = true;
     } else if (s.state == QLatin1String("DELAYED") && seen.state != QLatin1String("DELAYED")) {
-        lines << tr("Verspätet");
+        lines << QCoreApplication::translate("Notices", "Delayed");
         r.hasNotice = true;
     }
     // Raum nur im Modus On Event (Nano, 28.12.2026); der Vergleichsstand wird trotzdem fortgeschrieben.
     if (mode == RecordingStatus::OnEvent && s.roomGuid != seen.roomGuid && !s.roomGuid.isEmpty()) {
         const QString now_ = roomName(schedule, s.roomGuid);
         if (seen.roomGuid.isEmpty()) {
-            lines << tr("Raum: %1").arg(now_);
+            lines << QCoreApplication::translate("Notices", "Room: %1").arg(now_);
         } else {
             const QString before = roomName(schedule, seen.roomGuid);
-            lines << tr("Neuer Raum: %1 → %2").arg(before.isEmpty() ? tr("bisheriger Raum") : before, now_);
+            lines << QCoreApplication::translate("Notices", "New room: %1 → %2").arg(before.isEmpty() ? QCoreApplication::translate("Notices", "previous room") : before, now_);
         }
         r.hasNotice = true;
     }
@@ -181,7 +176,7 @@ ReminderPlanner::Result ReminderPlanner::due(const Schedule &schedule, const QHa
                 n.roomGuid = s.roomGuid;
                 n.startUtc = s.startUtc;
                 const int minutes = int((s.startUtc - now + 59) / 60);
-                n.summary = tr("In %1 min: %2").arg(minutes).arg(s.title);
+                n.summary = QCoreApplication::translate("Notices", "In %1 min: %2").arg(minutes).arg(s.title);
                 n.body = warnWithRoom ? room : QString();
                 n.openLive = stream && mode != RecordingStatus::OnEvent;
                 r.notices << n;
@@ -200,11 +195,11 @@ ReminderPlanner::Result ReminderPlanner::due(const Schedule &schedule, const QHa
                 n.roomGuid = s.roomGuid;
                 n.startUtc = s.startUtc;
                 if (startMessage) {
-                    n.summary = tr("Jetzt live: %1").arg(s.title);
+                    n.summary = QCoreApplication::translate("Notices", "Live now: %1").arg(s.title);
                     n.body = mode == RecordingStatus::All ? room : QString();
                     n.openLive = true;
                 } else {
-                    n.summary = tr("Jetzt: %1").arg(s.title);
+                    n.summary = QCoreApplication::translate("Notices", "Now: %1").arg(s.title);
                     n.body = room;
                 }
                 r.notices << n;

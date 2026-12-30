@@ -88,7 +88,7 @@ QString ScheduleModel::dayLabel(int si) const
         for (const Day &d : m_schedule.days) {
             if (d.index == day) {
                 const QDate dayDate = QDate::fromString(d.date, Qt::ISODate);
-                return tr("Tag %1 · %2").arg(day).arg(QLocale().toString(dayDate.isValid() ? dayDate : date,
+                return tr("Day %1 · %2").arg(day).arg(QLocale().toString(dayDate.isValid() ? dayDate : date,
                                                                          QStringLiteral("dddd, d.M.")));
             }
         }
@@ -378,7 +378,7 @@ QVariantList ScheduleModel::days() const
         QVariantMap m;
         m.insert(QStringLiteral("index"), d.index);
         m.insert(QStringLiteral("label"),
-                 tr("Tag %1 · %2").arg(d.index).arg(QLocale().toString(date, QStringLiteral("ddd d.M."))));
+                 tr("Day %1 · %2").arg(d.index).arg(QLocale().toString(date, QStringLiteral("ddd d.M."))));
         out << m;
     }
     return out;
@@ -510,7 +510,7 @@ QVariantList ScheduleModel::tracks() const
     for (const QString &key : names) {
         QVariantMap m;
         m.insert(QStringLiteral("key"), key);
-        m.insert(QStringLiteral("name"), key.isEmpty() ? tr("Ohne Track") : key);
+        m.insert(QStringLiteral("name"), key.isEmpty() ? tr("No track") : key);
         m.insert(QStringLiteral("color"), colors.value(key));
         m.insert(QStringLiteral("count"), counts.value(key));
         m.insert(QStringLiteral("hidden"), m_hiddenTracks.contains(key));
@@ -789,13 +789,13 @@ ScheduleModel::WatchSection ScheduleModel::watchSection(int si) const
 QString ScheduleModel::watchSectionName(WatchSection section)
 {
     switch (section) {
-    case Running: return QCoreApplication::translate("Watchlist", "Läuft jetzt");
-    case Upcoming: return QCoreApplication::translate("Watchlist", "Demnächst");
-    case ContinueWatching: return QCoreApplication::translate("Watchlist", "Weiterschauen");
-    case ReadyToWatch: return QCoreApplication::translate("Watchlist", "Bereit zum Ansehen");
-    case AwaitingRecording: return QCoreApplication::translate("Watchlist", "Wartet auf Aufzeichnung");
-    case Past: return QCoreApplication::translate("Watchlist", "Vorbei, ohne Aufzeichnung");
-    case Watched: return QCoreApplication::translate("Watchlist", "Gesehen");
+    case Running: return QCoreApplication::translate("Watchlist", "Running now");
+    case Upcoming: return QCoreApplication::translate("Watchlist", "Coming up");
+    case ContinueWatching: return QCoreApplication::translate("Watchlist", "Continue watching");
+    case ReadyToWatch: return QCoreApplication::translate("Watchlist", "Ready to watch");
+    case AwaitingRecording: return QCoreApplication::translate("Watchlist", "Waiting for recording");
+    case Past: return QCoreApplication::translate("Watchlist", "Over, not recorded");
+    case Watched: return QCoreApplication::translate("Watchlist", "Watched");
     }
     return QString();
 }

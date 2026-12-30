@@ -80,7 +80,10 @@ Q_DECL_EXPORT int main(int argc, char *argv[]) // Export für den Booster (Harbo
         settings.setValue(QStringLiteral("hidden_tracks"), scheduleModel.hiddenTracks());
     });
 
-    UiSettings uiSettings(&settings);
+    // Sprache vor allem anderen, was Texte erzeugt (Standardliste in BookmarkStore, QML) (ADR-016)
+    const QString i18nDir = SailfishApp::pathTo(QStringLiteral("i18n")).toLocalFile();
+    const QString activeLanguage = Language::install(app.data(), UiSettings::languageSetting(&settings), i18nDir);
+    UiSettings uiSettings(&settings, i18nDir, activeLanguage);
 
     BookmarkStore bookmarks;
     if (!bookmarks.open(dataDir + QStringLiteral("/chaosfish.sqlite")))

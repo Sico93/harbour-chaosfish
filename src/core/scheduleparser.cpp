@@ -139,7 +139,7 @@ bool ScheduleParser::parseV2(const QByteArray &json, Schedule *out, QString *err
     const QJsonValue eventsValue = schedule.value(QLatin1String("events"));
     if (conf.isEmpty() || !eventsValue.isArray()) {
         if (error)
-            *error = QStringLiteral("kein Schedule2-Format (schedule.conference / schedule.events fehlt)");
+            *error = QStringLiteral("not a Schedule2 format (schedule.conference / schedule.events missing)");
         return false;
     }
 

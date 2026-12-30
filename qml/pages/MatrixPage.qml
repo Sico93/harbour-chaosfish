@@ -101,12 +101,12 @@ Page {
 
         PageHeader {
             title: qsTr("Matrix")
-            description: qsTr("%n Sessions", "", page.mx.sessions.length)
+            description: qsTr("%n session(s)", "", page.mx.sessions.length)
         }
 
         ComboBox {
             id: dayCombo
-            label: qsTr("Tag")
+            label: qsTr("Day")
             menu: ContextMenu {
                 Repeater {
                     model: scheduleModel.days
@@ -280,7 +280,7 @@ Page {
         visible: page.mx.sessions.length === 0
         horizontalAlignment: Text.AlignHCenter
         wrapMode: Text.Wrap
-        text: qsTr("Keine Sessions an diesem Tag. Modus oder Track-Filter ändern.")
+        text: qsTr("No sessions on this day. Change the mode or the track filter.")
         color: Theme.secondaryHighlightColor
         font.pixelSize: Theme.fontSizeLarge
     }

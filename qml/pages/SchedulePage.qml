@@ -124,11 +124,11 @@ Page {
         PullDownMenu {
             busy: scheduleRepository.busy
             MenuItem {
-                text: qsTr("Aktualisieren")
+                text: qsTr("Refresh")
                 onClicked: scheduleRepository.refresh()
             }
             MenuItem {
-                text: qsTr("Jetzt")
+                text: qsTr("Now")
                 // Erst nach dem Zuklappen springen: Das Zurückfedern des Menüs setzt
                 // die Liste sonst wieder an den Anfang.
                 onDelayedClick: page.goToNow()
@@ -138,7 +138,7 @@ Page {
                 onClicked: pageStack.push(Qt.resolvedUrl("LivestreamsPage.qml"))
             }
             MenuItem {
-                text: qsTr("Aufzeichnungen")
+                text: qsTr("Recordings")
                 onClicked: pageStack.push(Qt.resolvedUrl("RecordingsPage.qml"))
             }
             MenuItem {
@@ -149,11 +149,11 @@ Page {
 
         PushUpMenu {
             MenuItem {
-                text: qsTr("Einstellungen")
+                text: qsTr("Settings")
                 onClicked: pageStack.push(Qt.resolvedUrl("SettingsPage.qml"))
             }
             MenuItem {
-                text: qsTr("Über Chaosfish")
+                text: qsTr("About Chaosfish")
                 onClicked: pageStack.push(Qt.resolvedUrl("AboutPage.qml"))
             }
         }
@@ -167,13 +167,13 @@ Page {
             }
 
             ComboBox {
-                label: qsTr("Modus")
-                description: currentIndex === 1 ? qsTr("Aufgezeichnete Sessions, Meldung zum Start")
-                           : currentIndex === 2 ? qsTr("Nicht aufgezeichnete Sessions, Raum in der Meldung")
-                           : qsTr("Alle Sessions")
+                label: qsTr("Mode")
+                description: currentIndex === 1 ? qsTr("Recorded sessions, notification at the start")
+                           : currentIndex === 2 ? qsTr("Sessions that are not recorded, room in the notification")
+                           : qsTr("All sessions")
                 currentIndex: page.modeIndex(scheduleModel.mode)
                 menu: ContextMenu {
-                    MenuItem { text: qsTr("Alle"); onClicked: scheduleModel.mode = "all" }
+                    MenuItem { text: qsTr("All"); onClicked: scheduleModel.mode = "all" }
                     MenuItem { text: qsTr("Remote"); onClicked: scheduleModel.mode = "remote" }
                     MenuItem { text: qsTr("On Event"); onClicked: scheduleModel.mode = "on_event" }
                 }
@@ -181,8 +181,8 @@ Page {
 
             TextSwitch {
                 visible: scheduleModel.mode === "remote"
-                text: qsTr("Unklare Aufzeichnungen ausblenden")
-                description: qsTr("Zeigt nur Sessions, die sicher oder voraussichtlich aufgezeichnet werden")
+                text: qsTr("Hide unclear recordings")
+                description: qsTr("Shows only sessions that will certainly or probably be recorded")
                 checked: scheduleModel.hideUnknown
                 onCheckedChanged: {
                     if (checked !== scheduleModel.hideUnknown)
@@ -192,7 +192,7 @@ Page {
 
             ComboBox {
                 id: dayCombo
-                label: qsTr("Tag")
+                label: qsTr("Day")
                 visible: scheduleModel.days.length > 0
                 currentIndex: page.dayComboIndex()
 
@@ -205,7 +205,7 @@ Page {
                 }
                 menu: ContextMenu {
                     MenuItem {
-                        text: qsTr("Alle Tage")
+                        text: qsTr("All days")
                         onClicked: scheduleModel.dayIndex = 0
                     }
                     Repeater {
@@ -220,14 +220,14 @@ Page {
 
             ValueButton {
                 label: qsTr("Tracks")
-                value: scheduleModel.hiddenTracks.length === 0 ? qsTr("alle")
-                       : qsTr("%n ausgeblendet", "", scheduleModel.hiddenTracks.length)
+                value: scheduleModel.hiddenTracks.length === 0 ? qsTr("all")
+                       : qsTr("%n hidden", "", scheduleModel.hiddenTracks.length)
                 onClicked: pageStack.push(Qt.resolvedUrl("TrackFilterPage.qml"))
             }
 
             SearchField {
                 width: parent.width
-                placeholderText: qsTr("Suche: Titel, Person, Raum, Track")
+                placeholderText: qsTr("Search: title, person, room, track")
                 text: scheduleModel.searchText
                 onTextChanged: {
                     if (text !== scheduleModel.searchText) {
@@ -248,7 +248,7 @@ Page {
 
             SectionHeader {
                 visible: model.guid === page.nowGuid
-                text: clock.now >= model.startUtc ? qsTr("Jetzt läuft …") : qsTr("Als Nächstes")
+                text: clock.now >= model.startUtc ? qsTr("Running now …") : qsTr("Up next")
             }
 
             SessionDelegate { }
@@ -256,9 +256,9 @@ Page {
 
         ViewPlaceholder {
             enabled: list.count === 0 && !scheduleRepository.busy
-            text: scheduleModel.totalCount > 0 ? qsTr("Keine passenden Sessions") : qsTr("Kein Fahrplan")
-            hintText: scheduleModel.totalCount > 0 ? qsTr("Filter oder Suche ändern")
-                                                   : (scheduleRepository.statusText || qsTr("Zum Aktualisieren nach unten ziehen"))
+            text: scheduleModel.totalCount > 0 ? qsTr("No matching sessions") : qsTr("No schedule")
+            hintText: scheduleModel.totalCount > 0 ? qsTr("Change the filter or the search")
+                                                   : (scheduleRepository.statusText || qsTr("Pull down to refresh"))
         }
 
         VerticalScrollDecorator { }

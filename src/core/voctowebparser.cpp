@@ -19,7 +19,7 @@ bool VoctowebParser::parseConference(const QByteArray &json, QHash<QString, QStr
     const QJsonValue events = doc.object().value(QLatin1String("events"));
     if (!events.isArray()) {
         if (error)
-            *error = QStringLiteral("keine voctoweb-Konferenz (events fehlt)");
+            *error = QStringLiteral("not a voctoweb conference (events missing)");
         return false;
     }
     QHash<QString, QString> out;
@@ -74,7 +74,7 @@ bool VoctowebParser::parseEvent(const QByteArray &json, EventRecordings *out, QS
     }
     if (e.guid.isEmpty()) {
         if (error)
-            *error = QStringLiteral("Event ohne guid");
+            *error = QStringLiteral("event without guid");
         return false;
     }
     *out = e;

@@ -4,7 +4,7 @@ Sailfish-OS-App: Fahrplan des Chaos Communication Congress, Watchlist, Erinnerun
 
 - Anforderungen und Hintergrund: `c3media-app-entwurf.md` (Teil B gilt vor Teil A)
 - Entscheidungen: `docs/adr/` — vor Änderungen an Verhalten lesen, neue Entscheidungen dort festhalten
-- Begriffe: `GLOSSARY.md` — diese Wörter in Code, UI-Texten und Doku verwenden
+- Begriffe: `GLOSSARY.md` — diese Wörter in Code, UI-Texten und Doku verwenden; für die (englischen) UI-Texte gilt der Eintrag _English (UI)_
 - Versuche und Messwerte: `docs/versuche-2026-12.md`
 
 ## Plattformgrenzen (hart)
@@ -35,6 +35,7 @@ Die App selbst baut nur im Sailfish SDK, hier über GitHub Actions (`.github/wor
 
 ## Arbeitsweise
 
+- **UI-Texte auf Englisch** in `qsTr()`/`QCoreApplication::translate()` (ADR-016). Danach `scripts/update-translations.sh` und die deutsche Übersetzung in `translations/harbour-chaosfish-de.ts` eintragen; die CI prüft beides. Kommentare und Doku bleiben Deutsch.
 - Kleine, reviewbare Commits. KI-Anteil wird offen deklariert (README, Chum-Metadaten).
 - Kein Code aus Chaos TV (marcohald/mediaCCC) übernehmen: keine Lizenz. FOSDEM Org (GPLv3) darf als Vorlage dienen.
 - Keine echten Netzwerkzugriffe in Tests; Testdaten aus `tests/`.

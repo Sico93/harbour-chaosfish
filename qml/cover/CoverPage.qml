@@ -20,7 +20,7 @@ CoverBackground {
         spacing: Theme.paddingSmall
 
         Label {
-            text: nowPlaying.live ? qsTr("● Live") : qsTr("Aufzeichnung")
+            text: nowPlaying.live ? qsTr("● Live") : qsTr("Recording")
             color: Theme.highlightColor
             font.pixelSize: Theme.fontSizeExtraSmall
         }
@@ -52,7 +52,7 @@ CoverBackground {
             Column {
                 width: parent.width
                 Label {
-                    text: modelData.running ? qsTr("● Läuft") : modelData.startTime
+                    text: modelData.running ? qsTr("● Running") : modelData.startTime
                     color: Theme.highlightColor
                     font.pixelSize: Theme.fontSizeExtraSmall
                     font.bold: modelData.running
@@ -93,7 +93,7 @@ CoverBackground {
         Label {
             width: parent.width
             horizontalAlignment: Text.AlignHCenter
-            text: qsTr("%n Einträge", "", scheduleModel.count)
+            text: qsTr("%n entries", "", scheduleModel.count)
             font.pixelSize: Theme.fontSizeSmall
             color: Theme.secondaryColor
         }

@@ -18,11 +18,11 @@ Page {
         PullDownMenu {
             busy: scheduleRepository.busy
             MenuItem {
-                text: qsTr("Aktualisieren")
+                text: qsTr("Refresh")
                 onClicked: scheduleRepository.refresh()
             }
             MenuItem {
-                text: page.byViews ? qsTr("Neueste zuerst") : qsTr("Meistgesehen zuerst")
+                text: page.byViews ? qsTr("Newest first") : qsTr("Most viewed first")
                 onClicked: {
                     recordingListModel.sortOrder = page.byViews ? "newest" : "views"
                     list.positionViewAtBeginning()
@@ -31,9 +31,9 @@ Page {
         }
 
         header: PageHeader {
-            title: qsTr("Aufzeichnungen")
-            description: (page.byViews ? qsTr("Meistgesehen") : qsTr("Neueste zuerst"))
-                         + " · " + qsTr("%n Aufzeichnungen", "", list.count)
+            title: qsTr("Recordings")
+            description: (page.byViews ? qsTr("Most viewed") : qsTr("Newest first"))
+                         + " · " + qsTr("%n recording(s)", "", list.count)
         }
 
         delegate: SessionDelegate {
@@ -43,8 +43,8 @@ Page {
 
         ViewPlaceholder {
             enabled: list.count === 0
-            text: qsTr("Noch keine Aufzeichnungen")
-            hintText: qsTr("Aufzeichnungen erscheinen hier, sobald media.ccc.de sie veröffentlicht")
+            text: qsTr("No recordings yet")
+            hintText: qsTr("Recordings appear here as soon as media.ccc.de publishes them")
         }
 
         VerticalScrollDecorator { }

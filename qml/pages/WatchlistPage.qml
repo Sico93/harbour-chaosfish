@@ -20,10 +20,10 @@ Page {
 
     function durationText(minutes) {
         if (minutes < 60)
-            return qsTr("noch %n min", "", minutes)
+            return qsTr("%n min left", "", minutes)
         var h = Math.floor(minutes / 60)
         var m = minutes % 60
-        return m > 0 ? qsTr("noch %1 h %2 min").arg(h).arg(m) : qsTr("noch %1 h").arg(h)
+        return m > 0 ? qsTr("%1 h %2 min left").arg(h).arg(m) : qsTr("%1 h left").arg(h)
     }
 
     // Die Watchlist baut sich neu auf, wenn eine Session beginnt oder endet oder Fortschritt
@@ -61,12 +61,12 @@ Page {
         PullDownMenu {
             MenuItem {
                 visible: page.listId === ""
-                text: qsTr("Listen")
+                text: qsTr("Lists")
                 onClicked: pageStack.push(Qt.resolvedUrl("ListsPage.qml"))
             }
             MenuItem {
                 visible: page.listId !== ""
-                text: qsTr("Teilen …")
+                text: qsTr("Share …")
                 onClicked: {
                     var d = pageStack.push(Qt.resolvedUrl("ShareListDialog.qml"), { listName: page.listName })
                     d.accepted.connect(function () { page.resultText = sharer.share(page.listId, d.withProgress) })
@@ -74,7 +74,7 @@ Page {
             }
             MenuItem {
                 visible: page.listId !== ""
-                text: qsTr("Speichern …")
+                text: qsTr("Save …")
                 onClicked: {
                     var d = pageStack.push(Qt.resolvedUrl("ShareListDialog.qml"), { listName: page.listName, saveOnly: true })
                     d.accepted.connect(function () { page.resultText = sharer.save(page.listId, d.withProgress) })
@@ -88,8 +88,8 @@ Page {
             PageHeader {
                 title: page.listId === "" ? qsTr("Watchlist") : page.listName
                 description: page.listId === ""
-                             ? qsTr("%n markiert, alle Listen", "", bookmarkStore.count)
-                             : qsTr("%n Sessions", "", bookmarkStore.listsRevision >= 0 ? bookmarkStore.listCount(page.listId) : 0)
+                             ? qsTr("%n on the watchlist, all lists", "", bookmarkStore.count)
+                             : qsTr("%n session(s)", "", bookmarkStore.listsRevision >= 0 ? bookmarkStore.listCount(page.listId) : 0)
             }
 
             Label {
@@ -111,7 +111,7 @@ Page {
                 maximumValue: 1
                 value: summary.fraction || 0
                 valueText: Math.round((summary.fraction || 0) * 100) + " %"
-                label: qsTr("%1 von %n Aufzeichnungen gesehen", "", summary.count || 0).arg(summary.watchedCount || 0)
+                label: qsTr("%1 of %n recording(s) watched", "", summary.count || 0).arg(summary.watchedCount || 0)
                        + (summary.remainingMinutes > 0 ? " · " + page.durationText(summary.remainingMinutes) : "")
             }
         }
@@ -123,9 +123,9 @@ Page {
 
         ViewPlaceholder {
             enabled: list.count === 0
-            text: page.listId === "" ? qsTr("Noch nichts markiert") : qsTr("Liste ist leer")
-            hintText: page.listId === "" ? qsTr("Im Fahrplan eine Session lange drücken oder in den Details den Stern antippen")
-                                         : qsTr("In den Details einer Session den Stern lange drücken und die Liste wählen")
+            text: page.listId === "" ? qsTr("Nothing on the watchlist yet") : qsTr("List is empty")
+            hintText: page.listId === "" ? qsTr("In the schedule, long-press a session or tap the star in the details")
+                                         : qsTr("In the details of a session, long-press the star and choose the list")
         }
 
         VerticalScrollDecorator { }

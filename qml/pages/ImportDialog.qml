@@ -52,8 +52,8 @@ Dialog {
             width: parent.width
 
             DialogHeader {
-                title: dialog.info.kind === "backup" ? qsTr("Sicherung einlesen") : qsTr("Liste einlesen")
-                acceptText: qsTr("Einlesen")
+                title: dialog.info.kind === "backup" ? qsTr("Import backup") : qsTr("Import list")
+                acceptText: qsTr("Import")
             }
 
             Label {
@@ -63,13 +63,13 @@ Dialog {
                 font.pixelSize: Theme.fontSizeSmall
                 color: Theme.highlightColor
                 text: {
-                    var parts = [qsTr("%n Listen", "", (dialog.info.lists || []).length),
-                                 qsTr("%n Sessions", "", dialog.info.sessions || 0)]
+                    var parts = [qsTr("%n list(s)", "", (dialog.info.lists || []).length),
+                                 qsTr("%n session(s)", "", dialog.info.sessions || 0)]
                     if (dialog.info.progress > 0)
-                        parts.push(qsTr("Fortschritt bei %n", "", dialog.info.progress))
+                        parts.push(qsTr("Progress for %n", "", dialog.info.progress))
                     var s = parts.join(" · ")
                     if (dialog.info.exportedAt)
-                        s += "\n" + qsTr("Erstellt %1").arg(dialog.info.exportedAt)
+                        s += "\n" + qsTr("Created %1").arg(dialog.info.exportedAt)
                     return s
                 }
             }
@@ -81,10 +81,10 @@ Dialog {
                 wrapMode: Text.Wrap
                 font.pixelSize: Theme.fontSizeExtraSmall
                 color: Theme.secondaryHighlightColor
-                text: qsTr("%n Sessions stehen nicht im aktuellen Fahrplan. Sie kommen als „Nicht mehr im Fahrplan“ auf die Liste, ohne Meldungen.", "", dialog.info.notInSchedule || 0)
+                text: qsTr("%n session(s) are not in the current schedule. They are added to the list as “No longer in the schedule”, without notifications.", "", dialog.info.notInSchedule || 0)
             }
 
-            SectionHeader { text: qsTr("Listen") }
+            SectionHeader { text: qsTr("Lists") }
 
             Repeater {
                 model: dialog.info.lists || []
@@ -97,13 +97,13 @@ Dialog {
                         width: parent.width
                         label: modelData.name
                         description: modelData.localName === modelData.name
-                                     ? qsTr("Gibt es schon (%n Sessions in der Datei)", "", modelData.count)
-                                     : qsTr("Gibt es schon als „%1“ (%2 Sessions in der Datei)").arg(modelData.localName).arg(modelData.count)
+                                     ? qsTr("Already exists (%n session(s) in the file)", "", modelData.count)
+                                     : qsTr("Already exists as “%1” (%2 sessions in the file)").arg(modelData.localName).arg(modelData.count)
                         currentIndex: 0
                         menu: ContextMenu {
-                            MenuItem { text: qsTr("Zusammenführen"); onClicked: dialog.setAction(modelData.id, 0) }
-                            MenuItem { text: qsTr("Ersetzen"); onClicked: dialog.setAction(modelData.id, 1) }
-                            MenuItem { text: qsTr("Als Kopie anlegen"); onClicked: dialog.setAction(modelData.id, 2) }
+                            MenuItem { text: qsTr("Merge"); onClicked: dialog.setAction(modelData.id, 0) }
+                            MenuItem { text: qsTr("Replace"); onClicked: dialog.setAction(modelData.id, 1) }
+                            MenuItem { text: qsTr("Create as copy"); onClicked: dialog.setAction(modelData.id, 2) }
                         }
                     }
                     Label {
@@ -113,32 +113,32 @@ Dialog {
                         wrapMode: Text.Wrap
                         font.pixelSize: Theme.fontSizeExtraSmall
                         color: Theme.secondaryHighlightColor
-                        text: qsTr("Sessions, die nur auf dieser Liste stehen und in der Datei fehlen, verlieren ihre Markierung und ihre Erinnerungen. Der Fortschritt bleibt.")
+                        text: qsTr("Sessions that are only on this list and missing from the file lose their watchlist entry and their reminders. Progress is kept.")
                     }
                     DetailItem {
                         visible: !modelData.exists
                         label: modelData.name
-                        value: qsTr("neu, %n Sessions", "", modelData.count)
+                        value: qsTr("new, %n session(s)", "", modelData.count)
                     }
                 }
             }
 
             SectionHeader {
                 visible: dialog.info.progress > 0
-                text: qsTr("Fortschritt")
+                text: qsTr("Progress")
             }
 
             ComboBox {
                 visible: dialog.info.progress > 0
                 width: parent.width
-                label: qsTr("Übernehmen")
-                description: dialog.progressMode === 0 ? qsTr("„Gesehen“ vor jeder Position, sonst die größere Position")
-                           : dialog.progressMode === 1 ? qsTr("Auch wenn er weniger weit ist; „gesehen“ bleibt immer")
-                           : qsTr("Für jede Session mit anderem Stand: an = Stand aus der Datei")
+                label: qsTr("Take over")
+                description: dialog.progressMode === 0 ? qsTr("“Watched” beats any position, otherwise the larger position")
+                           : dialog.progressMode === 1 ? qsTr("Even if it is less far along; “watched” always stays")
+                           : qsTr("For each session with a different state: on = state from the file")
                 menu: ContextMenu {
-                    MenuItem { text: qsTr("Weitester Stand"); onClicked: dialog.progressMode = 0 }
-                    MenuItem { text: qsTr("Alle aus der Datei"); onClicked: dialog.progressMode = 1 }
-                    MenuItem { text: qsTr("Einzeln wählen"); onClicked: dialog.progressMode = 2 }
+                    MenuItem { text: qsTr("Furthest state"); onClicked: dialog.progressMode = 0 }
+                    MenuItem { text: qsTr("All from the file"); onClicked: dialog.progressMode = 1 }
+                    MenuItem { text: qsTr("Choose individually"); onClicked: dialog.progressMode = 2 }
                 }
             }
 
@@ -149,7 +149,7 @@ Dialog {
                 wrapMode: Text.Wrap
                 font.pixelSize: Theme.fontSizeExtraSmall
                 color: Theme.secondaryHighlightColor
-                text: qsTr("Kein Unterschied zum lokalen Stand")
+                text: qsTr("No difference from the local state")
             }
 
             Repeater {
@@ -157,7 +157,7 @@ Dialog {
 
                 TextSwitch {
                     text: modelData.title
-                    description: qsTr("Lokal: %1 · Datei: %2").arg(modelData.localText).arg(modelData.fileText)
+                    description: qsTr("Local: %1 · File: %2").arg(modelData.localText).arg(modelData.fileText)
                     checked: dialog.takeFromFile.indexOf(modelData.guid) >= 0
                     automaticCheck: false
                     onClicked: dialog.setTake(modelData.guid, !checked)

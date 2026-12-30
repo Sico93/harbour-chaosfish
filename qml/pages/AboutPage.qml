@@ -8,7 +8,7 @@ Page {
 
     function timeText(seconds) {
         if (!seconds)
-            return qsTr("noch nie")
+            return qsTr("never")
         return Qt.formatDateTime(new Date(seconds * 1000), "d.M. hh:mm")
     }
 
@@ -21,7 +21,7 @@ Page {
             width: parent.width
             spacing: Theme.paddingMedium
 
-            PageHeader { title: qsTr("Über Chaosfish") }
+            PageHeader { title: qsTr("About Chaosfish") }
 
             Image {
                 anchors.horizontalCenter: parent.horizontalCenter
@@ -43,39 +43,39 @@ Page {
                 width: parent.width - 2 * Theme.horizontalPageMargin
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.Wrap
-                text: qsTr("Fahrplan, Watchlist und Livestreams des Chaos Communication Congress für Sailfish OS.")
+                text: qsTr("Schedule, watchlist and livestreams of the Chaos Communication Congress for Sailfish OS.")
                 font.pixelSize: Theme.fontSizeSmall
                 color: Theme.secondaryHighlightColor
             }
 
-            SectionHeader { text: qsTr("Projekt") }
+            SectionHeader { text: qsTr("Project") }
 
             DetailItem { label: qsTr("Version"); value: appVersion }
-            DetailItem { label: qsTr("Lizenz"); value: "GPLv3" }
-            DetailItem { label: qsTr("Entwicklung"); value: qsTr("überwiegend mit KI-Unterstützung (Claude Code)") }
+            DetailItem { label: qsTr("License"); value: "GPLv3" }
+            DetailItem { label: qsTr("Development"); value: qsTr("mostly with AI assistance (Claude Code)") }
 
             Button {
                 anchors.horizontalCenter: parent.horizontalCenter
-                text: qsTr("Quelltext auf GitHub")
+                text: qsTr("Source code on GitHub")
                 onClicked: Qt.openUrlExternally("https://github.com/Sico93/harbour-chaosfish")
             }
 
-            SectionHeader { text: qsTr("Daten") }
+            SectionHeader { text: qsTr("Data") }
 
-            DetailItem { label: qsTr("Veranstaltung"); value: scheduleModel.conferenceTitle || "–" }
-            DetailItem { label: qsTr("Sessions im Fahrplan"); value: scheduleModel.totalCount }
-            DetailItem { label: qsTr("Fahrplan"); value: scheduleRepository.statusText || "–" }
-            DetailItem { label: qsTr("Aufzeichnungen"); value: recordingRepository.count }
-            DetailItem { label: qsTr("Markiert"); value: bookmarkStore.count }
-            DetailItem { label: qsTr("Livestream-Räume"); value: livestreamRepository.roomCount }
-            DetailItem { label: qsTr("Livestreams abgerufen"); value: page.timeText(livestreamRepository.lastUpdate) }
+            DetailItem { label: qsTr("Event"); value: scheduleModel.conferenceTitle || "–" }
+            DetailItem { label: qsTr("Sessions in the schedule"); value: scheduleModel.totalCount }
+            DetailItem { label: qsTr("Schedule"); value: scheduleRepository.statusText || "–" }
+            DetailItem { label: qsTr("Recordings"); value: recordingRepository.count }
+            DetailItem { label: qsTr("On watchlist"); value: bookmarkStore.count }
+            DetailItem { label: qsTr("Livestream rooms"); value: livestreamRepository.roomCount }
+            DetailItem { label: qsTr("Livestreams fetched"); value: page.timeText(livestreamRepository.lastUpdate) }
             DetailItem {
-                label: qsTr("Letzter Fehler")
+                label: qsTr("Last error")
                 value: livestreamRepository.lastError
                 visible: livestreamRepository.lastError !== ""
             }
 
-            SectionHeader { text: qsTr("Quellen") }
+            SectionHeader { text: qsTr("Sources") }
 
             Label {
                 x: Theme.horizontalPageMargin
@@ -83,7 +83,7 @@ Page {
                 wrapMode: Text.Wrap
                 font.pixelSize: Theme.fontSizeExtraSmall
                 color: Theme.secondaryColor
-                text: qsTr("Fahrplan: fahrplan.events.ccc.de · Aufzeichnungen: media.ccc.de · Livestreams: streaming.media.ccc.de (C3VOC). Chaosfish ist kein offizielles Projekt des CCC.")
+                text: qsTr("Schedule: fahrplan.events.ccc.de · Recordings: media.ccc.de · Livestreams: streaming.media.ccc.de (C3VOC). Chaosfish is not an official CCC project.")
             }
 
             Label {
@@ -94,14 +94,14 @@ Page {
                 linkColor: Theme.highlightColor
                 font.pixelSize: Theme.fontSizeExtraSmall
                 color: Theme.secondaryColor
-                text: qsTr("App-Symbol: basiert auf <a href=\"https://blinry.org/voctocat/\">„Voctocat“</a> von blinry, verändert, <a href=\"https://creativecommons.org/licenses/by-sa/4.0/\">CC BY-SA 4.0</a>. Keine Unterstützung durch blinry, C3VOC oder CCC.")
+                text: qsTr("App icon: based on <a href=\"https://blinry.org/voctocat/\">“Voctocat”</a> by blinry, modified, <a href=\"https://creativecommons.org/licenses/by-sa/4.0/\">CC BY-SA 4.0</a>. Not endorsed by blinry, C3VOC or CCC.")
                 onLinkActivated: Qt.openUrlExternally(link)
             }
 
-            SectionHeader { text: qsTr("Technik") }
+            SectionHeader { text: qsTr("Technical") }
 
             DetailItem { label: "Qt"; value: qtVersion }
-            DetailItem { label: qsTr("Daten"); value: dataDir }
+            DetailItem { label: qsTr("Data"); value: dataDir }
         }
 
         VerticalScrollDecorator { }

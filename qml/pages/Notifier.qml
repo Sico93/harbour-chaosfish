@@ -63,7 +63,7 @@ Item {
             // bedient niemand; die App erfährt das Antippen über clicked(), solange sie läuft.
             remoteActions: [{
                 "name": "default",
-                "displayName": qsTr("Öffnen"),
+                "displayName": qsTr("Open"),
                 "service": "io.github.sico93.harbourchaosfish",
                 "path": "/",
                 "iface": "io.github.sico93.harbourchaosfish",

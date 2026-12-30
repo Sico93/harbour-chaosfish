@@ -21,7 +21,7 @@ Dialog {
             id: field
             width: parent.width
             focus: true
-            label: qsTr("Name der Liste")
+            label: qsTr("Name of the list")
             placeholderText: label
             EnterKey.enabled: dialog.canAccept
             EnterKey.iconSource: "image://theme/icon-m-enter-accept"

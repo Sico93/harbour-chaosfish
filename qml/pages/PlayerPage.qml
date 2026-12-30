@@ -36,8 +36,8 @@ Page {
     property bool languageFellBack: false   // Wunschsprache fehlte, es läuft das Original
 
     function languageName(code) {
-        if (code === "deu") return qsTr("Deutsch")
-        if (code === "eng") return qsTr("Englisch")
+        if (code === "deu") return qsTr("German")
+        if (code === "eng") return qsTr("English")
         return qsTr("Original")
     }
 
@@ -220,7 +220,7 @@ Page {
     }
     Binding {
         target: mprisLoader.item; property: "album"; when: mprisLoader.status === Loader.Ready
-        value: page.live ? qsTr("Live · %1").arg(page.room.name || page.roomSlug) : qsTr("Aufzeichnung")
+        value: page.live ? qsTr("Live · %1").arg(page.room.name || page.roomSlug) : qsTr("Recording")
     }
     Binding { target: mprisLoader.item; property: "art"; value: page.poster; when: mprisLoader.status === Loader.Ready }
     Binding { target: mprisLoader.item; property: "position"; value: page.live ? 0 : player.position; when: mprisLoader.status === Loader.Ready }
@@ -291,9 +291,9 @@ Page {
 
             Label {
                 width: parent.width
-                text: page.live ? (page.room.name || page.roomSlug) + (page.translated ? " · " + qsTr("Übersetzung") : "")
-                                  + (page.audioOnly ? " · " + qsTr("nur Ton") : "") + " · " + qsTr("live")
-                                : qsTr("Aufzeichnung")
+                text: page.live ? (page.room.name || page.roomSlug) + (page.translated ? " · " + qsTr("Translation") : "")
+                                  + (page.audioOnly ? " · " + qsTr("audio only") : "") + " · " + qsTr("live")
+                                : qsTr("Recording")
                 color: Theme.highlightColor
                 font.pixelSize: Theme.fontSizeSmall
             }
@@ -320,8 +320,8 @@ Page {
                 visible: page.live ? ((page.audioOnly ? page.room.translatedAudioUrl : page.room.translatedVideoUrl) || "") !== ""
                                    : page.source !== "" || page.resolveError !== ""
                 width: Theme.buttonWidthMedium
-                text: page.live ? (page.translated ? qsTr("Zum Original") : qsTr("Zur Übersetzung"))
-                                : qsTr("Sprache: %1").arg(page.languageFellBack ? page.languageName("original")
+                text: page.live ? (page.translated ? qsTr("To the original") : qsTr("To the translation"))
+                                : qsTr("Language: %1").arg(page.languageFellBack ? page.languageName("original")
                                                           : page.languageName(page.recordingLanguage !== "" ? page.recordingLanguage
                                                                                                             : recordingRepository.preferredLanguage))
                 onClicked: {
@@ -425,7 +425,7 @@ Page {
             wrapMode: Text.Wrap
             visible: player.error !== MediaPlayer.NoError || page.resolveError !== ""
             text: page.resolveError !== "" ? page.resolveError
-                                           : qsTr("Wiedergabe nicht möglich: %1").arg(player.errorString)
+                                           : qsTr("Playback not possible: %1").arg(player.errorString)
             color: Theme.errorColor
             font.pixelSize: Theme.fontSizeSmall
         }
@@ -434,7 +434,7 @@ Page {
             anchors { bottom: parent.bottom; bottomMargin: 3 * Theme.paddingLarge + Theme.itemSizeSmall; horizontalCenter: parent.horizontalCenter }
             property string link: page.live ? (page.room.link || "") : page.fallbackLink
             visible: (player.error !== MediaPlayer.NoError || page.resolveError !== "") && link !== ""
-            text: qsTr("Im Browser öffnen")
+            text: qsTr("Open in browser")
             onClicked: Qt.openUrlExternally(link)
         }
     }

@@ -29,36 +29,36 @@ ListItem {
         ContextMenu {
             MenuItem {
                 visible: item.live
-                text: qsTr("Livestream ansehen")
+                text: qsTr("Watch livestream")
                 onClicked: Playback.playLive(model.roomGuid)
             }
             MenuItem {
                 visible: model.mediaUrl !== ""
-                text: model.resumeMs > 0 ? qsTr("Weiterschauen") : qsTr("Aufzeichnung abspielen")
+                text: model.resumeMs > 0 ? qsTr("Continue watching") : qsTr("Play recording")
                 onClicked: Playback.playRecording(model.guid, model.title, model.mediaUrl)
             }
             MenuItem {
                 visible: model.progress > 0
-                text: qsTr("Abspielstatus zurücksetzen")
+                text: qsTr("Reset playback state")
                 onDelayedClick: bookmarkStore.resetProgress(model.guid)
             }
             MenuItem {
                 visible: item.listId === ""
-                text: model.marked ? qsTr("Markierung entfernen") : qsTr("Markieren")
+                text: model.marked ? qsTr("Remove from watchlist") : qsTr("Add to watchlist")
                 onDelayedClick: Playback.tapStar(model.guid)
             }
             MenuItem {
                 visible: item.listId !== ""
-                text: qsTr("Von dieser Liste nehmen")
+                text: qsTr("Remove from this list")
                 onDelayedClick: bookmarkStore.setOnList(model.guid, item.listId, false)
             }
             MenuItem {
-                text: qsTr("Auf Listen …")
+                text: qsTr("On lists …")
                 onClicked: Playback.chooseLists(model.guid)
             }
             MenuItem {
                 visible: model.mediaUrl !== ""
-                text: qsTr("Auf media.ccc.de öffnen")
+                text: qsTr("Open on media.ccc.de")
                 onClicked: Qt.openUrlExternally(model.mediaUrl)
             }
         }
@@ -145,8 +145,8 @@ ListItem {
             Label {
                 id: progressLabel
                 anchors.right: parent.right
-                text: model.watched ? qsTr("✓ Gesehen")
-                                    : (model.remainingMinutes > 0 ? qsTr("noch %n min", "", model.remainingMinutes) : "")
+                text: model.watched ? qsTr("✓ Watched")
+                                    : (model.remainingMinutes > 0 ? qsTr("%n min left", "", model.remainingMinutes) : "")
                 font.pixelSize: Theme.fontSizeTiny
                 color: Theme.highlightColor
             }
@@ -154,8 +154,8 @@ ListItem {
 
         Label {
             width: parent.width
-            text: model.state === "REMOVED" ? qsTr("Nicht mehr im Fahrplan") : [item.running ? (item.live ? qsTr("● Läuft · Livestream") : qsTr("● Läuft")) : "",
-                   item.showViews ? qsTr("%1 Aufrufe").arg(Number(model.viewCount || 0).toLocaleString(Qt.locale(), "f", 0)) : "",
+            text: model.state === "REMOVED" ? qsTr("No longer in the schedule") : [item.running ? (item.live ? qsTr("● Running · Livestream") : qsTr("● Running")) : "",
+                   item.showViews ? qsTr("%1 views").arg(Number(model.viewCount || 0).toLocaleString(Qt.locale(), "f", 0)) : "",
                    model.room, model.track,
                    item.showViews ? "" : RecordingText.shortLabel(model.recordingStatus, model.mediaUrl)]
                   .filter(function (s) { return s !== "" }).join(" · ")

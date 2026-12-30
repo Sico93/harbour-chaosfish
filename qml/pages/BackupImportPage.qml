@@ -15,14 +15,14 @@ Page {
 
     function resultText(r) {
         if (!r.ok)
-            return qsTr("Nicht eingelesen: %1").arg(r.error)
-        var parts = [qsTr("%n neue Listen", "", r.newLists), qsTr("%n neu markiert", "", r.newMarks),
-                     qsTr("Fortschritt bei %n Sessions übernommen", "", r.progressChanged)]
+            return qsTr("Not imported: %1").arg(r.error)
+        var parts = [qsTr("%n new list(s)", "", r.newLists), qsTr("%n newly added", "", r.newMarks),
+                     qsTr("Progress taken over for %n session(s)", "", r.progressChanged)]
         if (r.notInSchedule > 0)
-            parts.push(qsTr("%n nicht im aktuellen Fahrplan", "", r.notInSchedule))
+            parts.push(qsTr("%n not in the current schedule", "", r.notInSchedule))
         if (r.lostMarks > 0)
-            parts.push(qsTr("%n Markierungen entfernt", "", r.lostMarks))
-        return qsTr("Eingelesen: %1").arg(parts.join(", "))
+            parts.push(qsTr("%n removed from the watchlist", "", r.lostMarks))
+        return qsTr("Imported: %1").arg(parts.join(", "))
     }
 
     // Nach dem Einlesen zurück zur aufrufenden Seite, sobald der Dialog zu ist
@@ -35,14 +35,14 @@ Page {
 
         header: Column {
             width: list.width
-            PageHeader { title: qsTr("Einlesen") }
+            PageHeader { title: qsTr("Import") }
             Label {
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin
                 wrapMode: Text.Wrap
                 font.pixelSize: Theme.fontSizeExtraSmall
                 color: Theme.secondaryHighlightColor
-                text: qsTr("Sicherungen und geteilte Listen, Dateien „chaosfish…json“ im Ordner %1. Vor dem Einlesen legt Chaosfish eine eigene Sicherung an.").arg(backupService.folder)
+                text: qsTr("Backups and shared lists, files “chaosfish…json” in the folder %1. Before importing, Chaosfish makes a backup of its own.").arg(backupService.folder)
             }
             Item { width: 1; height: Theme.paddingMedium }
         }
@@ -53,7 +53,7 @@ Page {
             onClicked: {
                 var info = backupService.inspect(modelData.path)
                 if (!info.ok) {
-                    page.imported(qsTr("Nicht eingelesen: %1").arg(info.error))
+                    page.imported(qsTr("Not imported: %1").arg(info.error))
                     pageStack.pop()
                     return
                 }
@@ -87,8 +87,8 @@ Page {
 
         ViewPlaceholder {
             enabled: list.count === 0
-            text: qsTr("Keine Datei gefunden")
-            hintText: qsTr("Die Datei muss im Ordner Dokumente liegen und mit „chaosfish“ beginnen")
+            text: qsTr("No file found")
+            hintText: qsTr("The file must be in the Documents folder and its name must start with “chaosfish”")
         }
 
         VerticalScrollDecorator { }

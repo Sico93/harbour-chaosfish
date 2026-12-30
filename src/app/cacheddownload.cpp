@@ -55,7 +55,7 @@ QByteArray CachedDownload::cached() const
 void CachedDownload::fetch()
 {
     if (!m_url.isValid()) {
-        emit failed(tr("Keine Adresse konfiguriert"));
+        emit failed(tr("No address configured"));
         return;
     }
     QNetworkRequest req(m_url);

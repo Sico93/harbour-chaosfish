@@ -12,6 +12,7 @@ Fahrplan des Chaos Communication Congress für Sailfish OS, mit Livestreams und 
 - Liste der veröffentlichten Aufzeichnungen, sortiert nach Aufrufen oder Datum
 - Beschreibung der Sessions, Teilen und Kopieren des Links
 - Sicherung von Watchlist und Abspielstatus in den Ordner Dokumente
+- Oberfläche auf Deutsch und Englisch, einstellbar; weitere Übersetzungen sind willkommen, siehe `CONTRIBUTING.md`
 
 ## Installieren mit Harpoon
 

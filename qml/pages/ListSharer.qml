@@ -10,22 +10,22 @@ Item {
     ShareAction {
         id: action
         mimeType: "application/json"
-        title: qsTr("Liste teilen")
+        title: qsTr("Share list")
     }
 
     // Nur in Dokumente schreiben, ohne Teilen-Dialog. Liefert den Text für die Rückmeldung
     function save(listId, withProgress) {
         var r = backupService.exportList(listId, withProgress)
-        return r.ok ? qsTr("Gespeichert: %1").arg(r.path) : qsTr("Nicht gespeichert: %1").arg(r.error)
+        return r.ok ? qsTr("Saved: %1").arg(r.path) : qsTr("Not saved: %1").arg(r.error)
     }
 
     // Liefert den Text für die Rückmeldung
     function share(listId, withProgress) {
         var r = backupService.exportList(listId, withProgress)
         if (!r.ok)
-            return qsTr("Nicht gespeichert: %1").arg(r.error)
+            return qsTr("Not saved: %1").arg(r.error)
         action.resources = [r.path]
         action.trigger()
-        return qsTr("Gespeichert: %1").arg(r.path)
+        return qsTr("Saved: %1").arg(r.path)
     }
 }

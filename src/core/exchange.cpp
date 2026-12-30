@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "exchange.h"
 
+#include <QCoreApplication>
 #include <QDateTime>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -67,7 +68,7 @@ bool parseV1(const QJsonObject &root, ExchangeFile *file, QString *error)
 {
     const QJsonValue sessions = root.value(QStringLiteral("sessions"));
     if (!sessions.isArray())
-        return fail(error, QStringLiteral("Sicherung ohne Sessions"));
+        return fail(error, QCoreApplication::translate("Exchange", "Backup without sessions"));
     ExchangeFile out;
     out.kind = QString::fromLatin1(Exchange::KindBackup);
     out.version = 1;
@@ -166,23 +167,23 @@ bool Exchange::parse(const QByteArray &json, ExchangeFile *file, QString *error)
     QJsonParseError pe;
     const QJsonDocument doc = QJsonDocument::fromJson(json, &pe);
     if (pe.error != QJsonParseError::NoError || !doc.isObject())
-        return fail(error, QStringLiteral("Keine gültige JSON-Datei"));
+        return fail(error, QCoreApplication::translate("Exchange", "Not a valid JSON file"));
     const QJsonObject root = doc.object();
     const QString format = root.value(QStringLiteral("format")).toString();
     const int version = root.value(QStringLiteral("version")).toInt();
     if (format == QLatin1String(OldFormatName)) {
         if (version != 1)
-            return fail(error, QStringLiteral("Datei von einer neueren Chaosfish-Version (Format %1)").arg(version));
+            return fail(error, QCoreApplication::translate("Exchange", "File from a newer Chaosfish version (format %1)").arg(version));
         return parseV1(root, file, error);
     }
     if (format != QLatin1String(FormatName))
-        return fail(error, QStringLiteral("Keine Chaosfish-Datei"));
+        return fail(error, QCoreApplication::translate("Exchange", "Not a Chaosfish file"));
     if (version < 2 || version > Version)
-        return fail(error, QStringLiteral("Datei von einer neueren Chaosfish-Version (Format %1)").arg(version));
+        return fail(error, QCoreApplication::translate("Exchange", "File from a newer Chaosfish version (format %1)").arg(version));
     const QJsonValue lists = root.value(QStringLiteral("lists"));
     const QJsonValue sessions = root.value(QStringLiteral("sessions"));
     if (!lists.isArray() || !sessions.isArray())
-        return fail(error, QStringLiteral("Datei ohne Listen"));
+        return fail(error, QCoreApplication::translate("Exchange", "File without lists"));
 
     ExchangeFile out;
     out.version = version;

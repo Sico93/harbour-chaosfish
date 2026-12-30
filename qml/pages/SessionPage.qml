@@ -53,7 +53,7 @@ Page {
     ShareAction {
         id: shareAction
         mimeType: "text/x-url"
-        title: qsTr("Link teilen")
+        title: qsTr("Share link")
     }
 
     function shareLink() {
@@ -69,7 +69,7 @@ Page {
     function copyLink() {
         Clipboard.text = page.shareUrl
         if (typeof Notices !== "undefined")
-            Notices.show(qsTr("Link kopiert"), Notice.Short)
+            Notices.show(qsTr("Link copied"), Notice.Short)
     }
 
     SilicaFlickable {
@@ -79,36 +79,36 @@ Page {
         PullDownMenu {
             MenuItem {
                 visible: page.shareUrl !== ""
-                text: qsTr("Link kopieren")
+                text: qsTr("Copy link")
                 onClicked: page.copyLink()
             }
             MenuItem {
                 visible: page.shareUrl !== ""
-                text: qsTr("Teilen")
+                text: qsTr("Share")
                 onClicked: page.shareLink()
             }
             MenuItem {
                 visible: (page.s.url || "") !== ""
-                text: qsTr("Im Fahrplan öffnen")
+                text: qsTr("Open in the schedule")
                 onClicked: Qt.openUrlExternally(page.s.url)
             }
             MenuItem {
                 visible: page.mediaUrl !== ""
-                text: qsTr("Auf media.ccc.de öffnen")
+                text: qsTr("Open on media.ccc.de")
                 onClicked: Qt.openUrlExternally(page.mediaUrl)
             }
             MenuItem {
                 visible: page.s.progress > 0
-                text: qsTr("Abspielstatus zurücksetzen")
+                text: qsTr("Reset playback state")
                 onClicked: bookmarkStore.resetProgress(page.guid)
             }
             MenuItem {
                 visible: page.mediaUrl !== ""
-                text: page.s.watched ? qsTr("Als nicht gesehen markieren") : qsTr("Als gesehen markieren")
+                text: page.s.watched ? qsTr("Mark as not watched") : qsTr("Mark as watched")
                 onClicked: bookmarkStore.setWatched(page.guid, !page.s.watched)
             }
             MenuItem {
-                text: qsTr("Auf Listen …")
+                text: qsTr("On lists …")
                 onClicked: Playback.chooseLists(page.guid)
             }
         }
@@ -202,7 +202,7 @@ Page {
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin
                 visible: page.s.state === "CANCELED" || page.s.state === "REMOVED"
-                text: page.s.state === "REMOVED" ? qsTr("Nicht mehr im Fahrplan") : qsTr("Fällt aus")
+                text: page.s.state === "REMOVED" ? qsTr("No longer in the schedule") : qsTr("Cancelled")
                 color: Theme.errorColor
             }
 
@@ -210,7 +210,7 @@ Page {
             Button {
                 anchors.horizontalCenter: parent.horizontalCenter
                 visible: (page.s.movedToGuid || "") !== ""
-                text: qsTr("Neu angelegt: zur neuen Session")
+                text: qsTr("Re-created: go to the new session")
                 onClicked: Playback.openSession(page.s.movedToGuid)
             }
 
@@ -218,23 +218,23 @@ Page {
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin
                 visible: page.running
-                text: qsTr("● Läuft gerade")
+                text: qsTr("● Running now")
                 color: Theme.highlightColor
                 font.bold: true
             }
 
-            DetailItem { label: qsTr("Zeit"); value: (page.s.day || "") + ", " + (page.s.startTime || "") + "–" + (page.s.endTime || "") }
-            DetailItem { label: qsTr("Raum"); value: page.s.room || qsTr("kein Raum angegeben") }
-            DetailItem { label: qsTr("Aufzeichnung"); value: RecordingText.label(page.s.recordingStatus, page.mediaUrl, page.s.state) }
+            DetailItem { label: qsTr("Time"); value: (page.s.day || "") + ", " + (page.s.startTime || "") + "–" + (page.s.endTime || "") }
+            DetailItem { label: qsTr("Room"); value: page.s.room || qsTr("no room given") }
+            DetailItem { label: qsTr("Recording"); value: RecordingText.label(page.s.recordingStatus, page.mediaUrl, page.s.state) }
             DetailItem {
-                label: qsTr("Fortschritt")
+                label: qsTr("Progress")
                 visible: page.s.progress > 0
-                value: page.s.watched ? qsTr("gesehen")
-                                      : qsTr("%1 % · noch %n min", "", page.s.remainingMinutes).arg(Math.round(page.s.progress * 100))
+                value: page.s.watched ? qsTr("watched")
+                                      : qsTr("%1 % · %n min left", "", page.s.remainingMinutes).arg(Math.round(page.s.progress * 100))
             }
-            DetailItem { label: qsTr("Personen"); value: page.s.persons || ""; visible: (page.s.persons || "") !== "" }
-            DetailItem { label: qsTr("Sprache"); value: page.s.languages || ""; visible: (page.s.languages || "") !== "" }
-            DetailItem { label: qsTr("Art"); value: page.s.type || ""; visible: (page.s.type || "") !== "" }
+            DetailItem { label: qsTr("People"); value: page.s.persons || ""; visible: (page.s.persons || "") !== "" }
+            DetailItem { label: qsTr("Language"); value: page.s.languages || ""; visible: (page.s.languages || "") !== "" }
+            DetailItem { label: qsTr("Type"); value: page.s.type || ""; visible: (page.s.type || "") !== "" }
 
             Item { width: 1; height: Theme.paddingLarge }
 
@@ -245,20 +245,20 @@ Page {
                 Button {
                     anchors.horizontalCenter: parent.horizontalCenter
                     visible: page.live
-                    text: qsTr("Livestream ansehen")
+                    text: qsTr("Watch livestream")
                     onClicked: Playback.playLive(page.s.roomGuid)
                 }
                 Button {
                     anchors.horizontalCenter: parent.horizontalCenter
                     visible: page.mediaUrl !== ""
-                    text: page.s.resumeMs > 0 ? qsTr("Weiterschauen") : qsTr("Aufzeichnung abspielen")
+                    text: page.s.resumeMs > 0 ? qsTr("Continue watching") : qsTr("Play recording")
                     onClicked: Playback.playRecording(page.guid, page.s.title, page.mediaUrl)
                 }
             }
 
             // Kurzfassung und Beschreibung aus dem Fahrplan, Markdown als StyledText (src/core/richtext)
             SectionHeader {
-                text: qsTr("Beschreibung")
+                text: qsTr("Description")
                 visible: (page.s.abstractText || "") !== "" || (page.s.descriptionText || "") !== ""
             }
 

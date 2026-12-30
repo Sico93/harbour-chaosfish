@@ -37,7 +37,7 @@ private slots:
             BookmarkStore store;
             QVERIFY2(store.open(path), qPrintable(store.lastError()));
             QCOMPARE(store.lists().size(), 1);
-            QCOMPARE(store.lists().at(0).name, QStringLiteral("Meine Watchlist"));
+            QCOMPARE(store.lists().at(0).name, QStringLiteral("My watchlist"));
             QVERIFY(store.lists().at(0).isDefault);
             QCOMPARE(store.count(), 2);
             QVERIFY(store.isOnList(QStringLiteral("a"), store.defaultListId()));

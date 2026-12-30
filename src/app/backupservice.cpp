@@ -123,7 +123,7 @@ bool BackupService::readFile(const QString &path, ExchangeFile *file, QString *e
 QString BackupService::progressText(double positionMs, double durationMs, bool watched) const
 {
     if (watched)
-        return tr("gesehen");
+        return tr("watched");
     if (durationMs > 0)
         return tr("%1 %").arg(qRound(positionMs * 100.0 / durationMs));
     return tr("%n min", "", qRound(positionMs / 60000.0));
@@ -175,7 +175,7 @@ QVariantMap BackupService::inspect(const QString &path) const
         m.insert(QStringLiteral("guid"), s.guid);
         m.insert(QStringLiteral("title"), cur ? cur->title : (s.title.isEmpty() ? s.guid : s.title));
         m.insert(QStringLiteral("localText"), local.isValid()
-                     ? progressText(local.positionMs, local.durationMs, local.watchedAt > 0) : tr("nichts"));
+                     ? progressText(local.positionMs, local.durationMs, local.watchedAt > 0) : tr("nothing"));
         m.insert(QStringLiteral("fileText"), progressText(s.progress.positionMs, s.progress.durationMs, s.progress.watchedAt > 0));
         m.insert(QStringLiteral("fileIsFurther"), !Exchange::sameProgress(Exchange::furthest(local, s.progress), local));
         differing << m;
@@ -206,7 +206,7 @@ QVariantMap BackupService::importFile(const QString &path, const QVariantMap &li
     }
     // Vorher den eigenen Stand sichern (ADR-010)
     if (!writeFile(m_dataDir + QStringLiteral("/sicherung-vor-import.json"), backupJson(), &error)) {
-        r.insert(QStringLiteral("error"), tr("Eigene Sicherung vor dem Einlesen fehlgeschlagen: %1").arg(error));
+        r.insert(QStringLiteral("error"), tr("Own backup before importing failed: %1").arg(error));
         return r;
     }
     BookmarkStore::ImportOptions opt;

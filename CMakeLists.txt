@@ -59,6 +59,7 @@ if(CHAOSFISH_BUILD_APP)
         src/app/cacheddownload.cpp
         src/app/clock.h
         src/app/uisettings.h
+        src/app/language.h
         src/app/listselection.h
         src/app/nowplaying.h
         src/app/livestreamrepository.cpp
@@ -73,7 +74,27 @@ if(CHAOSFISH_BUILD_APP)
     target_link_libraries(harbour-chaosfish
         chaosfish-core chaosfish-data Qt5::Gui Qt5::Network Qt5::Qml Qt5::Quick PkgConfig::SAILFISH)
 
+    # Übersetzungen (ADR-016): .ts im Repo, .qm beim Bauen; -nounfinished, damit Lücken
+    # auf den englischen Quelltext zurückfallen. Ordner i18n statt translations, siehe language.h.
+    find_program(CHAOSFISH_LRELEASE NAMES lrelease-qt5 lrelease
+        HINTS ${Qt5_DIR}/../../../bin /usr/lib/qt5/bin /usr/lib64/qt5/bin)
+    if(NOT CHAOSFISH_LRELEASE)
+        message(FATAL_ERROR "lrelease nicht gefunden (Paket qt5-qttools-linguist)")
+    endif()
+    file(GLOB CHAOSFISH_TS ${CMAKE_CURRENT_SOURCE_DIR}/translations/harbour-chaosfish-*.ts)
+    set(CHAOSFISH_QM)
+    foreach(ts ${CHAOSFISH_TS})
+        get_filename_component(base ${ts} NAME_WE)
+        set(qm ${CMAKE_CURRENT_BINARY_DIR}/${base}.qm)
+        add_custom_command(OUTPUT ${qm}
+            COMMAND ${CHAOSFISH_LRELEASE} -silent -nounfinished ${ts} -qm ${qm}
+            DEPENDS ${ts} VERBATIM)
+        list(APPEND CHAOSFISH_QM ${qm})
+    endforeach()
+    add_custom_target(chaosfish-translations ALL DEPENDS ${CHAOSFISH_QM})
+
     install(TARGETS harbour-chaosfish RUNTIME DESTINATION bin)
+    install(FILES ${CHAOSFISH_QM} DESTINATION share/harbour-chaosfish/i18n)
     install(DIRECTORY qml DESTINATION share/harbour-chaosfish)
     install(FILES data/conferences.json DESTINATION share/harbour-chaosfish)
     install(FILES harbour-chaosfish.desktop DESTINATION share/applications)

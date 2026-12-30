@@ -30,17 +30,17 @@ Page {
 
     function groupName(group) {
         if (group === "Main Halls")
-            return qsTr("Hauptsäle")
+            return qsTr("Main halls")
         if (group === "Other")
-            return qsTr("Weitere Bühnen")
+            return qsTr("Other stages")
         return group
     }
 
     function specialText(special, title) {
         if (special === "daychange")
-            return qsTr("Tageswechsel")
+            return qsTr("Day change")
         if (special === "gap" || special === "pause")
-            return qsTr("Pause")
+            return qsTr("Break")
         return title || special
     }
 
@@ -67,7 +67,7 @@ Page {
         PullDownMenu {
             busy: livestreamRepository.busy
             MenuItem {
-                text: qsTr("Aktualisieren")
+                text: qsTr("Refresh")
                 onClicked: livestreamRepository.refresh()
             }
         }
@@ -98,27 +98,27 @@ Page {
                 ContextMenu {
                     MenuItem {
                         visible: model.audioUrl !== ""
-                        text: qsTr("Nur Ton")
+                        text: qsTr("Audio only")
                         onClicked: page.play(index, true, false)
                     }
                     MenuItem {
                         visible: model.translatedVideoUrl !== ""
-                        text: qsTr("Mit Übersetzung")
+                        text: qsTr("With translation")
                         onClicked: page.play(index, false, true)
                     }
                     MenuItem {
                         visible: item.isSession
-                        text: qsTr("Details zur Session")
+                        text: qsTr("Session details")
                         onClicked: Playback.openSession(model.currentGuid)
                     }
                     MenuItem {
                         visible: item.isSession
-                        text: model.currentMarked ? qsTr("Markierung entfernen") : qsTr("Laufende Session markieren")
+                        text: model.currentMarked ? qsTr("Remove from watchlist") : qsTr("Add running session to watchlist")
                         onClicked: Playback.tapStar(model.currentGuid)
                     }
                     MenuItem {
                         visible: model.link !== ""
-                        text: qsTr("Im Browser öffnen")
+                        text: qsTr("Open in browser")
                         onClicked: Qt.openUrlExternally(model.link)
                     }
                 }
@@ -177,7 +177,7 @@ Page {
                     width: parent.width
                     text: item.isSession ? model.currentTitle
                                          : (model.currentStartUtc > 0 ? page.specialText(model.currentSpecial, model.currentTitle)
-                                                                      : qsTr("Kein Programm"))
+                                                                      : qsTr("No programme"))
                     color: item.isSession ? (item.highlighted ? Theme.highlightColor : Theme.primaryColor)
                                           : Theme.secondaryColor
                     font.pixelSize: Theme.fontSizeSmall
@@ -228,7 +228,7 @@ Page {
                 Label {
                     width: parent.width
                     visible: model.nextTitle !== "" && model.nextSpecial === ""
-                    text: qsTr("Danach %1: %2").arg(model.nextStart).arg(model.nextTitle)
+                    text: qsTr("Then %1: %2").arg(model.nextStart).arg(model.nextTitle)
                     color: Theme.secondaryColor
                     font.pixelSize: Theme.fontSizeExtraSmall
                     truncationMode: TruncationMode.Fade
@@ -244,8 +244,8 @@ Page {
 
         ViewPlaceholder {
             enabled: list.count === 0 && !livestreamRepository.busy
-            text: qsTr("Zurzeit keine Livestreams")
-            hintText: livestreamRepository.statusText || qsTr("Zum Aktualisieren nach unten ziehen")
+            text: qsTr("No livestreams at the moment")
+            hintText: livestreamRepository.statusText || qsTr("Pull down to refresh")
         }
 
         VerticalScrollDecorator { }

@@ -23,11 +23,11 @@ Page {
 
         PullDownMenu {
             MenuItem {
-                text: qsTr("Alle ausblenden")
+                text: qsTr("Hide all")
                 onClicked: scheduleModel.hiddenTracks = page.allKeys()
             }
             MenuItem {
-                text: qsTr("Alle einblenden")
+                text: qsTr("Show all")
                 onClicked: scheduleModel.showAllTracks()
             }
         }
@@ -35,8 +35,8 @@ Page {
         header: PageHeader {
             title: qsTr("Tracks")
             description: scheduleModel.hiddenTracks.length > 0
-                         ? qsTr("%n ausgeblendet", "", scheduleModel.hiddenTracks.length)
-                         : qsTr("Alle sichtbar")
+                         ? qsTr("%n hidden", "", scheduleModel.hiddenTracks.length)
+                         : qsTr("All visible")
         }
 
         delegate: ListItem {
@@ -78,7 +78,7 @@ Page {
                     rightMargin: Theme.horizontalPageMargin
                     verticalCenter: parent.verticalCenter
                 }
-                text: modelData.hidden ? qsTr("aus") : qsTr("%n Sessions", "", modelData.count)
+                text: modelData.hidden ? qsTr("off") : qsTr("%n session(s)", "", modelData.count)
                 color: Theme.secondaryColor
                 font.pixelSize: Theme.fontSizeExtraSmall
             }
@@ -86,8 +86,8 @@ Page {
 
         ViewPlaceholder {
             enabled: list.count === 0
-            text: qsTr("Keine Tracks")
-            hintText: qsTr("Der Fahrplan enthält noch keine Tracks")
+            text: qsTr("No tracks")
+            hintText: qsTr("The schedule does not contain any tracks yet")
         }
 
         VerticalScrollDecorator { }

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "bookmarkstore.h"
 
+#include <QCoreApplication>
 #include <QDateTime>
 #include <QSqlDatabase>
 #include <QSqlError>
@@ -164,7 +165,8 @@ bool BookmarkStore::migrate()
         if (ok) {
             ins.prepare(QStringLiteral("INSERT INTO list (id, name, created_at, position, is_default) VALUES (?, ?, ?, 0, 1)"));
             ins.addBindValue(id);
-            ins.addBindValue(QStringLiteral("Meine Watchlist"));
+            // Name in der eingestellten Sprache; main.cpp lädt die Übersetzung vor dem Öffnen
+            ins.addBindValue(QCoreApplication::translate("BookmarkStore", "My watchlist"));
             ins.addBindValue(QDateTime::currentMSecsSinceEpoch() / 1000);
             ok = ins.exec();
             if (!ok)

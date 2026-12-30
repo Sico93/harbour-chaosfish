@@ -4,14 +4,14 @@
 // Texte zum Aufzeichnungsstatus (ADR-003). "YES" heißt ohne vorliegende Aufzeichnung nur "voraussichtlich".
 function label(status, mediaUrl, state) {
     if (state === "REMOVED")
-        return qsTr("nicht mehr im Fahrplan")
+        return qsTr("no longer in the schedule")
     if (mediaUrl)
-        return qsTr("Aufzeichnung auf media.ccc.de")
+        return qsTr("Recording on media.ccc.de")
     if (status === "YES")
-        return qsTr("wird voraussichtlich aufgezeichnet")
+        return qsTr("expected to be recorded")
     if (status === "NO")
-        return qsTr("keine Aufzeichnung")
-    return qsTr("Aufzeichnung unklar")
+        return qsTr("not recorded")
+    return qsTr("recording unclear")
 }
 
 // Kurzform für die Liste
@@ -19,8 +19,8 @@ function shortLabel(status, mediaUrl) {
     if (mediaUrl)
         return "▶ media.ccc.de"
     if (status === "YES")
-        return qsTr("Aufzeichnung")
+        return qsTr("Recording")
     if (status === "NO")
-        return qsTr("keine Aufz.")
-    return qsTr("Aufz. unklar")
+        return qsTr("not rec.")
+    return qsTr("rec. unclear")
 }

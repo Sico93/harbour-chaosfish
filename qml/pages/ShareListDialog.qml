@@ -20,8 +20,8 @@ Dialog {
             width: parent.width
 
             DialogHeader {
-                title: dialog.saveOnly ? qsTr("Liste speichern") : qsTr("Liste teilen")
-                acceptText: dialog.saveOnly ? qsTr("Speichern") : qsTr("Teilen")
+                title: dialog.saveOnly ? qsTr("Save list") : qsTr("Share list")
+                acceptText: dialog.saveOnly ? qsTr("Save") : qsTr("Share")
             }
 
             Label {
@@ -38,8 +38,8 @@ Dialog {
             TextSwitch {
                 id: progressSwitch
                 checked: true
-                text: dialog.saveOnly ? qsTr("Fortschritt mitspeichern") : qsTr("Fortschritt mitsenden")
-                description: qsTr("Zeigt, welche Sessions dieser Liste du wie weit angesehen hast.")
+                text: dialog.saveOnly ? qsTr("Save progress too") : qsTr("Send progress too")
+                description: qsTr("Shows how far you have watched the sessions on this list.")
             }
 
             Label {
@@ -49,8 +49,8 @@ Dialog {
                 font.pixelSize: Theme.fontSizeExtraSmall
                 color: Theme.secondaryHighlightColor
                 text: dialog.saveOnly
-                      ? qsTr("Die Datei landet im Ordner Dokumente. Einlesen geht in Chaosfish unter Einstellungen → „Einlesen …“.")
-                      : qsTr("Die Datei landet im Ordner Dokumente und lässt sich danach verschicken. Wer sie bekommt, liest sie in Chaosfish unter „Listen“ ein.")
+                      ? qsTr("The file goes to the Documents folder. To import it in Chaosfish, go to Settings → “Import …”.")
+                      : qsTr("The file goes to the Documents folder and can be sent from there. Whoever receives it imports it in Chaosfish under “Lists”.")
             }
         }
     }

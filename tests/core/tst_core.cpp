@@ -239,7 +239,7 @@ private slots:
         QVERIFY(!Exchange::parse("kein json", &out, &err));
         QVERIFY(!Exchange::parse("{\"format\": \"c3media-backup\", \"version\": 1, \"sessions\": []}", &out, &err));
         QVERIFY(!Exchange::parse("{\"format\": \"chaosfish\", \"version\": 3, \"lists\": [], \"sessions\": []}", &out, &err));
-        QVERIFY(err.contains(QStringLiteral("neueren")));
+        QVERIFY(err.contains(QStringLiteral("newer")));
         QVERIFY(!Exchange::parse("{\"format\": \"chaosfish\", \"version\": 2, \"sessions\": []}", &out, &err));
         // Listen ohne id und doppelte Einträge fallen weg
         QVERIFY(Exchange::parse("{\"format\": \"chaosfish\", \"version\": 2, \"lists\": [{\"name\": \"x\"},"
@@ -640,7 +640,7 @@ private slots:
         r = ReminderPlanner::due(s, marked, All, 10, hall->startUtc + 60, zone);
         QCOMPARE(r.notices.size(), 1);
         QCOMPARE(r.notices.at(0).kind, Notice::Start);
-        QCOMPARE(r.notices.at(0).summary, QStringLiteral("Jetzt live: ") + hall->title);
+        QCOMPARE(r.notices.at(0).summary, QStringLiteral("Live now: ") + hall->title);
         QCOMPARE(r.notices.at(0).body, QStringLiteral("access"));
         marked = r.updated;
         QCOMPARE(ReminderPlanner::due(s, marked, All, 10, hall->startUtc + 120, zone).notices.size(), 0);
@@ -677,7 +677,7 @@ private slots:
         // Vorlauf 0: genau eine Meldung zum Beginn
         r = ReminderPlanner::due(s, marked, OnEvent, 0, hall->startUtc + 30, zone);
         QCOMPARE(r.notices.size(), 1);
-        QCOMPARE(r.notices.at(0).summary, QStringLiteral("Jetzt: ") + hall->title);
+        QCOMPARE(r.notices.at(0).summary, QStringLiteral("Now: ") + hall->title);
         QCOMPARE(r.notices.at(0).body, QStringLiteral("access"));
 
         // Zu spät aufgewacht: keine Startmeldung mehr
@@ -745,7 +745,7 @@ private slots:
         r = ChangeDetector::compare("e-hall", hall, old, s, All, before, zone);
         QVERIFY(r.hasNotice);
         QCOMPARE(r.notice.summary, hall->title);
-        QCOMPARE(r.notice.body, QStringLiteral("Neue Zeit: 10:30 → 11:00"));
+        QCOMPARE(r.notice.body, QStringLiteral("New time: 10:30 → 11:00"));
         old.startUtc = hall->startUtc - 4 * 60;
         QVERIFY(!ChangeDetector::compare("e-hall", hall, old, s, All, before, zone).hasNotice);
 
@@ -758,15 +758,15 @@ private slots:
         QVERIFY(!ChangeDetector::compare("e-hall", hall, old, s, Remote, before, zone).hasNotice);
         r = ChangeDetector::compare("e-hall", hall, old, s, OnEvent, before, zone);
         QVERIFY(r.hasNotice);
-        QCOMPARE(r.notice.body, QStringLiteral("Neuer Raum: Workshop 1 → access"));
+        QCOMPARE(r.notice.body, QStringLiteral("New room: Workshop 1 → access"));
         old.roomGuid.clear(); // vorher room: null
         QCOMPARE(ChangeDetector::compare("e-hall", hall, old, s, OnEvent, before, zone).notice.body,
-                 QStringLiteral("Raum: access"));
+                 QStringLiteral("Room: access"));
 
         // Zeit und Raum zusammen: eine Meldung
         old.startUtc = hall->startUtc - 30 * 60;
         r = ChangeDetector::compare("e-hall", hall, old, s, OnEvent, before, zone);
-        QCOMPARE(r.notice.body, QStringLiteral("Neue Zeit: 10:30 → 11:00\nRaum: access"));
+        QCOMPARE(r.notice.body, QStringLiteral("New time: 10:30 → 11:00\nRoom: access"));
 
         // Vorbei: keine Meldung
         old = base;
@@ -779,7 +779,7 @@ private slots:
         c.state.clear();
         r = ChangeDetector::compare("e-canceled", canceled, c, s, All, before, zone);
         QVERIFY(r.hasNotice);
-        QCOMPARE(r.notice.summary, QStringLiteral("Fällt aus: ") + canceled->title);
+        QCOMPARE(r.notice.summary, QStringLiteral("Cancelled: ") + canceled->title);
         QVERIFY(!ChangeDetector::compare("e-canceled", canceled, r.next, s, All, before, zone).hasNotice);
 
         // (moved event)
@@ -787,7 +787,7 @@ private slots:
         movedSession.title = QStringLiteral("(moved event) ") + hall->title;
         r = ChangeDetector::compare("e-hall", &movedSession, base, s, All, before, zone);
         QVERIFY(r.hasNotice);
-        QCOMPARE(r.notice.summary, QStringLiteral("Verschoben: ") + hall->title);
+        QCOMPARE(r.notice.summary, QStringLiteral("Moved: ") + hall->title);
         QVERIFY(r.notice.targetGuid.isEmpty());   // kein Ziel bekannt
         // Ziel per Slug gefunden: Meldung nennt die neue Session, Antippen öffnet sie
         Schedule withSlug = s;
@@ -809,7 +809,7 @@ private slots:
         QCOMPARE(r.next.missingCount, 1);
         r = ChangeDetector::compare("e-hall", nullptr, r.next, s, All, before, zone);
         QVERIFY(r.hasNotice);
-        QCOMPARE(r.notice.summary, QStringLiteral("Nicht mehr im Fahrplan"));
+        QCOMPARE(r.notice.summary, QStringLiteral("No longer in the schedule"));
         QCOMPARE(r.notice.body, hall->title);
         QCOMPARE(r.next.state, QStringLiteral("REMOVED"));
         QVERIFY(!ChangeDetector::compare("e-hall", nullptr, r.next, s, All, before, zone).hasNotice);
@@ -1030,9 +1030,9 @@ private slots:
                 out << w.guidAt(r) + QLatin1Char(':') + w.data(w.index(r), ScheduleModel::WatchSectionRole).toString();
             return out;
         };
-        QCOMPARE(order(), QStringList({"e-ws:Läuft jetzt", "e-sos:Demnächst", "e-canceled:Demnächst",
-                                       "e-day2:Demnächst", "e-hall:Weiterschauen",
-                                       "e-dnr:Vorbei, ohne Aufzeichnung"}));
+        QCOMPARE(order(), QStringList({"e-ws:Running now", "e-sos:Coming up", "e-canceled:Coming up",
+                                       "e-day2:Coming up", "e-hall:Continue watching",
+                                       "e-dnr:Over, not recorded"}));
 
         // Cover: laufend zuerst, Ausfälle nicht
         const QVariantList cover = w.coverItems(w.now(), 3);
@@ -1065,7 +1065,7 @@ private slots:
         one.setSchedule(load());
         one.setMarked(QStringLiteral("e-hall"), true);
         one.setRecordings(links);
-        QCOMPARE(one.data(one.index(0), ScheduleModel::WatchSectionRole).toString(), QStringLiteral("Bereit zum Ansehen"));
+        QCOMPARE(one.data(one.index(0), ScheduleModel::WatchSectionRole).toString(), QStringLiteral("Ready to watch"));
         QSignalSpy oneReset(&one, &QAbstractItemModel::modelReset);
         one.updateProgress(QStringLiteral("e-hall"), started);
         QCOMPARE(oneReset.count(), 1);
@@ -1078,7 +1078,7 @@ private slots:
         seen.watchedAt = 1;
         w.updateProgress(QStringLiteral("e-hall"), seen);
         QCOMPARE(w.guidAt(w.rowCount() - 1), QStringLiteral("e-hall"));
-        QCOMPARE(w.data(w.index(w.rowCount() - 1), ScheduleModel::WatchSectionRole).toString(), QStringLiteral("Gesehen"));
+        QCOMPARE(w.data(w.index(w.rowCount() - 1), ScheduleModel::WatchSectionRole).toString(), QStringLiteral("Watched"));
     }
 
     void movedTargetFromDescription()
@@ -1118,7 +1118,7 @@ private slots:
         const QVariantList tracks = m.tracks();
         QCOMPARE(tracks.size(), 4); // Chaos Community Creations, Hardware, Ohne Farbe, ohne Track
         QCOMPARE(tracks.last().toMap().value("key").toString(), QString());
-        QCOMPARE(tracks.last().toMap().value("name").toString(), QStringLiteral("Ohne Track"));
+        QCOMPARE(tracks.last().toMap().value("name").toString(), QStringLiteral("No track"));
         int total = 0;
         for (const QVariant &v : tracks)
             total += v.toMap().value("count").toInt();

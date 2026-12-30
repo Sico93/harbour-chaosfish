@@ -34,11 +34,11 @@ ScheduleRepository::ScheduleRepository(QNetworkAccessManager *nam, const QString
     });
     connect(m_download, &CachedDownload::notModified, this, [this]() {
         endWork();
-        setStatusText(tr("Aktuell, geprüft %1").arg(QLocale().toString(QTime::currentTime(), QStringLiteral("HH:mm"))));
+        setStatusText(tr("Up to date, checked %1").arg(QLocale().toString(QTime::currentTime(), QStringLiteral("HH:mm"))));
     });
     connect(m_download, &CachedDownload::failed, this, [this](const QString &error) {
         endWork();
-        setStatusText(tr("Fehler: %1").arg(error));
+        setStatusText(tr("Error: %1").arg(error));
     });
     m_thread.start();
 }
@@ -61,7 +61,7 @@ void ScheduleRepository::loadCache()
 void ScheduleRepository::refresh()
 {
     beginWork();
-    setStatusText(tr("Lade Fahrplan …"));
+    setStatusText(tr("Loading schedule …"));
     emit refreshStarted();
     m_download->fetch();
 }
@@ -71,13 +71,13 @@ void ScheduleRepository::onParsed(bool ok, const Schedule &schedule, const QStri
     endWork();
     if (!ok) {
         // Bei fehlerhaftem Abruf bleibt der alte Stand sichtbar und gespeichert.
-        setStatusText(tr("Fahrplan nicht lesbar: %1").arg(error));
+        setStatusText(tr("Schedule not readable: %1").arg(error));
         m_download->discard();
         return;
     }
     // Plausibilitätsprüfung aus ADR-008: fehlen plötzlich > 20 % der Sessions, verwerfen.
     if (fromNetwork && m_lastCount > 0 && schedule.sessions.size() < m_lastCount * 8 / 10) {
-        setStatusText(tr("Abruf verworfen: nur %1 statt %2 Einträge").arg(schedule.sessions.size()).arg(m_lastCount));
+        setStatusText(tr("Download discarded: only %1 instead of %2 entries").arg(schedule.sessions.size()).arg(m_lastCount));
         m_download->discard();
         return;
     }
@@ -85,9 +85,9 @@ void ScheduleRepository::onParsed(bool ok, const Schedule &schedule, const QStri
     emit scheduleReady(schedule, fromNetwork);
     if (fromNetwork) {
         m_download->commit();
-        setStatusText(tr("Aktualisiert %1").arg(QLocale().toString(QTime::currentTime(), QStringLiteral("HH:mm"))));
+        setStatusText(tr("Updated %1").arg(QLocale().toString(QTime::currentTime(), QStringLiteral("HH:mm"))));
     } else {
-        setStatusText(tr("Gespeicherter Stand"));
+        setStatusText(tr("Saved state"));
     }
 }
 

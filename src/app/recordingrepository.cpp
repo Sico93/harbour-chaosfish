@@ -63,7 +63,7 @@ void RecordingRepository::refresh()
 void RecordingRepository::resolve(const QString &guid, const QString &language)
 {
     if (guid.isEmpty()) {
-        emit resolved(guid, QString(), 0, tr("Keine Session"), QString());
+        emit resolved(guid, QString(), 0, tr("No session"), QString());
         return;
     }
     QNetworkRequest req(QUrl(QStringLiteral("https://api.media.ccc.de/public/events/") + guid));
@@ -76,7 +76,7 @@ void RecordingRepository::resolve(const QString &guid, const QString &language)
         reply->deleteLater();
         const int code = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
         if (code == 404) {
-            emit resolved(guid, QString(), 0, tr("Noch keine Aufzeichnung veröffentlicht"), QString());
+            emit resolved(guid, QString(), 0, tr("No recording published yet"), QString());
             return;
         }
         if (reply->error() != QNetworkReply::NoError) {
@@ -91,8 +91,8 @@ void RecordingRepository::resolve(const QString &guid, const QString &language)
         }
         bool usedOriginal = false;
         const QString url = e.videoUrl(wanted, &usedOriginal);
-        emit resolved(guid, url, e.duration, url.isEmpty() ? tr("Kein abspielbares Video") : QString(),
-                      usedOriginal ? tr("Nicht in der Wunschsprache verfügbar, es läuft das Original") : QString());
+        emit resolved(guid, url, e.duration, url.isEmpty() ? tr("No playable video") : QString(),
+                      usedOriginal ? tr("Not available in the preferred language, playing the original") : QString());
     });
 }
 

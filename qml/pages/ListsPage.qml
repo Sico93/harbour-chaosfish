@@ -16,7 +16,7 @@ Page {
     }
 
     function rename(listId, current) {
-        askName(qsTr("Liste umbenennen"), current, function (name) { bookmarkStore.renameList(listId, name) })
+        askName(qsTr("Rename list"), current, function (name) { bookmarkStore.renameList(listId, name) })
     }
 
     function share(listId, name, saveOnly) {
@@ -35,7 +35,7 @@ Page {
 
         PullDownMenu {
             MenuItem {
-                text: qsTr("Liste einlesen …")
+                text: qsTr("Import list …")
                 enabled: scheduleModel.totalCount > 0
                 onClicked: {
                     var p = pageStack.push(Qt.resolvedUrl("BackupImportPage.qml"))
@@ -43,16 +43,16 @@ Page {
                 }
             }
             MenuItem {
-                text: qsTr("Neue Liste …")
-                onClicked: page.askName(qsTr("Neue Liste"), "", function (name) { bookmarkStore.createList(name) })
+                text: qsTr("New list …")
+                onClicked: page.askName(qsTr("New list"), "", function (name) { bookmarkStore.createList(name) })
             }
         }
 
         header: Column {
             width: view.width
             PageHeader {
-                title: qsTr("Listen")
-                description: qsTr("Watchlist: %n Sessions", "", bookmarkStore.count)
+                title: qsTr("Lists")
+                description: qsTr("Watchlist: %n session(s)", "", bookmarkStore.count)
             }
             Label {
                 x: Theme.horizontalPageMargin
@@ -74,29 +74,29 @@ Page {
             menu: Component {
                 ContextMenu {
                     MenuItem {
-                        text: qsTr("Teilen …")
+                        text: qsTr("Share …")
                         onDelayedClick: page.share(modelData.id, modelData.name, false)
                     }
                     MenuItem {
-                        text: qsTr("Speichern …")
+                        text: qsTr("Save …")
                         onDelayedClick: page.share(modelData.id, modelData.name, true)
                     }
                     MenuItem {
-                        text: qsTr("Umbenennen …")
+                        text: qsTr("Rename …")
                         onDelayedClick: page.rename(modelData.id, modelData.name)
                     }
                     MenuItem {
                         visible: !modelData.isDefault
-                        text: qsTr("Als Standardliste")
+                        text: qsTr("Make default list")
                         // Erst nach dem Zuklappen: Die Änderung baut die Zeilen neu auf, auch die mit dem Menü
                         onDelayedClick: bookmarkStore.setDefaultList(modelData.id)
                     }
                     MenuItem {
                         visible: !modelData.isDefault
-                        text: qsTr("Löschen")
+                        text: qsTr("Delete")
                         onClicked: {
                             var id = modelData.id
-                            item.remorseAction(qsTr("Liste wird gelöscht"), function () { bookmarkStore.deleteList(id) })
+                            item.remorseAction(qsTr("Deleting list"), function () { bookmarkStore.deleteList(id) })
                         }
                     }
                 }
@@ -114,8 +114,8 @@ Page {
                 }
                 Label {
                     width: parent.width
-                    text: modelData.isDefault ? qsTr("Standardliste · %n Sessions", "", modelData.count)
-                                              : qsTr("%n Sessions", "", modelData.count)
+                    text: modelData.isDefault ? qsTr("Default list · %n session(s)", "", modelData.count)
+                                              : qsTr("%n session(s)", "", modelData.count)
                     font.pixelSize: Theme.fontSizeExtraSmall
                     color: item.highlighted ? Theme.secondaryHighlightColor : Theme.secondaryColor
                 }

@@ -36,7 +36,7 @@ LivestreamRepository::LivestreamRepository(QNetworkAccessManager *nam, const QSt
         setBusy(false);
         qWarning() << "streaming.media.ccc.de nicht erreichbar:" << error;
         m_lastError = error;
-        setStatusText(tr("Nicht erreichbar: %1").arg(error));
+        setStatusText(tr("Not reachable: %1").arg(error));
     });
 }
 
@@ -61,11 +61,11 @@ bool LivestreamRepository::apply(const QByteArray &data)
     if (!LivestreamParser::parse(data, m_slug, &conference, &found, &error)) {
         qWarning() << "streams/v2.json nicht lesbar:" << error;
         m_lastError = error;
-        setStatusText(tr("Antwort nicht lesbar: %1").arg(error));
+        setStatusText(tr("Response not readable: %1").arg(error));
         return false;
     }
     if (!found)
-        setStatusText(tr("Zurzeit keine Livestreams"));
+        setStatusText(tr("No livestreams at the moment"));
     m_roomCount = conference.rooms.size();
     m_lastUpdate = QDateTime::currentMSecsSinceEpoch() / 1000;
     m_lastError.clear();
