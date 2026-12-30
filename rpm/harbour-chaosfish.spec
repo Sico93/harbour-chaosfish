@@ -1,6 +1,6 @@
 Name:       harbour-chaosfish
 Summary:    Fahrplan und Aufzeichnungen des Chaos Communication Congress
-Version:    1.0.1
+Version:    1.0.2
 Release:    1
 License:    GPLv3 and CC-BY-SA
 URL:        https://github.com/Sico93/harbour-chaosfish

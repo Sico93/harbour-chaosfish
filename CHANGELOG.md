@@ -2,6 +2,12 @@
 
 Jeder Abschnitt heißt genau wie der Release-Tag; der Release-Workflow übernimmt ihn als Release-Notes.
 
+## 1.0.2
+
+- Jolla Store: Das Release enthält zusätzlich `harbour-chaosfish-1.0.2-harbour.zip` mit den Paketen für den Store (Harbour verlangt ein Release-Feld nur aus Ziffern). Die Pakete und jeder Build sind mit Jollas Harbour-Validator geprüft
+- Die App exportiert `main()`, wie Harbour es für den Schnellstart (Booster) verlangt
+- In der App ändert sich sonst nichts
+
 ## 1.0.1
 
 - „Jetzt“ sprang an den Listenanfang: Das Menü federte nach dem Sprung zurück an den Anfang. Jetzt springt die Liste erst, wenn das Menü zu ist
