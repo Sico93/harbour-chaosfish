@@ -28,7 +28,9 @@ for arg in "$@"; do
     # Ohne lesbares objdump bliebe die Bibliotheksprüfung stumm leer und bestünde immer.
     tmp=$(mktemp -d)
     (cd "$tmp" && rpm2cpio "$rpm" | cpio --quiet -idm)
-    if ! objdump -x "$tmp/usr/bin/harbour-chaosfish" | grep -q NEEDED; then
+    # Ausgabe erst ganz lesen: grep -q bräche die Pipe ab, objdump endete mit SIGPIPE (pipefail)
+    headers=$(objdump -x "$tmp/usr/bin/harbour-chaosfish" 2> /dev/null || true)
+    if ! printf '%s\n' "$headers" | grep NEEDED > /dev/null; then
         echo "::error::objdump kann $rpm nicht lesen, Bibliotheksprüfung wäre wirkungslos"
         rc=1
     fi
