@@ -13,6 +13,7 @@ VALIDATOR_COMMIT=f4f085718c419cae10a1102f9e6b9894fcc25f29   # 12.11.2026
 [ $# -gt 0 ] || { echo "Aufruf: $0 <rpm>..." >&2; exit 2; }
 
 # binutils-multiarch: objdump muss auch aarch64- und armv7hl-Binaries lesen
+sudo apt-get update -qq
 sudo apt-get install -y --no-install-recommends rpm cpio file binutils-multiarch > /dev/null
 
 dir="${RUNNER_TEMP:-/tmp}/rpmvalidator"
