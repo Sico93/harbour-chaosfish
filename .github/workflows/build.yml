@@ -20,19 +20,11 @@ jobs:
           ctest --test-dir build --output-on-failure
       - name: Übersetzungen prüfen
         run: |
-          # .ts müssen zum Code passen (sonst scripts/update-translations.sh laufen lassen),
-          # Deutsch muss vollständig sein (ADR-016)
+          # .ts müssen zum Code passen, Deutsch muss vollständig sein (ADR-016)
           sudo apt-get install -y --no-install-recommends qttools5-dev-tools > /dev/null
+          cp -r translations "$RUNNER_TEMP/committed"
           LUPDATE=/usr/lib/qt5/bin/lupdate scripts/update-translations.sh > /dev/null
-          if ! git diff --exit-code --stat translations/; then
-            echo "::error::translations/*.ts passen nicht zum Code: scripts/update-translations.sh ausführen und committen"
-            exit 1
-          fi
-          if grep -q 'type="unfinished"' translations/harbour-chaosfish-de.ts; then
-            echo "::error::translations/harbour-chaosfish-de.ts hat unübersetzte Einträge"
-            grep -B2 'type="unfinished"' translations/harbour-chaosfish-de.ts | grep '<source>' | head -20
-            exit 1
-          fi
+          python3 scripts/check-translations.py "$RUNNER_TEMP/committed" translations
       - name: Parser gegen echten 40C3-Fahrplan
         run: |
           gunzip -c "$(ls tests/data/40c3/schedule.v2.json-*.gz | tail -1)" > "$RUNNER_TEMP/schedule.v2.json"
