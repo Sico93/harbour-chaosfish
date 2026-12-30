@@ -23,10 +23,11 @@ git -C "$dir" fetch -q --depth 1 "$VALIDATOR_REPO" "$VALIDATOR_COMMIT"
 git -C "$dir" checkout -q FETCH_HEAD
 
 rc=0
-for rpm in "$@"; do
+for arg in "$@"; do
+    rpm=$(readlink -f "$arg")   # absolut, bevor das Unterverzeichnis gewechselt wird
     # Ohne lesbares objdump bliebe die Bibliotheksprüfung stumm leer und bestünde immer.
     tmp=$(mktemp -d)
-    (cd "$tmp" && rpm2cpio "$(readlink -f "$rpm")" | cpio --quiet -idm)
+    (cd "$tmp" && rpm2cpio "$rpm" | cpio --quiet -idm)
     if ! objdump -x "$tmp/usr/bin/harbour-chaosfish" | grep -q NEEDED; then
         echo "::error::objdump kann $rpm nicht lesen, Bibliotheksprüfung wäre wirkungslos"
         rc=1
