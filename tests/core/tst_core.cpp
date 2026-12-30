@@ -575,6 +575,56 @@ private slots:
         QVERIFY(!VoctowebParser::parseEvent("[]", &e, &err));
     }
 
+    void voctowebDownloadPicksQuality()
+    {
+        QFile f(QStringLiteral(FIXTURE_DIR "/voctoweb-event-minimal.json"));
+        QVERIFY(f.open(QIODevice::ReadOnly));
+        EventRecordings e;
+        QString err;
+        QVERIFY2(VoctowebParser::parseEvent(f.readAll(), &e, &err), qPrintable(err));
+        bool usedOriginal = true;
+
+        Recording r = e.downloadRecording(QStringLiteral("hd"), QString(), &usedOriginal);
+        QCOMPARE(r.folder, QStringLiteral("h264-hd"));
+        QCOMPARE(r.language, QStringLiteral("deu"));
+        QCOMPARE(r.sizeMb, 361);
+        QVERIFY(!usedOriginal);
+        r = e.downloadRecording(QStringLiteral("hd"), QStringLiteral("eng"), &usedOriginal);
+        QCOMPARE(r.language, QStringLiteral("eng"));
+        QVERIFY(!usedOriginal);
+
+        // SD gibt es nur als Mehrspur: Es läuft das Original
+        r = e.downloadRecording(QStringLiteral("sd"), QString(), &usedOriginal);
+        QCOMPARE(r.folder, QStringLiteral("h264-sd"));
+        QCOMPARE(r.sizeMb, 175);
+        QVERIFY(!usedOriginal);
+        r = e.downloadRecording(QStringLiteral("sd"), QStringLiteral("eng"), &usedOriginal);
+        QCOMPARE(r.folder, QStringLiteral("h264-sd"));
+        QVERIFY(usedOriginal);
+
+        // Audio: MP3 vor Opus, Übersetzung als eigene Datei
+        r = e.downloadRecording(QStringLiteral("audio"), QString(), &usedOriginal);
+        QCOMPARE(r.folder, QStringLiteral("mp3"));
+        QCOMPARE(r.sizeMb, 36);
+        QVERIFY(r.isAudio() && !usedOriginal);
+        r = e.downloadRecording(QStringLiteral("audio"), QStringLiteral("eng"), &usedOriginal);
+        QCOMPARE(r.folder, QStringLiteral("mp3-translated"));
+        QVERIFY(!usedOriginal);
+        r = e.downloadRecording(QStringLiteral("audio"), QStringLiteral("fra"), &usedOriginal);
+        QCOMPARE(r.folder, QStringLiteral("mp3"));
+        QVERIFY(usedOriginal);
+
+        // Ohne SD und Audio: nächstbessere Stufe
+        EventRecordings onlyHd = e;
+        onlyHd.recordings.clear();
+        for (const Recording &x : e.recordings)
+            if (x.folder == QLatin1String("h264-hd"))
+                onlyHd.recordings << x;
+        QCOMPARE(onlyHd.downloadRecording(QStringLiteral("sd")).folder, QStringLiteral("h264-hd"));
+        QCOMPARE(onlyHd.downloadRecording(QStringLiteral("audio")).folder, QStringLiteral("h264-hd"));
+        QVERIFY(EventRecordings().downloadRecording(QStringLiteral("hd")).url.isEmpty());
+    }
+
     void sessionDetailsAndMatrix()
     {
         ScheduleModel m;

@@ -13,7 +13,10 @@ struct Recording {
     QString url;
     int width = 0;
     int height = 0;
+    int sizeMb = 0;     // Größe laut API in MB, 0 = unbekannt
     bool highQuality = false;
+
+    bool isAudio() const { return mimeType.startsWith(QLatin1String("audio/")); }
 };
 
 // GET https://api.media.ccc.de/public/events/<guid>
@@ -29,6 +32,12 @@ struct EventRecordings {
     // language leer = Originalsprache.
     // usedOriginal: gesetzt, wenn die Wunschsprache nicht als eigene Datei vorliegt und das Original läuft.
     QString videoUrl(const QString &language = QString(), bool *usedOriginal = nullptr) const;
+
+    // Datei für einen Download (ADR-013). quality: "hd" wie videoUrl(), "sd" = H.264 in SD
+    // (meist Mehrspur, dann läuft das Original), "audio" = MP3 in der Wunschsprache, sonst
+    // im Original. Fehlt die Stufe, die nächstbessere. url leer = nichts Passendes.
+    Recording downloadRecording(const QString &quality, const QString &language = QString(),
+                                bool *usedOriginal = nullptr) const;
 };
 
 // Liest GET https://api.media.ccc.de/public/conferences/<acronym> (ADR-009).

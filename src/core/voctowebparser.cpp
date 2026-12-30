@@ -68,6 +68,7 @@ bool VoctowebParser::parseEvent(const QByteArray &json, EventRecordings *out, QS
         rec.url = r.value(QStringLiteral("recording_url")).toString();
         rec.width = r.value(QStringLiteral("width")).toInt();
         rec.height = r.value(QStringLiteral("height")).toInt();
+        rec.sizeMb = r.value(QStringLiteral("size")).toInt();
         rec.highQuality = r.value(QStringLiteral("high_quality")).toBool();
         if (!rec.url.isEmpty())
             e.recordings.append(rec);
@@ -116,4 +117,63 @@ QString EventRecordings::videoUrl(const QString &language, bool *usedOriginal) c
         return videoUrl(QString());
     }
     return best ? best->url : QString();
+}
+
+Recording EventRecordings::downloadRecording(const QString &quality, const QString &language,
+                                            bool *usedOriginal) const
+{
+    if (usedOriginal)
+        *usedOriginal = false;
+    const QString lang = language.isEmpty() ? originalLanguage : language;
+    const bool wantsOther = !language.isEmpty() && language != originalLanguage;
+
+    if (quality == QLatin1String("audio")) {
+        // MP3 spielt GStreamer sicher; Opus nur, wenn es nichts anderes gibt.
+        const Recording *best = nullptr;
+        int bestRank = 1000;
+        for (const Recording &r : recordings) {
+            if (!r.isAudio())
+                continue;
+            const bool mp3 = r.mimeType == QLatin1String("audio/mpeg");
+            int k = r.language == lang ? 0 : (r.language == originalLanguage ? 1 : 2);
+            if (!mp3)
+                k += 10;
+            if (k < bestRank) {
+                best = &r;
+                bestRank = k;
+            }
+        }
+        if (best) {
+            if (usedOriginal)
+                *usedOriginal = wantsOther && best->language != lang;
+            return *best;
+        }
+        return downloadRecording(QStringLiteral("sd"), language, usedOriginal);
+    }
+
+    if (quality == QLatin1String("sd")) {
+        // Eigene Datei in der Wunschsprache vor Mehrspur; Mehrspur spielt das Original (ADR-012).
+        const Recording *best = nullptr;
+        int bestRank = 1000;
+        for (const Recording &r : recordings) {
+            if (r.mimeType != QLatin1String("video/mp4") || r.highQuality || r.height >= 720)
+                continue;
+            const int k = r.language == lang ? 0 : (r.language.split(QLatin1Char('-')).contains(originalLanguage) ? 1 : 2);
+            if (k < bestRank) {
+                best = &r;
+                bestRank = k;
+            }
+        }
+        if (best) {
+            if (usedOriginal)
+                *usedOriginal = wantsOther && best->language != lang;
+            return *best;
+        }
+    }
+
+    const QString url = videoUrl(language, usedOriginal);
+    for (const Recording &r : recordings)
+        if (r.url == url && !url.isEmpty())
+            return r;
+    return Recording();
 }
